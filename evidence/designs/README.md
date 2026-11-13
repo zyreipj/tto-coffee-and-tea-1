@@ -1,6 +1,8 @@
-# Page design screenshots (13 Nov 2026)
+# Page design screenshots, v2 (13 Nov 2026)
 
-Built from `design/build_pages.py` + `design/pages/tto.css` + `design/menu.json`. Widths: 1280 (desktop), 768 (tablet), 390 (mobile; captured inside a 390 px frame because headless Chrome won't size a window below ~500 px). Overflow checked in a browser at all three widths: none.
+Built from `design/build_pages.py` + `design/pages/tto.css` + `design/menu.json`. Widths: 1280 (desktop), 768 (tablet), 390 (mobile; captured inside a 390 px frame because headless Chrome won't size a window below ~500 px). Overflow checked in a browser at all three widths: none. Version 2 (modern and warm) replaces the first set after the Owner's feedback; see `docs/DESIGN.md`, "Page design v2".
+
+Motion frames: [Add to order, Added state and count bump (390)](motion-add-to-order-390.png) · [Team screen, new order slide-in with glow (1280)](motion-new-order-1280.png).
 
 | Page | Desktop | Tablet | Mobile |
 |---|---|---|---|

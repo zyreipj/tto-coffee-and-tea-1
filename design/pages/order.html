@@ -1,39 +1,41 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Order for pickup · T'TO Coffee and Tea</title>
+<title>Order for pickup | T'TO Coffee and Tea</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tto.css"></head><body><a class="skip" href="#main">Skip to content</a>
+<link rel="stylesheet" href="tto.css"><script>document.documentElement.classList.add('js')</script><script src="tto.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap">
-<a class="logo" href="index.html"><img src="../../images/logo/T%E2%80%99TO%20Coffee%20and%20Tea%20Emblem.png" alt="T'TO Coffee and Tea"></a>
+<a class="logo" href="index.html"><img src="../../images/logo/T%E2%80%99TO%20Coffee%20and%20Tea%20Emblem.png" alt="T'TO Coffee and Tea" width="120" height="44"></a>
 <nav class="nav" aria-label="Main"><a href="menu.html">Menu</a><a href="about.html">About</a><a href="contact.html">Visit us</a></nav>
-<div class="head-actions"><span class="pill open"><span class="dot"></span>Open · until 9:00 PM</span><a class="cart-btn" href="order.html">Order <span class="count" aria-label="2 items in your order">2</span></a><button class="menu-toggle" aria-label="Open menu">☰</button></div>
+<div class="head-actions"><span class="status-chip "><span class="pulse" aria-hidden="true"></span>Open until 9:00 PM</span><a class="cart-btn" href="order.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Order <span class="count" data-count aria-label="2 items in your order">2</span></a><button class="menu-toggle" aria-label="Open menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 </div></header><main id="main">
-<section class="section"><div class="wrap"><div class="eyebrow">Order for pickup</div><h1>Your order</h1>
-<div class="banner ok" role="status"><span class="pill open"><span class="dot"></span>Open</span><span>We're taking orders until 8:30 PM. Earliest pickup: 15 minutes from now.</span></div>
+<section class="section tight"><div class="wrap"><h1>Your order</h1>
+<div class="notice ok" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>We're taking orders until 8:30 PM. Earliest pickup is 15 minutes from now.</span></div>
 <div class="split" style="margin-top:var(--s5)">
-<div class="panel"><div style="display:flex;gap:var(--s4);align-items:flex-start">
-<img src="../../images/menu/Caramel%20Macchiato%20Caf%C3%A9%20Delight.png" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:var(--r-sm)">
-<div><h2 style="font-size:var(--fs-lg);margin-bottom:var(--s1)">Caramel Macchiato</h2><p class="muted small" style="margin:0">Espresso, vanilla milk, caramel drizzle · ₱165</p></div></div>
+<div class="panel"><div style="display:flex;gap:var(--s4);align-items:center">
+<div class="thumb" style="width:88px;height:106px;border-radius:999px 999px 14px 14px;overflow:hidden;flex:none;box-shadow:var(--e1)"><img src="../../images/menu/Caramel%20Macchiato%20Caf%C3%A9%20Delight.png" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+<div style="min-width:0"><h2 style="font-size:var(--fs-lg);margin-bottom:var(--s1)">Caramel Macchiato</h2><p class="muted small" style="margin:0">Espresso, vanilla milk, caramel drizzle</p><span class="price">₱165</span></div></div>
 <hr style="border:0;border-top:1px solid var(--line);margin:var(--s5) 0">
-<fieldset style="border:0;padding:0;margin:0 0 var(--s5)"><legend class="legend">Hot or iced</legend><div class="opts" style="margin-top:var(--s2)"><label class="opt">Hot</label><label class="opt on">Iced</label></div></fieldset>
-<fieldset style="border:0;padding:0;margin:0 0 var(--s5)"><legend class="legend">Extras <span class="muted small">(optional)</span></legend><div class="opts" style="margin-top:var(--s2)"><label class="opt on">✓ Oat milk +₱30</label><label class="opt">Extra shot +₱40</label></div></fieldset>
+<fieldset style="border:0;padding:0;margin:0 0 var(--s5)"><legend class="legend">Hot or iced</legend><div class="seg" role="radiogroup" style="margin-top:var(--s2)"><label>Hot</label><label class="on">Iced</label></div></fieldset>
+<fieldset style="border:0;padding:0;margin:0 0 var(--s5)"><legend class="legend">Extras <span class="muted small">(optional)</span></legend><div class="toggles" style="margin-top:var(--s2)"><label class="tg on"><span class="box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>Oat milk +₱30</label><label class="tg"><span class="box"></span>Extra shot +₱40</label></div></fieldset>
 <div class="field"><label for="note1">Note for this drink <span class="muted small">(optional)</span></label><input id="note1" value="Less ice, please"></div>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap"><div class="qty"><button aria-label="One less">−</button><span>1</span><button aria-label="One more">+</button></div>
-<button class="btn primary">Add to order · ₱195</button></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap"><div class="qty"><button aria-label="One less"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>1</span><button aria-label="One more"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<button class="btn primary add" data-add><span class="label">Add to order, ₱195</span><span class="done"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Added</span></button></div></div>
 <aside class="panel" aria-label="Order summary"><h2 style="font-size:var(--fs-lg)">Summary</h2>
-<div class="line"><div><b>Caramel Macchiato</b><div class="muted xs">Iced · Oat milk · "Less ice, please"</div></div><span>₱195</span></div>
-<div class="line"><div><b>Classic Cinnamon Roll</b><div class="muted xs">× 1</div></div><span>₱120</span></div>
-<div class="total"><span>Total</span><span>₱315</span></div><p class="muted xs" style="margin-top:var(--s2)">Pay when you pick up: cash or GCash.</p>
+<div class="line"><div><b>Caramel Macchiato</b><div class="muted xs">Iced, oat milk. Note: “Less ice, please”</div></div><span>₱195</span></div>
+<div class="line"><div><b>Classic Cinnamon Roll</b><div class="muted xs">1 ×</div></div><span>₱120</span></div>
+<div class="total"><span>Total</span><span>₱315</span></div><p class="muted xs" style="margin-top:var(--s2);display:flex;gap:6px;align-items:center"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Pay when you pick up: cash or GCash.</p>
 <hr style="border:0;border-top:1px solid var(--line);margin:var(--s4) 0">
 <div class="field"><label for="nm">Your name</label><input id="nm" value="Mika" autocomplete="name"></div>
-<div class="field err"><label for="ph">Mobile number</label><input id="ph" value="0917" inputmode="tel" aria-invalid="true" aria-describedby="phe"><span class="err-msg" id="phe">Please enter a full mobile number, like 0917 123 4567.</span></div>
+<div class="field err"><label for="ph">Mobile number</label><input id="ph" value="0917" inputmode="tel" autocomplete="tel" aria-invalid="true" aria-describedby="phe"><span class="err-msg" id="phe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>Enter a full mobile number, like 0917 123 4567.</span></div>
 <div class="field"><label for="tm">Pickup time</label><select id="tm"><option>Today, 8:15 AM (earliest)</option><option>Today, 8:30 AM</option><option>Today, 8:45 AM</option></select></div>
 <div class="field"><label for="on">Note for the café <span class="muted small">(optional)</span></label><textarea id="on">I'll be in a blue car.</textarea></div>
 <p class="hint">We use your name and phone number only to prepare your order and contact you about it.</p>
 <button class="btn primary block">Send order</button></aside></div></div></section>
-</main><footer class="site-footer"><div class="wrap"><div class="cols">
-<div><h4>T'TO Coffee and Tea</h4><p>Your neighbourhood café in Santa Rosa, Laguna since 2021. Order ahead for pickup and pay when you collect.</p></div>
-<div><h4>Visit</h4><p class="small">Sample St., Brgy. Sample<br>Santa Rosa, Laguna <span class="sample">Sample</span><br>Daily 7:00 AM – 9:00 PM</p></div>
+</main><footer class="site-footer"><div class="wrap">
+<p class="big">See you at the counter.</p>
+<div class="cols">
+<div><h4>T'TO Coffee and Tea</h4><p class="small">Your neighbourhood café in Santa Rosa, Laguna since 2021. Order ahead for pickup and pay when you collect.</p></div>
+<div><h4>Visit</h4><p class="small">Sample St., Brgy. Sample<br>Santa Rosa, Laguna <span class="sample">Sample</span><br>Daily, 7:00 AM to 9:00 PM</p></div>
 <div><h4>Explore</h4><p class="small"><a href="menu.html">Menu</a><br><a href="order.html">Order for pickup</a><br><a href="about.html">About</a><br><a href="contact.html">Visit us</a></p></div>
-</div><div class="fine">© 2026 T'TO Coffee and Tea · Concept project / demonstration business · Café details shown are samples.</div></div></footer></body></html>
+</div><div class="fine">© 2026 T'TO Coffee and Tea. Concept project / demonstration business. Café details shown are samples.</div></div></footer></body></html>

@@ -506,3 +506,29 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **System:** evidence = link to the screenshots folder + "Page designs summary"; 4 criteria ticked (every page, three sizes, approved content/consistent, contrast + focus); assigned to the Owner; **sent for review**.
 
 **Next:** Owner reviews → "Design review with the client" (Mika reviews designs and text drafts).
+
+### Stage 15b — Design the pages: Owner feedback and v2 rework (2026-11-13)
+
+**Current Role:** Constant Development (Owner as reviewer, then as designer).
+
+- **Owner feedback (chat):** the designs weren't modern enough. The playbook expects the existing UI/design capabilities to be used, plus purposeful lightweight animation. Target: modern, a little premium, not heavy, practical and usable.
+- **Skills used:** ui-ux-pro-max (design-system search; UX rules for touch targets, motion, icons, contrast) and frontend-design (one signature element, one orchestrated motion moment, avoid generic tells, self-critique with screenshots).
+- **v2 built** (same palette, fonts, copy and approved photos): espresso hero band with an arched photo frame; hours and pickup facts up front; menu as a board with dotted price leaders and arched thumbnails; favourites bento; sticky phone order bar; segmented and checkbox-chip order controls; dark status card with a progress bar; team order cards with stage colours. One inline SVG icon set. Three elevation levels. Fewer all-caps labels and middle dots. New `design/pages/tto.js` (~2 KB) handles the hero load sequence, Add→Added with an order-count bump, and the menu tabs following the page. Staff "new order" slide-in, status progress and summary bars are CSS. All of it is off under reduced motion. Documented in `docs/DESIGN.md`, "Page design v2".
+- **Defects found and fixed during v2 QA:**
+  1. The hero headline's line spans reused the summary `.line` class and showed dashed rules. Renamed.
+  2. The big favourites tile left an empty block. The photo now fills the tile.
+  3. The hero stayed hidden in headless renders. Added a timer fallback for the load sequence.
+  4. "neighbourhood" broke mid-word at 768 px. Retuned the hero size scale.
+  5. Hidden table headers escaped the scroll box on the team menu at 390 px. Anchored them to their cells.
+  6. White on brass was 4.43:1 for the count and "Just in" tag. Moved to brass-text.
+  7. The focus ring was invisible on dark bands. Switched to brass-soft there.
+  8. The phone order bar showed a fixed total while the count changed. It now shows the count only.
+  9. Two photos on the "not to use" list had slipped in (home visit section, About pastries). Replaced with approved images.
+- **Verification:**
+  - Overflow measured in the browser for all 14 pages at 390/768/1280: none.
+  - Contrast computed for every new pair: all AA.
+  - Focus outline checked on a header link: 3 px solid, `:focus-visible`.
+  - Add→Added and count bump checked by clicking in the browser at phone size.
+  - Measuring frames now have no border. The earlier "768" heights had been measured at 764 px.
+- **Evidence:** 42 new screenshots in `evidence/designs/` plus 2 motion frames (`motion-add-to-order-390.png`, `motion-new-order-1280.png`).
+- **System (pending Owner sign-in to the staging app):** on "Design the pages", record "Ask for changes" with this feedback, add the v2 evidence, re-tick the criteria and send it for review again.

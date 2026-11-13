@@ -62,3 +62,39 @@ Warm, sunlit café photography (the supplied set). Hero: *Golden Light Coffee Sh
 ## Accessibility and performance
 
 Semantic headings and landmarks, skip link, visible focus, labels on every field, alt text for food photos (item name), status changes announced politely (`aria-live`). Target: fast on a mid-range phone on mobile data — compressed images, two font files per family, no heavy scripts.
+
+## Page design v2: modern and warm (13 Nov 2026, Owner feedback)
+
+The Owner asked for the page designs to feel more modern and a little premium, while staying light, practical and easy to use, and with purposeful animation as the playbook requires. Made with the installed UI skills (ui-ux-pro-max design system and UX rules; frontend-design direction and self-critique). Palette, fonts and copy stay as above. This section takes precedence over the earlier spacing, shape, motion and component notes where they differ.
+
+- **Signature: the espresso hero and the arch.** The home and About pages open on a deep roast band (`--roast` #2E1708 with a soft radial highlight and a fine grain). A large Fraunces headline (`--fs-hero` clamp 44–96 px) sits beside a photo in an arched frame with a thin brass inner line, echoing café doorways and the round logo. The arch shape repeats on the menu thumbnails, team menu photos and 404 badge. It is the one bold element; everything else stays quiet.
+- **Hours up front.** The hero shows the open/closed chip and three facts (7 AM to 9 PM, 15-minute earliest pickup, cash or GCash at the counter) before any scrolling.
+- **Menu as a café board.** Rows with an arched thumbnail, the name, a dotted leader to the price, a short description, hot/iced chips and an Add button. Two columns from 1100 px, one below. Sold-out items are greyed with a red "Sold out today" tag.
+- **Favourites bento.** One large dark tile (Classic Spanish Latte) and four smaller tiles. On phones the small tiles sit two across with name, price and Add.
+- **Phone order bar.** A sticky pill at the bottom on phones ("2 items in your order" / "View order"); hidden from 768 px, where the header Order button is always visible.
+- **Order form.** Segmented hot/iced control, checkbox chips for extras, a pill quantity stepper, a dashed-line summary and a strong total line.
+- **Order status.** A dark status card with a three-part progress bar (received, being prepared, ready). The current step fills gently.
+- **Team screens.** Three columns (New, Being prepared, Ready for pickup) of order cards with a coloured edge per stage, the pickup time with a clock icon, notes in a cream box and 56 px action buttons. The summary leads with sales on a dark card and shows top items as bars.
+- **Shape and depth.** Radii 10 / 18 / 28 px plus pills and the arch. Three warm elevation levels (`--e1` resting, `--e2` hover/raised, `--e3` hero photo and floating bar) instead of one shadow everywhere.
+- **Icons.** One inline SVG set (1.8 px stroke, round caps): bag, clock, pin, phone, check, alert, pause, note, cash, plus/minus, menu. No emoji or text symbols as icons.
+- **Fewer generic tells.** No all-caps eyebrow labels above headings. Plain sentence-case copy. Meta joined with words, not strings of middle dots.
+
+**Motion (purposeful and light, no libraries, ~2 KB `tto.js`):**
+
+| Moment | What moves | Timing |
+|---|---|---|
+| Page load (hero only) | Chip, headline, tagline, intro, buttons and facts rise and fade in one staggered sequence; the arch photo settles from 104% scale | 700 ms each, 90 ms stagger, ease-out |
+| Add to order | The button turns green with a check and "Added", then returns; the order count bumps | 360–420 ms spring; resets after 1.6 s |
+| Order status | The current step's bar fills slowly back and forth | 2.4 s, ease-out |
+| Team: new order | The new card slides in from above with a brass glow and a "Just in" tag | 520 ms spring, glow fades over 2.2 s |
+| Daily summary | Top-item bars grow from the left | 900 ms, 80 ms stagger |
+| Small feedback | Buttons press to 97%, nav underline grows, photos zoom 4% on hover | 140–260 ms |
+
+Only transform and opacity animate. Everything stops under `prefers-reduced-motion`, and the hero content shows at once.
+
+**Checked:**
+- No horizontal overflow on any of the 14 pages at 390, 768 or 1280 px (measured in the browser).
+- New colour pairs are AA: brass-soft on roast 10.64, chip text 5.37–7.49, sample tag 5.15, sold-out tag 5.98, muted on the team background 5.66, white on brass-text for the count and "Just in" tag. White on `--brass` (4.43) is not used for small text.
+- Focus ring: 3 px leaf-dark, switching to brass-soft on dark areas.
+- Tap targets: 44 px minimum, 56 px on team cards.
+- Photos: only the approved ones (`design/README.md`).
