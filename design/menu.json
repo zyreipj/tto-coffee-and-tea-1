@@ -1,0 +1,42 @@
+{
+  "source": "Approved menu (Mika, Email 04) — business profile Section 5. Prices in PHP. Extras from the information pack.",
+  "extras": [
+    {"name": "Oat milk", "price": 30},
+    {"name": "Extra shot", "price": 40}
+  ],
+  "categories": [
+    {"slug": "drinks", "name": "Drinks", "items": [
+      {"name": "Classic Spanish Latte", "desc": "Espresso, milk, condensed milk", "price": 145, "temps": ["Hot", "Iced"], "extras": true, "img": "Classic Spanish Latte with Cinnamon Foam.png"},
+      {"name": "Brown Sugar Latte", "desc": "Espresso, fresh milk, brown sugar syrup", "price": 155, "temps": ["Hot", "Iced"], "extras": true, "img": "Brown Sugar Iced Latte Café Close-Up.png"},
+      {"name": "Caramel Macchiato", "desc": "Espresso, vanilla milk, caramel drizzle", "price": 165, "temps": ["Hot", "Iced"], "extras": true, "img": "Caramel Macchiato Café Delight.png"},
+      {"name": "Café Americano", "desc": "Espresso, hot water, golden crema", "price": 110, "temps": ["Hot", "Iced"], "extras": true, "img": "Steaming Americano with Coffee Beans.png"},
+      {"name": "Café Mocha", "desc": "Espresso, chocolate, steamed milk, whipped cream", "price": 155, "temps": ["Hot", "Iced"], "extras": true, "img": "Decadent Chocolate Mocha Delight.png"},
+      {"name": "Vanilla Cold Brew", "desc": "Slow-brewed coffee, vanilla, cream", "price": 160, "temps": ["Iced"], "extras": true, "img": "Vanilla Cold Brew with Creamy Swirls.png"},
+      {"name": "Matcha Latte", "desc": "Japanese matcha, fresh milk, matcha foam", "price": 165, "temps": ["Hot", "Iced"], "extras": true, "img": "Layered Iced Matcha Latte.png"},
+      {"name": "Strawberry Matcha", "desc": "Japanese matcha, fresh milk, strawberry purée", "price": 180, "temps": ["Iced"], "extras": true, "img": "Layered Strawberry Matcha Latte.png"},
+      {"name": "Chocolate Cream Frappe", "desc": "Blended chocolate, milk, whipped cream, chocolate drizzle", "price": 175, "temps": ["Blended"], "extras": true, "img": "Decadent Chocolate Frappe Delight.png"},
+      {"name": "Honey Citrus Tea", "desc": "Black tea, honey, lemon, orange, mint", "price": 135, "temps": ["Hot", "Iced"], "extras": false, "img": "Honey Citrus Tea Café Still Life.png"}
+    ]},
+    {"slug": "beans", "name": "Coffee beans", "note": "250 g bags", "items": [
+      {"name": "House Blend", "desc": "Medium roast; chocolate notes, nutty flavor, smooth finish", "price": 350, "img": "T’TO House Blend Coffee Display.png"},
+      {"name": "Sunrise Arabica", "desc": "Light roast; fruity notes, floral aroma, smooth finish", "price": 420, "img": "Sunrise Arabica Coffee Bag Scene.png"},
+      {"name": "Midnight Espresso", "desc": "Dark roast; bold flavor, rich aroma, deep chocolate notes", "price": 390, "img": "Midnight Espresso Café Packaging.png"}
+    ]},
+    {"slug": "tea", "name": "Tea", "note": "10 tea bags", "items": [
+      {"name": "Breakfast Tea", "desc": "Black tea; rich and full-bodied classic morning blend", "price": 180, "img": "T’TO Breakfast Tea Morning Setting.png"},
+      {"name": "Chamomile Calm", "desc": "Chamomile flowers; gentle floral aroma; caffeine-free", "price": 195, "img": "Chamomile Calm Tea Box in Sunlit Garden.png"},
+      {"name": "Japanese Green Tea", "desc": "Light, smooth, refreshing green tea", "price": 210, "img": "Japanese Green Tea Packaging Display.png"},
+      {"name": "Peppermint Breeze", "desc": "Peppermint leaves; fresh mint aroma; caffeine-free", "price": 190, "img": "Peppermint Breeze Tea Product Showcase.png"}
+    ]},
+    {"slug": "pastries", "name": "Pastries", "items": [
+      {"name": "Butter Croissant", "desc": "Freshly baked; buttery, golden and flaky", "price": 95, "img": "Warm Butter Croissant Café Scene.png", "crop": "right"},
+      {"name": "Chocolate Croissant", "desc": "Flaky butter pastry with chocolate filling and drizzle", "price": 125, "img": "Chocolate Croissant Café Delight.png", "crop": "right"},
+      {"name": "Blueberry Cheesecake", "desc": "Creamy cheesecake, graham crust, blueberries and berry compote", "price": 165, "img": "Blueberry Cheesecake Café Delight.png", "crop": "right"},
+      {"name": "Classic Cinnamon Roll", "desc": "Soft and fluffy roll with cinnamon filling and cream cheese glaze", "price": 120, "img": "Classic Cinnamon Roll Café Advertisement.png", "crop": "right"},
+      {"name": "Chocolate Chip Cookie", "desc": "Freshly baked cookie with a soft center and generous chocolate chips", "price": 75, "img": "T’TO Chocolate Chip Cookie Café Ad.png", "crop": "right"},
+      {"name": "Banana Walnut Bread", "desc": "Moist banana loaf with toasted walnuts", "price": 95, "img": "Banana Walnut Bread Café Poster.png", "crop": "right"},
+      {"name": "Almond Danish", "desc": "Flaky puff pastry with almond filling, sliced almonds and light glaze", "price": 135, "img": "Golden Almond Danish Café Poster.png", "crop": "right"},
+      {"name": "Red Velvet Cupcake", "desc": "Moist red velvet cake with cream cheese frosting", "price": 110, "img": "T’TO Red Velvet Cupcake Delight.png", "crop": "right"}
+    ]}
+  ]
+}

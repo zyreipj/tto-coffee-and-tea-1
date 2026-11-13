@@ -11,3 +11,7 @@ tools/
 # OS/editor
 .DS_Store
 Thumbs.db
+
+# Raw screenshots (large PNG); trimmed JPEGs in evidence/designs/ are committed
+evidence/designs-raw/
+__pycache__/
