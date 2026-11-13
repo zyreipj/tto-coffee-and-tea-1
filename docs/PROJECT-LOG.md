@@ -400,3 +400,20 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat) → Done (approved), 3 of 32 tasks.
 
 **Next:** "Collect content and brand assets" is unlocked (waits on Mika's information pack). Also open: "Confirm the hosting and arrange access", "Confirm the requirements with the client".
+
+---
+
+## Stage 11 — Client information pack (2026-11-13) — ANSWERED BY CLIENT, Owner to review
+
+**Owner decision (chat):** use clearly fictional **sample** café details, marked as samples on the site: address "Sample St., Brgy. Sample, Santa Rosa, Laguna (sample address)"; phone "(sample) 0000 000 0000"; **no Facebook link**; hours Mon–Sun 7:00 AM–9:00 PM, last online order 8:30 PM; extras oat milk +₱30, extra shot +₱40; map at town level (no pin). Reason: any made-up real-looking address/number/page could belong to a real business.
+
+**Customer actions (Mika):**
+- **Email 11** "Menu photos for the website" (00:46:27Z, inquire@ uid 20): 25 JPEG copies (1000 px, 3.5 MB) of `images/menu/`, renamed after the items. Saved byte-identical in `client-supplied/2026-11-13-email11-menu/` (helper gained an `attachments` command; the old one cut long JSON at 4,000 chars).
+- Signed in to the client area (test password) and **sent the information pack** (2 items):
+  1. *Content and brand assets* — logo (Email 04), colours (brown, cream, muted gold, leaf green), 25 menu photos (Email 11), agreed hero photos, the sample café details above, extras prices, menu descriptions as sent; CONSTNTDEV to draft home/about text for her review.
+  2. *Domain and hosting access* — no domain yet; using CONSTNTDEV hosting per the proposal; wants help choosing/buying a domain near launch.
+- Portal now shows "Nothing right now… Answers we're looking at: 1 with us". Mika signed out.
+
+**Finding (ConstntDev):** the pack's hosting item text is generic ("…or buy hosting to the specification we've sent… don't type passwords") even when the quotation uses CONSTNTDEV hosting. Could be tailored to the project's hosting option.
+
+**Next (Owner, sign-in needed):** review the pack and mark it done (its answers become evidence on "Collect content and brand assets" and "Confirm the hosting and arrange access").
