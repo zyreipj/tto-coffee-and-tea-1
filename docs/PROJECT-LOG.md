@@ -493,7 +493,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 15 — Design: Design the pages (2026-11-13) — IN REVIEW
+## Stage 15 — Design: Design the pages (2026-11-13) — DONE (approved, v2)
 
 **Current Role:** Constant Development (Owner).
 
@@ -538,4 +538,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - **Sent for review** again with reviewer notes. Status: In review. The v1 evidence is kept, dated, for history.
 - **ConstntDev observation:** after "Ask for changes", the criteria the reviewer had accepted stay ticked. The designer must judge which still hold; the app doesn't prompt for a re-check. Logged as a possible improvement, not a defect.
 
-**Next:** Owner reviews v2 → "Design review with the client" (Mika reviews the designs and text drafts).
+**Approved by the Owner** (chat, then confirmed in the app at 7:33 PM, recorded as "approved their own work") → Done (approved), 8 of 32 tasks. This unlocked "Design review with the client".
+
+**Next:** "Design review with the client" (Mika reviews the v2 designs and the text drafts).
