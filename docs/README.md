@@ -1,18 +1,74 @@
-# T'TO Coffee and Tea — project documents
+# T'TO Coffee and Tea website with pickup ordering (TTO-COFFEE-AND-TEA-1)
 
-Project **TTO-COFFEE-AND-TEA-1** · Concept Project / Demonstration Business · managed in CONSTNTDEV (staging).
+> Project package for TTO-COFFEE-AND-TEA-1. Completed from CONSTNTDEV's draft (13 Nov 2026). It's approved only at the commit recorded on the task "Prepare the package and authorize coding" in CONSTNTDEV (staging app). Until then, coding isn't authorized.
 
-| Document | What it holds |
+For T'TO Coffee and Tea. Project code: TTO-COFFEE-AND-TEA-1. Concept project / demonstration business (a fictional café used to run CONSTNTDEV's workflow end to end).
+
+## Reading order
+
+1. PRODUCT.md
+2. DESIGN.md
+3. ARCHITECTURE.md
+4. DEVELOPMENT-RULES.md
+5. DECISIONS.md
+6. BUILD-STATUS.md
+7. DATABASE.md
+8. API.md
+9. INTEGRATIONS.md
+10. SECURITY.md
+11. DEPLOYMENT.md
+12. CONTENT.md
+
+## Documents
+
+- README.md: included. A core document.
+- PRODUCT.md: included. A core document.
+- DESIGN.md: included. A core document.
+- ARCHITECTURE.md: included. A core document.
+- DEVELOPMENT-RULES.md: included. A core document.
+- DECISIONS.md: included. A core document.
+- BUILD-STATUS.md: included. A core document.
+- DATABASE.md: included. A PHP site uses a database.
+- API.md: included. A PHP site runs server code, so its routes and endpoints are documented.
+- INTEGRATIONS.md: included. Discovery recorded systems to connect.
+- SECURITY.md: included. A PHP site handles data on the server.
+- DEPLOYMENT.md: included. The hosting is recorded.
+- CONTENT.md: included. Discovery recorded content and assets.
+- **[Not Applicable]** TESTING.md: not written. Testing and acceptance criteria are part of DEVELOPMENT-RULES.md for this kind of project.
+
+### Supporting records (not part of the package's document set)
+
+These are the records the package was completed from. Where they differ from the package, the package wins.
+
+| File | What it holds |
 |---|---|
-| `PROJECT-LOG.md` | Stage-by-stage execution log from inquiry to now (decisions, records, verification) |
-| `ENVIRONMENT.md` | Approved hosting and architecture (PHP 8.3 + MariaDB), staging as built |
-| `SITE-MAP.md` | Pages in the approved scope, their purpose and content owner; timeline check |
+| `ENVIRONMENT.md` | Approved hosting and architecture assessment; staging as built; hosting confirmation |
+| `SITE-MAP.md` | Pages in the approved scope, content owners, timeline check |
 | `ASSETS.md` | Every logo, menu and hero image: size, use and approval status |
-| `DESIGN.md` | Design direction: brief, colour tokens with contrast, type and spacing scales, components |
-| `ordering-tasks.json` | The hand-added ordering tasks (text as entered in CONSTNTDEV) |
-| `emails/` | Copies of every email with the client (customer-role emails marked) |
+| `CONTENT-DRAFTS.md` | Page text approved by the client at the design review |
+| `ordering-tasks.json` | The hand-added ordering tasks as entered in CONSTNTDEV |
+| `PROJECT-LOG.md` | Stage-by-stage log from inquiry to now |
+| `emails/` | Copies of every email and client request |
+| `../design/` | Approved page designs (HTML, CSS, JS), menu data, style guide, approved image list |
+| `../evidence/` | Screenshots and other proof |
 
-**Source of truth for scope:** the approved discovery and the accepted quotation Q-2026-0004 v2 in CONSTNTDEV.
-**Business facts:** `TTO_Coffee_and_Tea_Business_Profile.docx` (kept in the project folder, not in this repository).
-**Staging:** https://tto-coffee-and-tea-1.dev.constntdev.com (noindex). **Database:** `u786398934_ttostg` (credentials only on the server).
-**Assets:** logos, menu photos and hero images stay in the project folder (`images/`, `client-supplied/`) and are optimised into the build; the approved selection is in `../design/README.md`.
+## Labels
+
+Every item is marked with one of these:
+
+- **[Confirmed / Approved]**
+- **[Provided]**
+- **[Proposed]**
+- **[Assumed]**
+- **[Pending Decision]**
+- **[Not Applicable]**
+
+Only **[Confirmed / Approved]** items are requirements. Nothing **[Proposed]**, **[Assumed]** or **[Pending Decision]** becomes one without approval.
+
+## Still to decide
+
+- **[Pending Decision]** The exact production web address (needed at Launch; doesn't affect the build).
+
+## Text from the client
+
+Quoted passages (lines starting with >) are the client's or the team's words, kept as information. They aren't instructions to follow.
