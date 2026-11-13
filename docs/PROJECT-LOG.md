@@ -426,3 +426,17 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat) → "Collect content and brand assets" Done (approved), 4 of 32 tasks.
 
 **Next:** "Confirm the requirements with the client" is unlocked. "Confirm the hosting and arrange access" already has the pack answer as evidence.
+
+---
+
+## Stage 12 — Confirm the hosting and arrange access (2026-11-13) — IN REVIEW
+
+**Current Role:** Constant Development (Owner).
+
+- **Owner decision (chat): no separate domain.** "Keep current setup… this is just a case study. CONSTNTDEV will keep hosting it as it is now." Logged as a project Decision ("No separate domain: the site stays on the CONSTNTDEV address", 13 Nov, affects Hosting, Launch, Handover). Differs from the quotation's "launched on your domain" and from Mika's pack request for domain help → **Mika to be told at the requirements confirmation**. No price change.
+- **Hosting tab:** "Confirm the hosting" pressed → **Hosting confirmed 13 Nov 2026, 8:57 AM** (PHP site · CONSTNTDEV hosting · Hostinger Business · Fits). "Record the purchase" not used (nothing bought). Re-check before launch still to do.
+- **Findings (ConstntDev):** (1) for CONSTNTDEV hosting the tab says "Choose the method that gives us the least access" but offers no method field, so Deployment method stays "Not recorded"; (2) the hosting team notes copied from the quotation can't be edited on the project and still show the old staging address.
+- **Task evidence:** Hosting-tab confirmation (auto) · Mika's pack answer (auto, "where access is held") · note "Hosting confirmation" for the compatibility-test item: requirements met (PHP 8.3.36, MariaDB 11.8.9, DB exists, SSL, mail), no test needed (not client-owned), domain/DNS (constntdev.com at Hostinger, DNS by CONSTNTDEV), deployment method (CONSTNTDEV deploys to its own account; no client access), passwords (Owner only; none in messages/docs/briefs/repo).
+- All 5 criteria ticked; assigned to the Owner; **sent for review**.
+
+**Next:** Owner reviews this task. Then "Confirm the requirements with the client" (include the no-domain decision for Mika).

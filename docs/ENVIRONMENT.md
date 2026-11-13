@@ -61,7 +61,7 @@ Not used: PostgreSQL (prohibited), Redis, websockets, Docker, VPS, paid third-pa
 - Polling instead of push; status updates may take a few seconds to appear.
 - No SMS or online payment in the first version (matches approved scope: pay at pickup).
 - MariaDB on Windows (local dev) lower-cases table names; Hostinger is case-sensitive → use lower-case snake_case table names from the start.
-- Production domain for the café is not decided (Mika has none). Not needed for staging.
+- **No separate domain (Owner decision, 13 Nov 2026):** T'TO is a case study, so it stays on a CONSTNTDEV address, hosted by CONSTNTDEV as it is now. constntdev.com: registrar Hostinger, DNS controlled by CONSTNTDEV.
 
 ## 6. Cost
 
@@ -85,3 +85,7 @@ Uses the existing Business plan, its existing database allowance and the free SS
 **History:** a `dev` subdomain had first been created under `constntdev.com` in hPanel (folder inside `constntdev.com/public_html/dev`, PHP 8.1 EOL). With the Owner's approval it was removed (it held only Hostinger's `default.php`, which was left in place because nothing in `constntdev.com/public_html` is deleted) and `dev.constntdev.com` was recreated as its own website.
 
 **Config file (planned):** `/home/u786398934/domains/dev.constntdev.com/private/tto-coffee-and-tea-1/config.php` — outside `public_html`, so it can't be downloaded. The Owner writes the DB password into it; it is never in the repository.
+
+## 9. Hosting confirmation (2026-11-13)
+
+Confirmed on the project's Hosting tab (CONSTNTDEV hosting, Hostinger Business, fits). No compatibility test (not client-owned hosting). Deployment: CONSTNTDEV deploys directly to its own Hostinger account — no client access. Nothing purchased, so no purchase/renewal term is recorded yet.
