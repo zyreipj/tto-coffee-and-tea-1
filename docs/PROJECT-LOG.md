@@ -541,3 +541,18 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat, then confirmed in the app at 7:33 PM, recorded as "approved their own work") → Done (approved), 8 of 32 tasks. This unlocked "Design review with the client".
 
 **Next:** "Design review with the client" (Mika reviews the v2 designs and the text drafts).
+
+---
+
+## Stage 16 — Design review with the client (2026-11-13) — IN PROGRESS
+
+**Roles:** Constant Development (Owner) → Customer (Mika).
+
+- **How Mika sees the designs:** client actions take text only (no attachments), and the repository is private. So the static v2 designs were published to the T'TO **staging** site under `/design/`, through the Hostinger file upload API (TUS) into `dev.constntdev.com/public_html/tto-coffee-and-tea-1/`:
+  - 14 pages, a "start here" index (`/design/`), CSS and JS (48 files in all).
+  - Photos are web copies: resized and JPEG-compressed with ASCII file names, 3.4 MB in total (the originals are 84 MB). Logos are kept as PNG.
+  - The existing placeholder and robots.txt were left untouched. robots.txt still says Disallow all, and every page is noindex.
+  - Verified in the browser: all 14 pages return 200, every image loads, robots.txt is unchanged, and the phone layout renders.
+  - Nothing else on the hub was changed.
+- **Text drafts** (`docs/CONTENT-DRAFTS.md`) updated to match the v2 copy.
+- **Approval request drafted** (`docs/emails/13-approval-request-designs.md`): the link, what's included, the look, the text to check, and what approving means. Waiting for the Owner's approval before sending.
