@@ -544,7 +544,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 16 — Design review with the client (2026-11-13) — IN PROGRESS
+## Stage 16 — Design review with the client (2026-11-13) — DONE (approved by the client)
 
 **Roles:** Constant Development (Owner) → Customer (Mika).
 
@@ -560,4 +560,8 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Customer (Mika):** signed in to the client area with her staging test password, reviewed the designs on staging and gave her **digital sign-off** at 7:43 PM. Name "Mika Santos", confirmation ticked, comment: "Love it! Tito and the colours feel like T'TO, and the text sounds like us, so please keep it as written. The View order bar on the phone is exactly what our regulars need." The client area now shows 2 signed approvals. Signed out. Side effect: the Owner's browser session was replaced and needs signing in again.
 - **Finding (ConstntDev):** in the client area, web addresses in a request's details show as plain text, not links, so the client has to copy the designs link. The email notice does link it.
 
-**Next (Owner, sign-in needed):** check that the sign-off reached "Design review with the client" (last time it completed the task automatically) and that the criterion "Requested changes made, or recorded as change requests" is right (no changes were requested). Then "Prepare the package and authorize coding".
+**Owner check (signed in again):** Mika's sign-off **completed the task automatically**. Status: Done (approved), "Approved by Mika Santos, Nov 13, 2026, 7:43 PM". Both criteria are "Met, ticked by Mika Santos", and the evidence is her signed answer.
+- **Finding (ConstntDev, same as Stage 13):** the client's approval also ticked the team criterion "Requested changes made, or recorded as change requests". The task's own text says the Project Lead marks it done after the client, but that step was skipped. It holds here because Mika asked for no changes.
+- **Project:** 9 of 32 tasks done (28%). Design is 3 of 4 done. Next due: "Prepare the package and authorize coding" (17 Dec 2026). Open risk: timeline about 13.5 weeks vs about 12.
+
+**Next:** "Prepare the package and authorize coding" (the last Design task, then Development).
