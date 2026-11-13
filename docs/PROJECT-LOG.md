@@ -358,7 +358,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Agreed home-page photos:** MAIN HERO = *Golden Light Coffee Shop* (café interior); USE = *Artisanal Coffee Trio*, *Cozy Café Drinks in Sunlight*, collage panels 01, 02, 04. DO NOT USE = Feast, Vibrant Iced Tea, Treats and Iced Drinks, Friends Laughing, collage panels 03, 05, 06.
 - **System:** evidence "Kickoff by email, 13 Nov 2026" (Text, for "Kickoff notes") with full notes; all 3 criteria ticked; task assigned to the Owner; sent for review with a note; **approved by the Owner** (user decision in chat) → **Done (approved)**, 1 of 32 tasks. Unlocks: Set up the workspace and staging; Plan the pages and the timeline; Confirm the hosting and arrange access.
 
-## Stage 9 — Workspace and staging (task "Set up the workspace and staging") (2026-11-13) — IN REVIEW
+## Stage 9 — Workspace and staging (task "Set up the workspace and staging") (2026-11-13) — DONE (approved)
 
 - ConstntDev convention (Decision 082, `src/lib/staging-address.ts`): `projectcode.dev.constntdev.com`. BUILD-STATUS notes "Hostinger wildcard certificate, subdomain creation … still to confirm" — T'TO is the first project to try it.
 - **Finding:** Hostinger's `hosting_websites_create` accepts a domain with **at most one subdomain level** (`blog.example.com`), so `tto-coffee-and-tea-1.dev.constntdev.com` can't be created directly as its own website. `dev.constntdev.com` doesn't exist (no DNS).
@@ -379,4 +379,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Screenshot evidence:** headless Chrome/Edge got Hostinger CDN's "Checking your browser" page (bot check, not bypassed); screenshot taken in the browser pane instead → `evidence/staging-placeholder-2026-11-13.jpg`.
 - **Task:** verification note added as extra evidence; all 8 criteria ticked; assigned to the Owner; **sent for review** with a note.
 
-**Next:** Owner reviews "Set up the workspace and staging". Then: Plan the pages and the timeline; Confirm the hosting and arrange access (CONSTNTDEV hosting — fits); Mika's information pack; Confirm the requirements.
+**Approved by the Owner** (user decision in chat) → Done (approved), 2 of 32 tasks.
+
+**Next:** Plan the pages and the timeline; Confirm the hosting and arrange access (CONSTNTDEV hosting — fits); Mika's information pack; Confirm the requirements.
