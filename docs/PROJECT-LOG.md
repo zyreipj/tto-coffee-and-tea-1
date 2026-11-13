@@ -385,7 +385,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 10 — Plan the pages and the timeline (2026-11-13) — IN REVIEW
+## Stage 10 — Plan the pages and the timeline (2026-11-13) — DONE (approved)
 
 **Current Role:** Constant Development (Owner).
 
@@ -397,4 +397,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Timeline check:** every stage has dates (Planning 13–27 Nov · Design 30 Nov–17 Dec · Development 18 Dec–22 Jan · Quality 25 Jan–5 Feb · Launch 8–10 Feb · Handover 11–16 Feb 2027). ~13.5 weeks vs "about 12 weeks" in the accepted quotation, which calls it an estimate with dates confirmed at the start; Mika confirmed mid-February at kickoff (Emails 07/08). **Owner decision:** the written confirmation is enough; **no change request** (scope and price unchanged). Risk stays logged.
 - **System:** evidence = Link to `docs/SITE-MAP.md` (for "Site map document") + readable text copy; all 5 criteria ticked; assigned to the Owner; **sent for review**. Planned 16–18 Nov (done early).
 
-**Next:** Owner reviews this task → unlocks "Collect content and brand assets" (waits on Mika's information pack). Also open: "Confirm the hosting and arrange access", "Confirm the requirements with the client".
+**Approved by the Owner** (chat) → Done (approved), 3 of 32 tasks.
+
+**Next:** "Collect content and brand assets" is unlocked (waits on Mika's information pack). Also open: "Confirm the hosting and arrange access", "Confirm the requirements with the client".
