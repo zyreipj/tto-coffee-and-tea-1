@@ -442,3 +442,18 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat) → Done (approved), 5 of 32 tasks.
 
 **Next:** "Confirm the requirements with the client" (include the no-domain decision for Mika) — the last Planning task.
+
+---
+
+## Stage 13 — Confirm the requirements with the client (2026-11-13) — CLIENT SIGNED; Owner to record
+
+**Roles:** Constant Development (Owner) → Customer (Mika).
+
+- The task's "Ask the client" button did nothing visible (no form, no request created). Used **Client actions → Ask the client for something** instead: type **Ask for approval**, linked to "Confirm the requirements with the client", needed by 27 Nov.
+- **Request text** (Owner approved in chat; copy `docs/emails/12-approval-request-site-map.md`): the 6 customer pages, team screens, not included, sample café details and extra prices, **"Your website will stay on a CONSTNTDEV web address… you won't need to buy a domain name. The price doesn't change."**, and the timeline (launch ~8–10 Feb, handover by 16 Feb 2027).
+- Sent → "Waiting for client"; Mika's notice "We need something from you: Approve the site map and requirements" delivered 01:04:05Z (uid 12).
+- **Customer (Mika):** signed in (test password), reviewed, **digital sign-off** — name "Mika Santos", confirmation ticked, comment: "All looks right. Happy to keep the website on your address, one less thing for me to manage. Looking forward to the designs in December!" → portal: "Your signed approvals: 1 signed". Signed out.
+
+**Finding (ConstntDev):** on the task page, "Ask the client" (for the playbook's built-in approval) didn't open a form or create the request.
+
+**Next (Owner, sign-in needed):** check the signed approval appears as the task's evidence, tick the criteria (client approved; open questions resolved or recorded as decisions — domain decision logged), complete the task → Planning done, Design can start.
