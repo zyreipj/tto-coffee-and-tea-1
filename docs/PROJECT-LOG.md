@@ -490,3 +490,19 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat) → Done (approved), 7 of 32 tasks.
 
 **Next:** "Design the pages".
+
+---
+
+## Stage 15 — Design: Design the pages (2026-11-13) — IN REVIEW
+
+**Current Role:** Constant Development (Owner).
+
+- **Text drafts** for Mika's approval: `docs/CONTENT-DRAFTS.md` (home, about, checkout privacy note, closed/paused messages) — only confirmed facts, no invented history/reviews.
+- **Menu data** `design/menu.json` — 25 items, approved names/descriptions/prices (Email 04), hot/iced rules, extras, photo per item (pastries flagged for crop).
+- **Designs** built as responsive HTML from one stylesheet (`design/pages/tto.css`, approved tokens) by `design/build_pages.py`: 8 customer pages/states (home, about, menu, order, ordering closed/paused, order status, contact, 404) + 6 team screens (sign in, order screen, menu editor, opening hours, daily summary, team). Example orders and summary figures are labelled as examples; sample café details labelled Sample; map at town level only.
+- **Screenshots:** 42 (14 × 1280 / 768 / 390) in `evidence/designs/` (+ README index). Pushed `ea50e16`.
+- **Defects found and fixed during design QA:** (1) phone layout overflowed (header pill + cart + menu too wide; flex items not shrinking) → header shows cart + menu only on phones, `min-width:0` on grid/flex children, wrapping banners; (2) phone menu was 25 tall cards (>16,000 px) → compact list rows (photo left) below 768 px (now 6,311 px); (3) staff card showed "Extra shot" as a separate item → shown as an extra on the drink.
+- **Verification:** horizontal overflow measured in a browser (local preview server, `.claude/launch.json`) for every page at 390/768/1280 → none. Note: headless Chrome won't size a window below ~500 px, so true 390 px screenshots were taken inside a 390 px frame.
+- **System:** evidence = link to the screenshots folder + "Page designs summary"; 4 criteria ticked (every page, three sizes, approved content/consistent, contrast + focus); assigned to the Owner; **sent for review**.
+
+**Next:** Owner reviews → "Design review with the client" (Mika reviews designs and text drafts).
