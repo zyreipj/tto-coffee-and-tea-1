@@ -1,0 +1,13 @@
+# Secrets and local config
+.env
+*.local.php
+config.php
+# Large/raw assets kept in the project folder, not in git
+images/
+client-supplied/
+*.docx
+# Dogfood tooling (mail simulation), not part of the client project
+tools/
+# OS/editor
+.DS_Store
+Thumbs.db

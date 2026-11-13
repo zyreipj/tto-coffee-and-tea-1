@@ -1,0 +1,372 @@
+# T'TO Coffee and Tea — Project Execution Log
+
+Concept Project / Demonstration Business. Fictional portfolio dogfooding run of CONSTNTDEV.
+
+Source of truth for business facts: `../TTO_Coffee_and_Tea_Business_Profile.docx` (not modified). This log records workflow progress only; it does not restate the profile.
+
+---
+
+## Stage 0 — Inspection (2026-11-13)
+
+**Current Role:** Constant Development (preparation); no customer action yet.
+
+**Objective:** Inspect the business reference, assets, ConstntDev platform and hosting before the first inquiry.
+
+### Business reference — key points extracted
+
+- Business: T'TO Coffee and Tea, Santa Rosa, Laguna, PH; EST 2021; one location; ~5 staff; owner Mika Santos (Owner / Managing Partner).
+- Email in profile is `mika@tto.example` — a reserved placeholder; the profile says to replace it with a controlled test email before any real form submission. **No phone number, address, hours or social links are given** (open items, not to be invented).
+- Menu baseline: 25 items — 10 drinks (₱110–₱180), 3 coffee beans 250g (₱350–₱420), 4 tea bags 10s (₱180–₱210), 8 pastries (₱75–₱165).
+- Brand: Tito mascot (French uncle, mustache, original black hat, mug; no salakot); coffee brown, cream, muted gold, botanical green.
+- Section 4 holds the approved first-inquiry wording; Section 9 the discovery questions; Section 10 says no project/PROJECTCODE at lead stage.
+
+### Assets
+
+| Folder | Files | Notes |
+|---|---|---|
+| `images/logo` | 2 PNG | Horizontal lockup (2172×724, emblem left + wordmark right) and stacked badge emblem. Both show the approved black hat, EST 2021. Raster only — no vector source yet. |
+| `images/menu` | 25 PNG | One image per menu item (all 25 matched by name). Drinks 1254×1254, unbranded (no Bean & Bloom visible). Coffee bags 1024×1536, tea boxes 1199×1312, pastries 1536×1024 — all T'TO-branded. ~2.3–2.7 MB each: need web-optimised derivatives at build time. |
+
+Filename vs menu name mismatches to map during build (not errors): "Brown Sugar Iced Latte" → Brown Sugar Latte; "Steaming Americano" → Café Americano; "Decadent Chocolate Mocha" → Café Mocha; "Layered Iced Matcha Latte" → Matcha Latte; "Layered Strawberry Matcha Latte" → Strawberry Matcha; "Decadent Chocolate Frappe" → Chocolate Cream Frappe; "Golden Almond Danish" → Almond Danish; "Warm Butter Croissant" → Butter Croissant.
+
+### ConstntDev platform
+
+- Repo: `D:\Projects\WebDev\constntdev` (Next.js 16, Prisma 7, MariaDB). Docs index `docs/README.md`.
+- **Production LIVE:** `https://app.constntdev.com` (constntdev.com redirects). **Staging:** `https://staging.constntdev.com` (made-up records only, per `docs/DEPLOYMENT.md` §1).
+- Public form `/contact` is live: 4-step guided form (service → need → details → name, email, optional phone, organization, optional Messenger). Submitting creates an `Inquiry` **and** a `Lead` (source WEBSITE, status NEW) automatically, notifies the Owner, and **emails a receipt to the address entered**.
+- Back office `/app` requires sign-in — not signed in in the browser pane.
+- Existing modules (schema): Lead + InfoEntry (Provided/Proposed/Approved), Client, Quotation (versioned, with **waiver reason PORTFOLIO**, Owner-approved), Proposal, Project, Playbooks, Tasks, ChangeRequest, Evidence, StagingRelease, Payments, Handover, PortfolioProject (types CLIENT / INTERNAL / **DEMONSTRATION** / **CONCEPT**), CaseStudy.
+
+### Gaps found (not bypassed)
+
+1. **No DineFlow anywhere** — not a Solution on the public site (published: Websites, Web applications, Business systems, Continuous development) and not a Playbook. Only Playbook family: Website Development (v1–v7).
+2. **No "fictional / demonstration" flag on Lead.** The `practice` flag is for training projects and hides the lead from leads/quotations, so it is not appropriate. Classification would have to be recorded as a lead note / Provided-info entry.
+3. Production is documented as "real clients and real data"; staging as "made-up records only". A fictional customer conflicts with one or the other — needs an Owner decision.
+
+### Hosting (preliminary, read-only)
+
+- Hostinger account `u786398934`, Business plan (per `docs/DEPLOYMENT.md`), 8 websites incl. `app.` and `staging.constntdev.com` (both Node.js). MariaDB 11.8.9 verified on staging.
+- DNS for constntdev.com is on Hostinger nameservers (`ns1/ns2.dns-parking.com`).
+- `ttocoffeeandtea.dev.staging.constntdev.com` does **not** exist yet (NXDOMAIN). Full environment assessment and architecture proposal are due before development (later stage).
+
+### Prepared inquiry (Mika Santos) — from profile Section 4
+
+- Service: closest published option (Web applications or Websites; choose from the live options at submission time).
+- Need: from the live options for that service.
+- Details: the Section 4 "Brief description of need" text, verbatim.
+- Name: Mika Santos · Organization: T'TO Coffee and Tea · Phone: blank (none in profile) · Messenger: blank.
+- Email: **pending — controlled test address required.**
+
+**Verification:** inspection only; no records created.
+**Next Stage:** Stage 1 — Customer inquiry and lead verification.
+
+### Owner decisions (2026-11-13)
+
+- **Environment:** run the whole workflow on **staging** (`staging.constntdev.com`); transfer to production once everything is done.
+- **Mika's controlled test email:** `yuth.tto@constntdev.com` (existing mailbox).
+
+---
+
+## Stage 1 — Customer inquiry and lead creation (2026-11-13) — COMPLETE (verified)
+
+**Current Role:** Customer (Mika Santos) → Constant Development.
+
+**Objective:** Submit the first inquiry through the real public form and verify the lead.
+
+**Actions Completed (Customer):**
+- Submitted `https://staging.constntdev.com/contact`: Service **Websites** → Need **Business websites** (closest option a non-technical café owner would pick; online ordering is described in Details). Details = profile Section 4 business description + brief need + preferred contact. Name Mika Santos, email yuth.tto@constntdev.com, organization T'TO Coffee and Tea; phone and Messenger left blank (not in profile). Honeypot untouched.
+- Site response: "Thank you. Your inquiry has been received." A receipt email should go to the test mailbox.
+
+**System Records Created or Updated (staging):**
+- Lead `cmwdxi4sq0001z83ccw80tzkv` — `/app/leads/cmwdxi4sq0001z83ccw80tzkv`. The only T'TO lead (no duplicate).
+- Internal note added (Owner, 2026-11-13): classification = fictional portfolio demonstration / concept project; Food & Beverage; small; operating; interest Website + Online Ordering; test-mailbox and source-of-truth pointers.
+
+**Verification (Owner, signed in):**
+
+| Check | Result |
+|---|---|
+| Contact name | Mika Santos ✔ |
+| Email | yuth.tto@constntdev.com ✔ |
+| Organization | T'TO Coffee and Tea ✔ |
+| Source | Website inquiry (WEBSITE) ✔ |
+| Status | New ✔ |
+| Interested in | Websites ✔ (service chosen on the form) |
+| Initial request | Saved as **Provided**, not approved ✔ |
+| Phone / Messenger / Website | blank (not supplied) ✔ |
+| Assigned to | Unassigned (to set at initial contact) |
+| Fictional classification | Internal note ✔ (no dedicated field — Gap 2) |
+| Receipt to Mika | Hostinger outbound log: Delivered 19:16:22Z, landed in INBOX ✔ |
+| Owner notification | Delivered to inquire@constntdev.com and the Owner's Gmail, 19:16:21–30Z ✔ |
+
+Discovery panel shows 0 of 6 essentials approved; still to find out: Goals, What's needed, Timing, How we'll know it worked, Hosting.
+
+**Outstanding Items:** assign the lead; set a follow-up; initial contact.
+
+**Blockers:** none.
+
+**Next Stage:** Stage 2 — Lead review and initial contact (Standard Client Discovery Playbook).
+
+---
+
+## Stage 2 — Lead review and initial contact (2026-11-13) — CONTACT MADE, waiting for customer reply
+
+**Current Role:** Constant Development (Owner).
+
+**Objective:** Review the lead, make first contact, start progressive discovery.
+
+**How ConstntDev actually does this (verified in code + in-app guide `inquiries-leads-and-discovery`):**
+- At lead stage there is **no in-app email**; the in-app client email with approval (Decision 077) exists only on projects. The first reply goes from the inquire@ mailbox, and the contact is recorded as a lead note.
+- Lead status moves automatically: New → Contacted on the **first note**, → In discovery on the first discovery entry.
+- Discovery = the six essential topics on the lead (Initial request, Goals, What's needed, Timing, How we'll know it worked, Hosting) plus optional topics; entries are Provided / Proposed / Approved, never edited. There is **no separate "Standard Client Discovery Playbook" record** in the system (Gap 4).
+
+**Owner decisions (2026-11-13):** send email through a Hostinger Mail API token; sign as "Paul, CONSTNTDEV"; every ConstntDev email is shown to the Owner before sending.
+
+**Actions Completed:**
+- Assigned the lead to the Owner (PAUL JAMES CONSTANTINO).
+- Email 01 drafted → approved by the Owner in chat → **sent** 19:26:54Z from inquire@ to yuth.tto@ ("Re: your inquiry to CONSTNTDEV"); confirmed in inquire@ Sent and Mika's INBOX. Copy: `docs/emails/01-initial-reply-to-mika.md`. Asks 4 questions mapped to essentials (Goals/Success, What's needed, Timing, Hosting); offers a call; asks for a phone number.
+- First-contact note added → status **Contacted (automatic, 3:27 AM)**.
+- Next follow-up: **16 Nov 2026** — "Check Mika's reply to first email; book discovery call" (Owner).
+
+**Correction made:** the Stage 1 classification note had already auto-moved the lead to Contacted at 3:18 AM before any contact. I set it back to **New** at 3:21 AM (activity history keeps both). **Finding (Gap 5):** any internal note — even a purely internal one — counts as "contacted". Possible improvement for ConstntDev: only a note marked as contact should change the status. Recorded here; not changed (out of scope).
+
+**Tooling:** `tools/mail.py` (send/list/read through the Hostinger Mail API). Token "TTO dogfood - inquire + yuth.tto (Claude)", id `01a1d136-…`, scoped to those two mailboxes only, stored at `%USERPROFILE%\.constntdev-secrets\tto-mail-api-token` (outside every repo). Revoke it in hPanel → Emails → Agentic Mail → API access when the run ends.
+
+**System Records Created or Updated (staging lead `cmwdxi4sq0001z83ccw80tzkv`):** assignee; 1 note; status New → Contacted; follow-up.
+
+**Verification:** status, note, follow-up and activity read back from the page; email confirmed in both mailboxes.
+
+**Outstanding:** Mika's reply (customer role) → record answers as **Provided** discovery entries → lead moves to In discovery.
+
+**Blockers:** none.
+
+**Next Stage:** Stage 3 — Discovery (customer answers, Owner records).
+
+---
+
+## Stage 3 — Discovery (2026-11-13) — ROUND 1 RECORDED, round 2 sent, waiting for customer
+
+**Current Role:** Customer (Mika Santos) → Constant Development (Owner).
+
+**Objective:** Collect discovery progressively; record customer answers as Provided; keep suggestions as Proposed; approve nothing yet.
+
+**Actions Completed:**
+- *Customer:* Mika replied to Email 01 (Email 02, sent 19:32:28Z from yuth.tto@, threaded). Answers drawn from the business profile plus plausible café context, flagged as fictional customer statements: goals (less Messenger/phone time, fewer missed orders, one order list, daily sales view), pickup first (delivery via own riders today; no table ordering), no fixed date (early 2027 fine), no website/domain (Facebook page only; wants hosting advice), prefers email, afternoon calls possible. **No phone number given** (not in profile; not invented).
+- *Owner:* read the reply in inquire@ (uid 15); recorded 6 **Provided** discovery entries — Goals, What's needed, Timing, How we'll know it worked, Hosting, Current situation (source "Mika's email reply, 13 Nov 2026 (Email 02)"). Lead moved **Contacted → In discovery** automatically on the first entry (3:33 AM).
+- *Owner:* Email 03 (round 2) drafted → Owner approved → sent 19:35:10Z, threaded; delivered (Mika uid 4). Asks: menu/prices/drink options, payments, team roles, café details, rough budget; requests logo and photos.
+- Progress note added; follow-up moved to **17 Nov 2026** — "Check Mika's round-2 answers".
+
+**System Records (staging lead):** 6 InfoEntry (PROVIDED), 1 note, status DISCOVERY, follow-up updated. Discovery panel: **0 of 6 essentials approved · 7 waiting for a decision** — deliberately nothing approved until round 2 is in and the picture is confirmed back to the customer.
+
+**Customer-provided vs internal (kept separate):**
+- Provided: everything in the 6 entries above + the initial request.
+- Proposed (CONSTNTDEV suggestion, not yet recorded as an entry, not agreed): pickup ordering first, delivery later.
+- Open: menu variants/add-ons, payments, staff roles, address/hours/phone/Facebook, budget, decision maker, policies (cancellation/refund), allergens, tax/service charge.
+
+**Verification:** all entries, note, status and follow-up read back from the lead page; both emails confirmed in the receiving mailbox.
+
+**Blockers:** none.
+
+**Next:** Mika's round-2 reply (customer) → record Provided entries (Content and assets, Systems to connect, People who will use it, Budget, Decision makers) → summarise and confirm back → approve essentials → quotation.
+
+### Stage 3 — round 2 and summary (2026-11-13)
+
+**Actions Completed:**
+- *Customer:* Mika replied (Email 04, 19:40:42Z) with the full menu and prices (copied exactly from profile Section 5 — 25 items, all ₱ values verified intact on receipt) and both logo files attached. Drink options: one size; most coffee/matcha hot or iced at the same price; cold brew iced only; frappe blended; oat milk / extra shot cost extra (amounts to follow). Pastries sell out → wants sold-out marking. Payments today: cash + GCash; pay at pickup to start, no screenshot checking. Team of 5: counter staff watch orders on phone/tablet; prices owner-only; sold-out anyone on shift. Budget: no figure, wants options and payment in parts. Decision maker: Mika. **Not given (left open, not invented):** add-on prices, address, hours, café phone, Facebook link; 25 photos too big to email.
+- *Owner:* saved attachments to `client-supplied/2026-11-13-email04/` (byte-identical to `images/logo/`). Recorded 6 **Provided** entries (Content and assets, What's needed – menu options, Systems to connect, People who will use it, Budget, Decision makers).
+- *Owner:* Email 05 (summary + suggested first version) → Owner approved → sent 19:44:00Z (Mika uid 5). Suggested first version recorded as **Proposed** under What's needed. Photos/café details/add-on prices to be collected through the project information pack (Decision 062) after the project starts.
+- Note added; follow-up 17 Nov: "Get Mika's confirmation of the summary; then approve essentials and start the quotation".
+
+**State:** 0 of 6 essentials approved · 14 entries waiting for a decision (13 Provided, 1 Proposed). Lead: In discovery.
+
+**Open questions for the eventual quotation/proposal:** add-on prices; café address, hours, phone, Facebook link (fictional scenario — need an Owner decision before any are made up); policies (cancellation, refunds); allergen info; tax/service-charge treatment; hosting/architecture assessment (must be approved by the ConstntDev Owner before quoting hosting).
+
+**Next:** Mika confirms the summary (customer) → Owner approves the essentials (and supersedes/consolidates What's needed) → hosting/architecture assessment for Owner approval → quotation.
+
+### Stage 3 — confirmation and approval (2026-11-13) — DISCOVERY COMPLETE (verified)
+
+- *Customer:* Mika confirmed the summary (Email 06, 19:47:20Z): "Yes, that's exactly it." Fine with delivery and paying ahead later; regulars order 15–20 min ahead; will use the client-area checklist. **Question:** how will customers know the order is ready without calling? → answer in the proposal.
+- *Owner:* consolidated **What's needed** into one entry (source: Email 05 confirmed by Email 06) and discarded the three earlier What's needed entries as merged (kept in history). Then **approved all 12 topics** with "Approve all": **6 of 6 essentials approved (+6 more)**. How approval works (code): one approved entry per topic; approving supersedes the previous approved one.
+- Note added; follow-up 17 Nov: "Hosting assessment approved by Owner, then prepare quotation and proposal".
+
+**Approved baseline (system, staging lead):** Initial request, Goals, What's needed (first version), Timing, How we'll know it worked, Hosting, About-current situation, People who will use it, Content and assets, Systems to connect, Budget (internal), Decision makers (internal).
+
+## Stage 3b — Hosting & architecture assessment (2026-11-13) — APPROVED (PHP 8.3 + MariaDB, Owner in chat)
+
+- Read-only Hostinger checks: Business plan, PHP 7.3–8.5 + extensions, Node.js in use, 15 DBs (3 GB each), MariaDB 11.8.9, cron, DNS on Hostinger, target subdomain absent.
+- Assessment written: `docs/ENVIRONMENT.md`. Recommendation: **PHP 8.3 + MariaDB**, server-rendered, no build step, deployed as its own site at the staging subdomain with its own database. No purchases needed.
+- **Nothing created on Hostinger.** Creating the site (DNS records for that name only) and database waits for the Owner's approval.
+
+**Next:** Owner approves the architecture → quotation (Hosting panel needs kind of project + who hosts + fit check) → proposal.
+
+---
+
+## Stage 4 — Quotation (2026-11-13) — APPROVED (Owner, 4:23 AM)
+
+**Current Role:** Constant Development (Owner).
+
+**How ConstntDev quotes (Decisions 038, 071, 072, 083, 108, 109):** a quotation belongs to the lead, starts from approved discovery + the Solution's services at standard prices, is fully editable as a draft, and only the Owner approves it (approval locks it; a waiver can never be approved by a delegate). It renders as a 3-page client document. A Hosting profile is required before approval. Default schedule 50/30/20; a full waiver stores no schedule.
+
+**Owner decisions (chat, 2026-11-13):**
+- Architecture approved: PHP 8.3 + MariaDB (`docs/ENVIRONMENT.md` status APPROVED).
+- Pricing: standard "Website design and build" ₱55,000 + custom "Pickup ordering and order management" ₱65,000 (no standard service fits; Web application ₱450,000 too large for the scope).
+- Payment: **100% waiver, reason Portfolio project** (no fabricated payments).
+- Hosting: **CONSTNTDEV hosting**, Hostinger Business (existing account), 12-month term, renewal **₱6,000/year** (Owner's price; verified reference: Hostinger Premium renews at ₱3,708/yr via billing catalog API). First term added as a one-time line and waived ("waive it too").
+
+**System Records Created or Updated (staging):**
+- Quotation **Q-2026-0004** rev 1, Draft — `/app/quotes/cmwdyww9m001qz83cetw0ryky` — "T'TO Coffee and Tea website with pickup ordering", Solution Websites, valid until 13 Dec 2026, currency PHP, tax none (system default; not invented).
+- Lines (one-time): Website design and build ₱55,000 · Pickup ordering and order management ₱65,000 · CONSTNTDEV hosting, first 12 months ₱6,000 → subtotal ₱126,000; **Waived (Portfolio project) −₱126,000; total to pay ₱0**.
+- Waiver: 100%, internal justification (fictional demo, no money), client note, in return = permission to show the work in portfolio/case studies.
+- Hosting profile: PHP site · CONSTNTDEV hosting · Hostinger "Business web hosting (CONSTNTDEV's account)" · Fits · 12 months · ₱6,000 renewal · team notes (verified fit facts).
+- Client pages rewritten in plain second person: About your project; What we'll build (6 parts, incl. **order status page answering Mika's "how will they know it's ready?"**); Not included (delivery, pay-ahead, promos/loyalty, inventory/reservations/table ordering, SMS, domain purchase, new content, monthly care); Assumptions; Timeline adjusted to **~12 weeks** (development 4 weeks instead of 2, for the ordering module); Payment terms.
+
+**Verification:** saved ("Quotation saved", "Hosting saved"); values read back after save; client preview `/app/quotes/cmwdyww9m001qz83cetw0ryky/preview` checked: totals, waiver wording, hosting text, payments contact.
+
+**Notes for the Owner:**
+- The hosting text tells Mika it renews at ₱6,000 every 12 months after the waived first year. The waiver feature can't cover future renewals; if renewals should also be free, that's a decision at renewal time (or a different renewal price now).
+- Optional extras: the quotation model has no "optional line" flag, so options (monthly care, delivery, pay-ahead) are described as "available separately / later" rather than priced lines.
+
+**Next:** Owner approves (approve and send = proposal to Mika + client-area invitation to yuth.tto@), or asks for changes.
+
+---
+
+## Stage 5 — Proposal sent (2026-11-13) — CHANGES REQUESTED by client (see Stage 5b)
+
+**Current Role:** Constant Development (Owner).
+
+**Owner decision:** "Approve and send" (chat). Sent with the system's default proposal message.
+
+**System Records (staging):**
+- Q-2026-0004 rev 1 → **Approved** 13 Nov 4:23 AM by the Owner (locked); **Proposal sent** 4:23 AM, valid until 13 Dec 2026, status "Waiting for the client".
+- **Client created:** T'TO Coffee and Tea — Active, since 13 Nov 2026, primary contact Mika Santos (yuth.tto@constntdev.com). Lead → client by sending the proposal (Decision: sending converts the lead).
+- Activity: "Quotation approved", "Proposal sent to the client".
+
+**Emails (verified in Mika's mailbox):** "You've been invited to CONSTNTDEV" (20:23:04Z, uid 6) and "Your proposal from CONSTNTDEV: T'TO Coffee and Tea website with pickup ordering" (20:23:06Z, uid 7).
+
+**Next (customer):** Mika accepts the invitation, sets a client-area password, reviews the proposal, then accepts / asks for changes / declines. **Blocker for the customer role:** setting Mika's client-area password and signing in as her. Claude does not create or type passwords outside the narrow test-app exception; needs an Owner decision (see report).
+
+## Stage 5b — Customer reviews the proposal (2026-11-13) — CHANGES REQUESTED
+
+**Current Role:** Customer (Mika Santos), in the real client area.
+
+**Access (Owner decision "Generate a test password"):** a 24-character random test password was generated for Mika's **staging** client account only and stored at `%USERPROFILE%\.constntdev-secrets\tto-mika-staging-client-password` (outside every repo; ACL limited to the Windows user). Set through the invitation link (one-time, 72 h) → signed in to `/portal` as Mika. Side effect: the Owner's session in the browser pane was replaced; the Owner must sign in again.
+
+**What Mika saw:** "What we've agreed" (all approved discovery entries), Proposals → Q-2026-0004 "Waiting for your answer", the three-page proposal with the waiver, and Accept / Ask for changes / Decline.
+
+**Customer action:** **Ask for changes** (4:27 AM): (1) stop online orders outside opening hours, plus a staff on/off switch for busy times; (2) does the ₱6,000/year hosting include the domain? (It's already listed as separate under Not included — she missed it.) Portal now shows "Changes requested — We'll send an updated proposal." Signed Mika out afterwards.
+
+**Owner notification:** not visible in inquire@ (Owner notices go to the Owner's own account / in-app bar); Hostinger's outbound log lags, so not yet confirmed.
+
+**Findings (ConstntDev product):**
+- **Gap 6 — BUG:** the client portal's "What we've agreed" shows **Budget** and **Decision makers** to the client. `getPortalClient` (`src/lib/clients.ts`) doesn't apply `internalTopics` from `src/lib/discovery.ts` ("topics that never leave the team"), unlike `brief.ts`, `package-data.ts` and `package.ts`. Affects real production clients too. Proposed as a separate fix task (not changed here).
+- **Lesson 1 (process):** approved discovery entries are shown to the client word for word. Write them in client-presentable language (not "In her words…", "Replaces the three earlier entries…"). The T'TO entries can be tidied with superseding entries if the Owner wants.
+
+**Next (Owner):** read the change request, answer both points, decide whether the ordering on/off + opening-hours rule is added at no extra cost or priced, then **revise** the quotation (new revision; rev 1 stays as history) and send the updated proposal.
+
+## Stage 5c — Revision 2 sent (2026-11-13) — ACCEPTED (see Stage 6)
+
+**Current Role:** Constant Development (Owner).
+
+- Owner saw "Client asked for changes" (Mika, 4:27 AM) on Q-2026-0004 and a "Create revision" action.
+- **Owner decision (chat):** include "ordering only during opening hours + staff pause switch" **at no extra cost**.
+- **Scope baseline updated first:** new What's needed entry (client-friendly wording; source = Mika's change request, Owner agreed no extra cost) → **approved**, superseding the previous approved What's needed (kept as history). Lead: 6 of 6 essentials approved (+6 more).
+- **Q-2026-0004 v2** created (`/app/quotes/cmwe0rx3g002pz83cwrhz8if9`) — copied lines, waiver and hosting from v1. Edited: What we'll build (new item 3 "Ordering only when you're open (added at your request)", pause/resume on the staff screen, opening hours editable by the owner) and the ordering line description. Prices unchanged (₱126,000, 100% Portfolio waiver, total ₱0).
+- Owner approved the message in chat → **v2 approved and sent** 4:58 AM. Message answers both points: opening hours + pause switch added free; domain not included in hosting (paid to the registrar, we help set it up). v1 → superseded by the approved revision (kept as history).
+- Email "Your proposal from CONSTNTDEV…" delivered to Mika 20:58:14Z (uid 8).
+
+**Next (customer):** Mika signs in (stored test password; this replaces the Owner's browser session again) and accepts v2 in the client area → acceptance creates the project and PROJECTCODE.
+
+---
+
+## Stage 6 — Customer acceptance & project creation (2026-11-13) — PROJECT CREATED
+
+**Current Role:** Customer (Mika Santos) → system.
+
+- Owner signed out; Mika signed in to staging with the stored test password (Owner-authorized).
+- Mika reviewed **v2** in the client area: both answers in the message, new item 3, total to pay ₱0. Accepted at ~5:0x AM: typed full name "Mika Santos", ticked "I accept this proposal on behalf of my organization…", **Accept proposal**.
+- System response: "Thank you. Your proposal is accepted and your project has been created."
+- **Project created:** "T'TO Coffee and Tea website with pickup ordering" — **PROJECTCODE `T-TO-COFFEE-AND-TEA-1`** (generated from the client name; apostrophe became a hyphen). Portal project `/portal/projects/cmwe18hgx0039z83c4rx0gyre`, status **Setting up**, started 13 Nov 2026. Client sees Changes ("Ask for something beyond what was agreed") and the Project brief.
+- Per Decision 039: PROJECTCODE is editable during project setup and fixed when the project starts; the Original Approved Plan is snapshotted at acceptance.
+- No acceptance email arrived in Mika's inbox within ~1 minute (none may be designed for the client; not a finding until checked).
+- Mika signed out. **Owner must sign in again** for project setup.
+
+**Payment:** fully waived (Portfolio project) → no payment schedule, nothing due, no payment records needed or created.
+
+**Proposal-message lesson:** don't sign the message; the system adds "PAUL JAMES CONSTANTINO, CONSTNTDEV" below it (v2 showed both).
+
+**Next (Owner):** project setup — check/adjust PROJECTCODE (e.g. keep `T-TO-COFFEE-AND-TEA-1` or change to `TTO-COFFEE-AND-TEA-1`), brief and success criteria (pre-filled from approved discovery), playbook (Websites → newest Website Development playbook pre-chosen; no DineFlow playbook exists — Gap 1), plan review, then "Start and send the information pack".
+
+---
+
+## Stage 7 — Project setup and start (2026-11-13) — PROJECT ACTIVE
+
+**Current Role:** Constant Development (Owner).
+
+**Owner decisions (chat):** PROJECTCODE **TTO-COFFEE-AND-TEA-1**; task plan = **Website Development v8 unchanged + ordering tasks added by hand** (no DineFlow playbook exists — Gap 1; a DineFlow playbook can be written later from this project); staging address **`tto-coffee-and-tea-1.dev.constntdev.com`** (ConstntDev's convention shown on the setup page: code in lower case + `.dev.constntdev.com`), replacing the brief's `ttocoffeeandtea.dev.staging.constntdev.com`. `docs/ENVIRONMENT.md` updated.
+
+**Setup (staging project `/app/projects/cmwe18hgx0039z83c4rx0gyre`):**
+- Code changed T-TO-COFFEE-AND-TEA-1 → TTO-COFFEE-AND-TEA-1 (activity: "Project setup saved"). Project lead: PAUL JAMES CONSTANTINO.
+- What / Why pre-filled from approved discovery (kept). Success criteria rewritten client-friendly (5 bullets) because the brief is client-visible.
+- Playbook: Website Development v8 (pre-chosen for the Websites Solution), all 24 tasks kept (all apply), estimated finish Tue 19 Jan 2027.
+- **Started with "Start and send the information pack"** (~5:05 AM): plan approved, code fixed, standard stages created. Status **Active**, health **On track**. Timeline: Planning 13–27 Nov · Design 30 Nov–17 Dec · Development 18–31 Dec · Quality & client review from 1 Jan 2027 …
+- **Information pack sent** to Mika: 2 items — (1) Content and brand assets (for "Collect content and brand assets"), (2) Domain and hosting access (for "Confirm the hosting and arrange access"). Email "We need some information from you: Your project information pack" delivered 21:06:24Z (uid 9).
+
+**Observation:** v8's Development stage is only 2 weeks / 3 tasks (foundation, pages, form/search) — the ordering module needs hand-added tasks and more time; the quotation told Mika ~12 weeks.
+
+**Next:** (Owner) add the ordering tasks by hand with criteria, evidence and dependencies — pickup ordering & cart, opening hours + pause switch, order status page, staff order screen, owner menu/price/hours admin, daily sales summary, roles/permissions; adjust Development dates. (Customer) Mika answers the information pack.
+
+## Stage 7b — Ordering tasks added (2026-11-13) — PLAN COMPLETE
+
+**Current Role:** Constant Development (Owner).
+
+**Added by hand** to project TTO-COFFEE-AND-TEA-1 (source of the text: `docs/ordering-tasks.json`), each with purpose, expected outcome, instructions, dependencies, priority, owner, required evidence, docs and an AI Development Brief in the description, plus acceptance criteria (3–6 each), assigned to the project lead:
+
+| Task | Stage | Dates | Depends on |
+|---|---|---|---|
+| Build staff and owner accounts and permissions | Development | 4–5 Jan | Build the foundation |
+| Build the menu data and the owner's menu editor | Development | 6–8 Jan | accounts; Collect content and brand assets |
+| Build pickup ordering | Development | 11–14 Jan | menu |
+| Build opening hours and the pause-ordering switch | Development | 15 Jan | pickup ordering |
+| Build the staff order screen | Development | 18–20 Jan | pickup ordering; opening hours |
+| Build the customer order status page | Development | 21 Jan | staff screen |
+| Build the daily orders and sales summary | Development | 22 Jan | staff screen |
+| Test ordering end to end | Quality and client review | 25–26 Jan | status page; summary; Build the form and the search basics |
+
+Also: Client review on staging ← Test ordering end to end; Security review ← summary + status page.
+
+**Timeline re-planned:** later playbook tasks (11) shifted +28 days (weekdays kept). Stages: Planning 13–27 Nov · Design 30 Nov–17 Dec · **Development 18 Dec–22 Jan (10 tasks)** · **Quality 25 Jan–5 Feb (4)** · Launch 8–10 Feb · Handover 11–16 Feb 2027. Total **32 tasks**.
+
+**Project log entries (system):** Decision "Task plan: Website Development v8 plus 8 hand-added ordering tasks" (13 Nov, not shared with client); Risk "Timeline about 13.5 weeks vs about 12 weeks in the proposal" with action (confirm dates with Mika at kickoff).
+
+**Verification:** task list shows 32 tasks, each new task once; all 15 dependency links confirmed added; stage dates read back from the project overview.
+
+**Tooling notes (staging UI):** the Add-task panel sits off-screen in the pane's narrow viewport; task/stage saves show no status message (verified by reload instead).
+
+**Next:** Planning tasks — Hold the kickoff (due 13 Nov), Set up the workspace and staging (create `tto-coffee-and-tea-1.dev.constntdev.com` site + DB: needs Owner go-ahead), Plan the pages and timeline; Mika answers the information pack.
+
+---
+
+## Stage 8 — Kickoff (task "Hold the kickoff") (2026-11-13) — DONE (approved)
+
+**Roles:** Constant Development (Owner) ↔ Customer (Mika), by email (her preferred channel).
+
+- **Email 07** kickoff (Owner-approved, sent 5:29 AM): scope, success criteria, contacts, way of working, timeline now **mid-February 2027** (said openly vs "about 12 weeks"), asked for the information pack and wide home-page photos.
+- **Email 08** Mika (customer): confirmed scope and criteria; only she decides (a shift lead to test the order screen later); mid-Feb fine; info pack this week; sent **8 photos** (email-size JPEG copies of the made-up images in `images/hero/`). Saved byte-identical in `client-supplied/2026-11-13-email08/` (one download hit a transient 503 and was retried).
+- **Owner review of the hero images** (user added them to `images/hero/` mid-stage; one needed cropping):
+  - "T'TO Coffee & Tea Café Experience" is a 2×3 **collage** → cropped by CONSTNTDEV into `images/hero/cropped-from-collage/panel-01..06.png` (835 px wide; 1-px gutters at x=835, y=312/623; number labels removed by trimming 30 px off the top). Original kept unchanged. Panels are banner/gallery size, not full-width hero.
+  - Off-menu content found: "Cozy Café Feast" (sandwiches, waffles, cake), "Vibrant Iced Tea" (ube boba, berry soda, peach tea), collage panels 03 (berry/passion fruit) and 05 (sandwich, muffin), "Cozy Café Treats and Iced Drinks" (muffin). "Friends Laughing…" shows made-up people.
+- **Email 09** (Owner-approved): kickoff notes + photo recommendation. **Email 10** Mika: notes correct; no muffins → drop photo 4; drop the made-up-people photo ("I don't want people to think it's a photo taken at our café").
+- **Agreed home-page photos:** MAIN HERO = *Golden Light Coffee Shop* (café interior); USE = *Artisanal Coffee Trio*, *Cozy Café Drinks in Sunlight*, collage panels 01, 02, 04. DO NOT USE = Feast, Vibrant Iced Tea, Treats and Iced Drinks, Friends Laughing, collage panels 03, 05, 06.
+- **System:** evidence "Kickoff by email, 13 Nov 2026" (Text, for "Kickoff notes") with full notes; all 3 criteria ticked; task assigned to the Owner; sent for review with a note; **approved by the Owner** (user decision in chat) → **Done (approved)**, 1 of 32 tasks. Unlocks: Set up the workspace and staging; Plan the pages and the timeline; Confirm the hosting and arrange access.
+
+## Stage 9 — Staging site (2026-11-13) — SITE LIVE (placeholder); DB and app record pending
+
+- ConstntDev convention (Decision 082, `src/lib/staging-address.ts`): `projectcode.dev.constntdev.com`. BUILD-STATUS notes "Hostinger wildcard certificate, subdomain creation … still to confirm" — T'TO is the first project to try it.
+- **Finding:** Hostinger's `hosting_websites_create` accepts a domain with **at most one subdomain level** (`blog.example.com`), so `tto-coffee-and-tea-1.dev.constntdev.com` can't be created directly as its own website. `dev.constntdev.com` doesn't exist (no DNS).
+- **Owner decision:** "dev.constntdev.com hub" — the hub is its own website; each project is a subdomain of it.
+- Found `dev.constntdev.com` already created in hPanel during the pause as a **subdomain of constntdev.com** (folder `constntdev.com/public_html/dev`, PHP 8.1 EOL, only Hostinger's `default.php`). **Owner confirmed they made it and approved recreating it** → removed the subdomain (file left in place) → **created `dev.constntdev.com` as its own website** (folder `/home/u786398934/domains/dev.constntdev.com/public_html`, PHP 8.3.36, lifetime SSL active, HTTPS redirect, CDN).
+- **Added subdomain `tto-coffee-and-tea-1`** to the hub, folder `…/dev.constntdev.com/public_html/tto-coffee-and-tea-1`. DNS resolves; **HTTPS 200 with its own certificate** (CN = tto-coffee-and-tea-1.dev.constntdev.com, valid to 10 Feb 2027); HTTP→HTTPS 301.
+- Uploaded `robots.txt` (Disallow all) to the hub root and the T'TO folder (single-file uploads; nothing else touched). Hub verified; T'TO verified at origin (plain URL still served a CDN-cached 404 from a check made before the upload). Both serve Hostinger's noindex placeholder.
+- **Database:** Owner decision — the Owner creates `u786398934_ttostg` (user `u786398934_ttostg`) on dev.constntdev.com in hPanel and keeps the password (rule: Claude never creates or sees DB passwords). **Not created yet** (checked via API).
+- Environment doc: `docs/ENVIRONMENT.md` §8 "Staging as built".
+- Hostinger API had two transient timeouts during this work (no effect).
+- **Still to do for the task "Set up the workspace and staging":** record the staging address on the project (back office signed out during the pause — Owner signing in), DB created by the Owner, then evidence + review.

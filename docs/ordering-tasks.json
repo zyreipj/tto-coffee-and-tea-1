@@ -1,0 +1,58 @@
+[
+  {
+    "stage": "Development",
+    "title": "Build staff and owner accounts and permissions",
+    "start": "2027-01-04", "end": "2027-01-05",
+    "description": "PURPOSE: Only the right people can manage orders and the menu.\nEXPECTED OUTCOME: Sign-in for the café team with two roles: Owner (everything) and Staff (order screen, sold-out, pause ordering). Customers never need an account.\nINSTRUCTIONS: Session-based sign-in (PHP sessions: Secure, HttpOnly, SameSite=Lax), passwords hashed with password_hash, CSRF token on every form, login rate limit. Roles checked on the server for every action, not only hidden in the UI. Owner can add/disable staff accounts. Lower-case snake_case tables (Hostinger is case-sensitive).\nDEPENDS ON: Build the foundation.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: test log showing Staff is refused owner-only actions (direct POST, not just a hidden button); screenshot of staff management.\nDOCS: docs/ENVIRONMENT.md (approved stack), approved What's needed #5–6.\nAI DEVELOPMENT BRIEF: In the T'TO PHP 8.3 + MariaDB app, add users (owner|staff), login/logout, password hashing, CSRF and a requireRole() guard used by every admin/staff endpoint. Write tests for refused access.",
+    "criteria": "Owner and Staff can sign in; customers need no account\nStaff cannot change prices, menu items or opening hours (checked on the server)\nPasswords are hashed; sessions are Secure, HttpOnly, SameSite=Lax\nEvery form has CSRF protection\nRepeated wrong passwords are slowed down"
+  },
+  {
+    "stage": "Development",
+    "title": "Build the menu data and the owner's menu editor",
+    "start": "2027-01-06", "end": "2027-01-08",
+    "description": "PURPOSE: The menu lives in one place and Mika can change it herself.\nEXPECTED OUTCOME: Database tables for categories, products, options (hot/iced) and extras (oat milk, extra shot); the 25 approved items loaded from the client's menu; an owner-only editor for name, description, price, photo, category, hot/iced availability, extras and active/hidden.\nINSTRUCTIONS: Seed exactly the 25 items and prices Mika supplied (Email 04 / client information pack); no price changes. Cold brew iced only; frappe blended; one size. Extra prices come from the information pack: until then leave them unset and hidden. Photo upload: images only (fileinfo check), resized with GD/Imagick, stored inside the site folder. Pages read the menu from the database only, never hardcoded.\nDEPENDS ON: Build staff and owner accounts and permissions; Collect content and brand assets.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: screenshot of the editor; seed check showing 25 items with the approved prices; test of a rejected non-image upload.\nDOCS: business profile Section 5 (prices), approved What's needed #1–2, #6.\nAI DEVELOPMENT BRIEF: Create migrations for menu tables, a seed script for the 25 items, and owner-only CRUD pages with image upload validation.",
+    "criteria": "All 25 items appear with the exact approved names, descriptions and prices\nHot/iced and extras are set per item; cold brew is iced only and the frappe blended\nOnly the owner can add, edit or hide items and change prices\nOnly image files can be uploaded, and they are resized\nThe public menu reads from the database (no menu text hardcoded in pages)"
+  },
+  {
+    "stage": "Development",
+    "title": "Build pickup ordering",
+    "start": "2027-01-11", "end": "2027-01-14",
+    "description": "PURPOSE: Customers order for pickup without messaging the café.\nEXPECTED OUTCOME: Customers add items to a cart with hot/iced and extras, add a note, choose a pickup time (from now + prep time, during opening hours), enter name and phone, review and submit, and get an order number and a link to their order page. Payment is at pickup (no online payment).\nINSTRUCTIONS: Prices and totals are calculated on the server from the database, never trusted from the browser. Sold-out or hidden items can't be ordered. Validate name, phone, pickup time and quantities. Prevent duplicate submissions (one-time token). Store order, items, options/extras, totals and status history. Collect only what's needed (name, phone, optional note) and show a short privacy note.\nDEPENDS ON: Build the menu data and the owner's menu editor.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: test log for cart totals with options and extras, a refused sold-out item, a refused tampered price and a double-click submit creating one order; screenshots on a phone.\nDOCS: approved What's needed #2.\nAI DEVELOPMENT BRIEF: Build cart (session), checkout form, server-side pricing and order creation with an idempotency token; order number format like TTO-0001.",
+    "criteria": "Customers can order with hot/iced and extras, a note and a pickup time\nTotals are calculated on the server and match the approved prices\nSold-out or hidden items cannot be ordered\nA double submit creates only one order\nThe customer gets an order number and a link to their order page\nWorks well on a phone"
+  },
+  {
+    "stage": "Development",
+    "title": "Build opening hours and the pause-ordering switch",
+    "start": "2027-01-15", "end": "2027-01-15",
+    "description": "PURPOSE: Orders only come in when the café can make them (Mika's change request, included at no extra cost in Q-2026-0004 v2).\nEXPECTED OUTCOME: The owner sets opening hours per day; ordering is accepted only during those hours; staff can pause and resume ordering with one switch. While closed or paused, the menu stays visible and customers see when ordering opens again.\nINSTRUCTIONS: Check open/paused on the server at checkout (not only in the page). Use the café's time zone (Asia/Manila). Pickup times offered only within opening hours.\nDEPENDS ON: Build pickup ordering.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: test log for an order refused outside hours and while paused; screenshot of the closed/paused message.\nDOCS: approved What's needed #3.\nAI DEVELOPMENT BRIEF: Add opening_hours and ordering_paused settings, an isOrderingOpen() check used at checkout, owner hours editor and a staff pause toggle.",
+    "criteria": "Owner can set opening hours for each day\nOrders are refused outside opening hours, checked on the server\nStaff can pause and resume ordering with one switch\nWhile closed or paused, the menu is visible and customers see when ordering reopens\nTimes use the Manila time zone"
+  },
+  {
+    "stage": "Development",
+    "title": "Build the staff order screen",
+    "start": "2027-01-18", "end": "2027-01-20",
+    "description": "PURPOSE: The team sees every order in one place and keeps it moving.\nEXPECTED OUTCOME: A phone/tablet screen listing new and active orders (items, options, extras, note, pickup time, name, phone). New orders appear within a few seconds (polling) with a visible/audible cue. Staff move orders new > preparing > ready > picked up (and can cancel with a reason). Staff can mark items sold out/back and pause/resume ordering from here.\nINSTRUCTIONS: Polling every few seconds (no websockets on shared hosting). Status changes recorded with time and staff member. Staff role required.\nDEPENDS ON: Build pickup ordering; Build opening hours and the pause-ordering switch.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: screenshots on a phone/tablet; test log for status flow and history; timing of a new order appearing.\nDOCS: approved What's needed #5.\nAI DEVELOPMENT BRIEF: Build /staff orders board with a JSON polling endpoint, status transition endpoint with allowed transitions, sold-out toggle and pause toggle.",
+    "criteria": "New orders appear on their own within a few seconds\nEach order shows items, options, extras, note, pickup time, name and phone\nStaff can move an order through new, preparing, ready and picked up, or cancel it with a reason\nEvery status change is recorded with time and staff member\nStaff can mark items sold out and pause ordering from this screen"
+  },
+  {
+    "stage": "Development",
+    "title": "Build the customer order status page",
+    "start": "2027-01-21", "end": "2027-01-21",
+    "description": "PURPOSE: Customers know when their order is ready without calling (Mika's question, answered in the proposal).\nEXPECTED OUTCOME: The link given after ordering opens a page showing the order and its status (received, being prepared, ready for pickup, picked up/cancelled), refreshing on its own.\nINSTRUCTIONS: Use an unguessable token in the link (not the order number alone) so one customer can't see another's order. Show no more personal data than needed.\nDEPENDS ON: Build the staff order screen.\nPRIORITY: Medium · OWNER: Project lead\nEVIDENCE: screenshot of each status; test that a guessed/changed link is refused.\nDOCS: approved What's needed #4.\nAI DEVELOPMENT BRIEF: Add order public_token, /order/{token} page and a small polling endpoint for status.",
+    "criteria": "The order page shows the order and its current status, updating on its own\nThe link uses an unguessable token; changing it doesn't reveal another order\nNo extra personal data is shown"
+  },
+  {
+    "stage": "Development",
+    "title": "Build the daily orders and sales summary",
+    "start": "2027-01-22", "end": "2027-01-22",
+    "description": "PURPOSE: Mika sees each day's sales without adding up notebooks.\nEXPECTED OUTCOME: An owner-only page for a chosen day (default today): number of orders, total sales from picked-up orders, cancelled orders, and top items; simple date picker.\nINSTRUCTIONS: Calculated from stored orders (no separate figures typed in). Day boundaries in Asia/Manila. Picked-up orders count as sales; cancelled ones are listed separately. Payment is at pickup, so this is an order-based summary, not an accounting record.\nDEPENDS ON: Build the staff order screen.\nPRIORITY: Medium · OWNER: Project lead\nEVIDENCE: test with sample orders showing correct totals; screenshot.\nDOCS: approved What's needed #6, success criteria.\nAI DEVELOPMENT BRIEF: Add an owner-only /admin/summary page with SQL aggregates by Manila day.",
+    "criteria": "Shows the day's order count, sales total, cancelled orders and top items\nTotals match the stored orders (tested with sample data)\nUses the Manila day boundary\nOnly the owner can see it"
+  },
+  {
+    "stage": "Quality and client review",
+    "title": "Test ordering end to end",
+    "start": "2027-01-25", "end": "2027-01-26",
+    "description": "PURPOSE: Prove the ordering works as agreed before Mika reviews it.\nEXPECTED OUTCOME: A recorded test run on staging (tto-coffee-and-tea-1.dev.constntdev.com) on a phone and a computer covering: browse menu, options and extras, cart totals, validation, duplicate submit, closed/paused ordering, sold-out, order status page, staff status flow, owner menu/price/hours edits, daily summary, staff vs owner permissions.\nINSTRUCTIONS: Record each test case with expected result, actual result, pass/fail and evidence. Fix defects within scope and re-test.\nDEPENDS ON: all ordering build tasks.\nPRIORITY: High · OWNER: Project lead\nEVIDENCE: the test record (cases, results, screenshots) and the list of fixed defects.\nDOCS: approved What's needed; success criteria.",
+    "criteria": "Every ordering flow in the approved scope has a recorded test case with result and evidence\nAll failures found are fixed and re-tested\nTested on a phone and a computer on the staging site"
+  }
+]
