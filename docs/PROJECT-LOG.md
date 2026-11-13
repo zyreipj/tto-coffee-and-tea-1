@@ -403,7 +403,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 11 — Client information pack (2026-11-13) — DONE; "Collect content and brand assets" IN REVIEW
+## Stage 11 — Client information pack (2026-11-13) — DONE; "Collect content and brand assets" DONE (approved)
 
 **Owner decision (chat):** use clearly fictional **sample** café details, marked as samples on the site: address "Sample St., Brgy. Sample, Santa Rosa, Laguna (sample address)"; phone "(sample) 0000 000 0000"; **no Facebook link**; hours Mon–Sun 7:00 AM–9:00 PM, last online order 8:30 PM; extras oat milk +₱30, extra shot +₱40; map at town level (no pin). Reason: any made-up real-looking address/number/page could belong to a real business.
 
@@ -423,4 +423,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Asset inventory** `docs/ASSETS.md` (pushed `2c1efdf`): 2 logos, 25 menu photos (each matched to its menu item and price), 8 hero images, 6 collage panels — pixel size, file size, use and status (Confirmed / Provided / Approved / Not used). Originals stay out of git.
 - **Task "Collect content and brand assets":** evidence = pack answer (auto) + link to `docs/ASSETS.md`; criteria ticked (logo and colours received; text received or plan agreed — menu text received, home/about drafted by CONSTNTDEV for Mika's approval; photos received); assigned to the Owner; **sent for review**.
 
-**Next:** Owner reviews "Collect content and brand assets" (unlocks "Confirm the requirements with the client"). "Confirm the hosting and arrange access" already has the pack answer as evidence.
+**Approved by the Owner** (chat) → "Collect content and brand assets" Done (approved), 4 of 32 tasks.
+
+**Next:** "Confirm the requirements with the client" is unlocked. "Confirm the hosting and arrange access" already has the pack answer as evidence.
