@@ -531,4 +531,11 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Add→Added and count bump checked by clicking in the browser at phone size.
   - Measuring frames now have no border. The earlier "768" heights had been measured at 764 px.
 - **Evidence:** 42 new screenshots in `evidence/designs/` plus 2 motion frames (`motion-add-to-order-390.png`, `motion-new-order-1280.png`).
-- **System (pending Owner sign-in to the staging app):** on "Design the pages", record "Ask for changes" with this feedback, add the v2 evidence, re-tick the criteria and send it for review again.
+- **System (Owner signed in, 13 Nov 2026, 7:31 PM):**
+  - On "Design the pages", recorded **Ask for changes** with the Owner's feedback. Status went to Changes required.
+  - Added a criterion, "Purposeful lightweight animation that answers user actions, turned off when reduced motion is set", and ticked it. The four original criteria stayed ticked; they were re-checked against v2.
+  - Added evidence: a link to the v2 screenshots index (42 screenshots plus 2 motion frames) and the "Page designs v2 summary" note.
+  - **Sent for review** again with reviewer notes. Status: In review. The v1 evidence is kept, dated, for history.
+- **ConstntDev observation:** after "Ask for changes", the criteria the reviewer had accepted stay ticked. The designer must judge which still hold; the app doesn't prompt for a re-check. Logged as a possible improvement, not a defect.
+
+**Next:** Owner reviews v2 → "Design review with the client" (Mika reviews the designs and text drafts).
