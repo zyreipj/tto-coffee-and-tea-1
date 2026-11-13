@@ -477,7 +477,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 14 — Design: Set the design direction (2026-11-13) — IN REVIEW
+## Stage 14 — Design: Set the design direction (2026-11-13) — DONE (approved)
 
 **Current Role:** Constant Development (Owner). Followed the CONSTNTDEV skill's Phase 2 (client brand, not CONSTNTDEV's; one design source of truth).
 
@@ -487,4 +487,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Design note:** the 8 pastry photos have the item name + logo printed in the image → crop to the food, name as real text.
 - **System:** evidence = link to the screenshot in the private repo (the browser tools can't attach a local file to the upload field) + "Design direction summary" note; 3 criteria ticked (contrast, scales, brand); assigned to the Owner; **sent for review**.
 
-**Next:** Owner reviews → "Design the pages".
+**Approved by the Owner** (chat) → Done (approved), 7 of 32 tasks.
+
+**Next:** "Design the pages".
