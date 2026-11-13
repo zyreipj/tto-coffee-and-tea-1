@@ -1,6 +1,6 @@
 # Client approval request: Approve the page designs and text
 
-Status: **DRAFT**, awaiting the Owner's approval in chat. Sent through the client area; Mika gets an email notice.
+Status: **SENT** 2026-11-13 through the client area (Owner approved in chat); Mika's email notice arrived 11:40:55Z (uid 13).
 Project: TTO-COFFEE-AND-TEA-1 · Task: Design review with the client · Type: Ask for approval · Needed by: 14 Dec 2026
 
 **Title:** Approve the page designs and text
