@@ -429,7 +429,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 12 — Confirm the hosting and arrange access (2026-11-13) — IN REVIEW
+## Stage 12 — Confirm the hosting and arrange access (2026-11-13) — DONE (approved)
 
 **Current Role:** Constant Development (Owner).
 
@@ -439,4 +439,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Task evidence:** Hosting-tab confirmation (auto) · Mika's pack answer (auto, "where access is held") · note "Hosting confirmation" for the compatibility-test item: requirements met (PHP 8.3.36, MariaDB 11.8.9, DB exists, SSL, mail), no test needed (not client-owned), domain/DNS (constntdev.com at Hostinger, DNS by CONSTNTDEV), deployment method (CONSTNTDEV deploys to its own account; no client access), passwords (Owner only; none in messages/docs/briefs/repo).
 - All 5 criteria ticked; assigned to the Owner; **sent for review**.
 
-**Next:** Owner reviews this task. Then "Confirm the requirements with the client" (include the no-domain decision for Mika).
+**Approved by the Owner** (chat) → Done (approved), 5 of 32 tasks.
+
+**Next:** "Confirm the requirements with the client" (include the no-domain decision for Mika) — the last Planning task.
