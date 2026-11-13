@@ -474,3 +474,17 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 | Repository | github.com/zyreipj/tto-coffee-and-tea-1 (private) |
 | Content | Logos, 25 menu photos, agreed hero photos, sample café details, extra prices — inventory in docs/ASSETS.md |
 | Next | Design stage: Set the design direction → Design the pages → Design review with the client → Prepare the package and authorize coding |
+
+---
+
+## Stage 14 — Design: Set the design direction (2026-11-13) — IN REVIEW
+
+**Current Role:** Constant Development (Owner). Followed the CONSTNTDEV skill's Phase 2 (client brand, not CONSTNTDEV's; one design source of truth).
+
+- **`docs/DESIGN.md`** (new, the design source of truth): brief (brand, audience, main goal = order for pickup on a phone, team screens at the counter, restrictions: mascot/black hat as supplied, only agreed photos, sample details marked), colour tokens **sampled from the logo** (espresso #45230E, coffee #6B3A1E, ink #22160E, muted #6E5A49, cream #FBF1DF, paper #FFFAF1, gold #A86A1C, gold-text #86520F, leaf #4F6B22, leaf-dark #3D5419, danger #A3261C), type (Fraunces + Source Sans 3, self-hosted), scales, components, photography, accessibility/performance.
+- **Contrast computed (WCAG 2.1 formula):** all text pairings AA (lowest 5.42 leaf/cream); brand gold on cream 3.95 / paper 4.26 → decoration and large text only; small gold text uses #86520F.
+- **`design/style-guide.html`**: hero direction (café interior + overlay), palette with ratios, type scale, spacing, buttons, status chips, open/paused/closed pills, 3 real menu cards (incl. sold-out), form states. Screenshot `evidence/style-guide-2026-11-13.png` (headless Chrome, local file). Pushed `847c6c3`.
+- **Design note:** the 8 pastry photos have the item name + logo printed in the image → crop to the food, name as real text.
+- **System:** evidence = link to the screenshot in the private repo (the browser tools can't attach a local file to the upload field) + "Design direction summary" note; 3 criteria ticked (contrast, scales, brand); assigned to the Owner; **sent for review**.
+
+**Next:** Owner reviews → "Design the pages".
