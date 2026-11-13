@@ -8,6 +8,7 @@ Project **TTO-COFFEE-AND-TEA-1** · Concept Project / Demonstration Business · 
 | `ENVIRONMENT.md` | Approved hosting and architecture (PHP 8.3 + MariaDB), staging as built |
 | `SITE-MAP.md` | Pages in the approved scope, their purpose and content owner; timeline check |
 | `ASSETS.md` | Every logo, menu and hero image: size, use and approval status |
+| `DESIGN.md` | Design direction: brief, colour tokens with contrast, type and spacing scales, components |
 | `ordering-tasks.json` | The hand-added ordering tasks (text as entered in CONSTNTDEV) |
 | `emails/` | Copies of every email with the client (customer-role emails marked) |
 

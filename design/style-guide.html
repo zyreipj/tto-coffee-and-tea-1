@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>T'TO Style Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --espresso:#45230E; --coffee:#6B3A1E; --ink:#22160E; --muted:#6E5A49;
+  --cream:#FBF1DF; --paper:#FFFAF1; --gold:#A86A1C; --gold-text:#86520F;
+  --leaf:#4F6B22; --leaf-dark:#3D5419; --danger:#A3261C; --white:#FFFFFF;
+  --fs-xs:14px; --fs-sm:15px; --fs-base:17px; --fs-md:21px; --fs-lg:26px; --fs-xl:33px; --fs-2xl:41px; --fs-3xl:51px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+  --r-sm:8px; --r-md:16px; --shadow:0 6px 20px rgba(69,35,14,.12);
+  --font-display:"Fraunces", Georgia, serif; --font-body:"Source Sans 3", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--fs-base)/1.6 var(--font-body)}
+h1,h2,h3{font-family:var(--font-display);color:var(--espresso);line-height:1.15;margin:0 0 var(--s4)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 var(--s5)}
+header.site{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 0;border-bottom:1px solid var(--gold)}
+header.site img{height:56px;width:auto}
+.pill{display:inline-flex;align-items:center;gap:var(--s2);padding:6px 14px;border-radius:999px;font-weight:600;font-size:var(--fs-sm)}
+.pill.open{background:var(--leaf);color:var(--white)}
+.pill.paused{border:2px solid var(--gold);color:var(--gold-text);background:var(--cream)}
+.pill.closed{background:var(--cream);color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+section{padding:var(--s7) 0;border-bottom:1px solid rgba(168,106,28,.35)}
+section.alt{background:var(--cream)}
+.lead{color:var(--muted);max-width:68ch}
+.eyebrow{font:600 var(--fs-xs)/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-text);margin-bottom:var(--s3)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s4)}
+.sw{border-radius:var(--r-md);overflow:hidden;box-shadow:var(--shadow);background:var(--white)}
+.sw .chip{height:84px;display:flex;align-items:flex-end;padding:var(--s3);font-weight:600}
+.sw .meta{padding:var(--s3);font-size:var(--fs-xs);color:var(--muted)}
+.sw .meta b{display:block;color:var(--ink);font-size:var(--fs-sm)}
+.typescale p{margin:0 0 var(--s3);display:flex;gap:var(--s5);align-items:baseline}
+.typescale span.lbl{width:120px;flex:none;font-size:var(--fs-xs);color:var(--muted)}
+.spacing{display:flex;align-items:flex-end;gap:var(--s4);flex-wrap:wrap}
+.spacing div{background:var(--gold);border-radius:3px}
+.spacing figure{margin:0;text-align:center;font-size:var(--fs-xs);color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:center}
+.btn{font:600 var(--fs-base)/1 var(--font-body);border-radius:var(--r-sm);padding:14px 22px;min-height:48px;border:2px solid transparent;cursor:pointer}
+.btn.primary{background:var(--espresso);color:var(--cream)}
+.btn.secondary{background:transparent;color:var(--espresso);border-color:var(--espresso)}
+.btn.green{background:var(--leaf-dark);color:var(--white)}
+.btn:focus-visible{outline:3px solid var(--leaf-dark);outline-offset:3px}
+.btn[disabled]{background:#E7DCCB;color:var(--muted);cursor:not-allowed}
+.status{display:inline-block;padding:6px 12px;border-radius:var(--r-sm);font-weight:600;font-size:var(--fs-sm)}
+.st-received{background:var(--cream);color:var(--muted);border:1px solid #E2D3BC}
+.st-preparing{background:var(--cream);color:var(--gold-text);border:2px solid var(--gold)}
+.st-ready{background:var(--leaf);color:var(--white)}
+.st-picked{background:#EFE7DA;color:var(--muted)}
+.st-cancelled{background:var(--danger);color:var(--white)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s5)}
+.card{background:var(--white);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card .ph{position:relative;aspect-ratio:1/1;background:var(--cream)}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph .so{position:absolute;inset:0;background:rgba(34,22,14,.55);display:flex;align-items:center;justify-content:center;color:var(--cream);font:700 var(--fs-md)/1 var(--font-display)}
+.card .bd{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s2);flex:1}
+.card h3{font-size:var(--fs-md);margin:0}
+.card p{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+.card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:var(--s3)}
+.price{font-weight:700;font-variant-numeric:tabular-nums;color:var(--espresso);font-size:var(--fs-md)}
+.tags{display:flex;gap:var(--s2)}
+.tag{font-size:var(--fs-xs);font-weight:600;padding:3px 10px;border-radius:999px;background:var(--cream);color:var(--coffee);border:1px solid #E2D3BC}
+.field{display:flex;flex-direction:column;gap:6px;max-width:360px}
+.field label{font-weight:600}
+.field input{font:400 var(--fs-base)/1.4 var(--font-body);padding:12px 14px;border:1.5px solid #CDB89A;border-radius:var(--r-sm);background:var(--white);color:var(--ink);min-height:48px}
+.field input:focus{outline:3px solid var(--leaf-dark);outline-offset:1px;border-color:var(--leaf-dark)}
+.field.err input{border-color:var(--danger)}
+.field .msg{color:var(--danger);font-size:var(--fs-sm);font-weight:600}
+.hint{font-size:var(--fs-xs);color:var(--muted)}
+.note{font-size:var(--fs-sm);color:var(--muted);border-left:3px solid var(--gold);padding:var(--s2) var(--s4);background:var(--cream);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.hero-demo{position:relative;border-radius:var(--r-md);overflow:hidden;min-height:260px;display:flex;align-items:flex-end;box-shadow:var(--shadow)}
+.hero-demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-demo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,250,241,.96) 0%,rgba(255,250,241,.82) 40%,rgba(255,250,241,0) 75%)}
+.hero-demo .txt{position:relative;z-index:1;padding:var(--s6);max-width:520px}
+.hero-demo h2{font-size:var(--fs-2xl);margin-bottom:var(--s2)}
+.hero-demo em{font-family:var(--font-display);font-style:italic;color:var(--coffee);font-size:var(--fs-md)}
+@media (min-width:768px){body{font-size:18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <img src="../images/logo/T’TO Coffee and Tea Emblem.png" alt="T'TO Coffee and Tea, EST 2021">
+    <div class="row">
+      <span class="pill open"><span class="dot"></span>Open now · until 9:00 PM</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="eyebrow">Style guide · TTO-COFFEE-AND-TEA-1</div>
+    <h1 style="font-size:var(--fs-3xl)">Warm, classic, easy to order</h1>
+    <p class="lead">The design direction for the T'TO Coffee and Tea website and ordering system. Colours come straight from the logo; type and spacing follow one scale; every text colour pairing meets WCAG AA contrast. Café details shown in designs are samples.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">Hero direction</div>
+    <div class="hero-demo">
+      <img src="../images/hero/Golden Light Coffee Shop.png" alt="">
+      <div class="txt">
+        <h2>Your neighbourhood café</h2>
+        <em>Coffee, tea and pastries in Santa Rosa since 2021</em>
+        <div class="row" style="margin-top:var(--s5)"><button class="btn primary">Order for pickup</button><button class="btn secondary">See the menu</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Colour</div>
+    <h2>From the logo</h2>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--espresso);color:var(--cream)">Espresso</div><div class="meta"><b>#45230E</b>Headings, primary buttons · cream on it 12.5:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--coffee);color:var(--cream)">Coffee</div><div class="meta"><b>#6B3A1E</b>Secondary headings · on cream 8.3:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--ink);color:var(--paper)">Ink</div><div class="meta"><b>#22160E</b>Body text · on paper 17.0:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--muted);color:var(--white)">Muted</div><div class="meta"><b>#6E5A49</b>Captions · on paper 6.3:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--cream);color:var(--espresso)">Cream</div><div class="meta"><b>#FBF1DF</b>Sections, cards</div></div>
+      <div class="sw"><div class="chip" style="background:var(--paper);color:var(--espresso);border-bottom:1px solid #eee">Paper</div><div class="meta"><b>#FFFAF1</b>Page background</div></div>
+      <div class="sw"><div class="chip" style="background:var(--gold);color:var(--white)">Gold</div><div class="meta"><b>#A86A1C</b>Decorative + large text only · on cream 3.95:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--gold-text);color:var(--white)">Gold text</div><div class="meta"><b>#86520F</b>Small gold text, links · on paper 6.3:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--leaf);color:var(--white)">Leaf</div><div class="meta"><b>#4F6B22</b>Open, ready, success · white on it 6.1:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--leaf-dark);color:var(--white)">Leaf dark</div><div class="meta"><b>#3D5419</b>Green buttons, focus · white 8.5:1</div></div>
+      <div class="sw"><div class="chip" style="background:var(--danger);color:var(--white)">Danger</div><div class="meta"><b>#A3261C</b>Errors, cancelled · white 7.4:1</div></div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap" style="padding:0">
+    <div class="eyebrow">Type</div>
+    <h2>Fraunces for headings, Source Sans 3 for reading</h2>
+    <div class="typescale">
+      <p><span class="lbl">3xl · 51 px</span><span style="font:700 var(--fs-3xl)/1.1 var(--font-display);color:var(--espresso)">Classic Spanish Latte</span></p>
+      <p><span class="lbl">2xl · 41 px</span><span style="font:700 var(--fs-2xl)/1.1 var(--font-display);color:var(--espresso)">Our menu</span></p>
+      <p><span class="lbl">xl · 33 px</span><span style="font:600 var(--fs-xl)/1.15 var(--font-display);color:var(--espresso)">Drinks</span></p>
+      <p><span class="lbl">lg · 26 px</span><span style="font:600 var(--fs-lg)/1.2 var(--font-display);color:var(--espresso)">Order for pickup</span></p>
+      <p><span class="lbl">md · 21 px</span><span style="font:600 var(--fs-md)/1.3 var(--font-body)">Caramel Macchiato · ₱165</span></p>
+      <p><span class="lbl">base · 17 px</span><span>Espresso, vanilla milk, caramel drizzle. Hot or iced, same price.</span></p>
+      <p><span class="lbl">sm · 15 px</span><span style="font-size:var(--fs-sm);color:var(--muted)">Pickup time: 8:15 AM · Order TTO-0042</span></p>
+      <p><span class="lbl">xs · 14 px</span><span style="font-size:var(--fs-xs);color:var(--muted)">Ratio 1.25 · base 17 px mobile, 18 px from 768 px · line height 1.6</span></p>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Spacing</div>
+    <h2>4 px base scale</h2>
+    <div class="spacing">
+      <figure><div style="width:4px;height:4px"></div>4</figure>
+      <figure><div style="width:8px;height:8px"></div>8</figure>
+      <figure><div style="width:12px;height:12px"></div>12</figure>
+      <figure><div style="width:16px;height:16px"></div>16</figure>
+      <figure><div style="width:24px;height:24px"></div>24</figure>
+      <figure><div style="width:32px;height:32px"></div>32</figure>
+      <figure><div style="width:48px;height:48px"></div>48</figure>
+      <figure><div style="width:64px;height:64px"></div>64</figure>
+      <figure><div style="width:96px;height:96px"></div>96</figure>
+    </div>
+    <p class="hint" style="margin-top:var(--s4)">Radius 8 px (inputs, chips) · 16 px (cards, photos) · pills 999 px. Tap targets at least 44 px; team screens 56 px.</p>
+  </section>
+
+  <section class="alt">
+    <div class="eyebrow">Components</div>
+    <h2>Buttons, status and availability</h2>
+    <div class="row" style="margin-bottom:var(--s5)">
+      <button class="btn primary">Order for pickup</button>
+      <button class="btn secondary">See the menu</button>
+      <button class="btn green">Mark ready</button>
+      <button class="btn" disabled>Sold out</button>
+    </div>
+    <div class="row" style="margin-bottom:var(--s5)">
+      <span class="status st-received">Received</span>
+      <span class="status st-preparing">Being prepared</span>
+      <span class="status st-ready">Ready for pickup</span>
+      <span class="status st-picked">Picked up</span>
+      <span class="status st-cancelled">Cancelled</span>
+    </div>
+    <div class="row">
+      <span class="pill open"><span class="dot"></span>Open now · until 9:00 PM</span>
+      <span class="pill paused"><span class="dot"></span>Ordering paused · back soon</span>
+      <span class="pill closed"><span class="dot"></span>Closed · opens 7:00 AM</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Menu card</div>
+    <h2>Real items, real prices</h2>
+    <div class="cards">
+      <article class="card">
+        <div class="ph"><img src="../images/menu/Classic Spanish Latte with Cinnamon Foam.png" alt="Classic Spanish Latte"></div>
+        <div class="bd"><h3>Classic Spanish Latte</h3><p>Espresso, milk, condensed milk</p><div class="tags"><span class="tag">Hot</span><span class="tag">Iced</span></div>
+          <div class="foot"><span class="price">₱145</span><button class="btn primary" style="padding:10px 16px;min-height:44px">Add</button></div></div>
+      </article>
+      <article class="card">
+        <div class="ph"><img src="../images/menu/Vanilla Cold Brew with Creamy Swirls.png" alt="Vanilla Cold Brew"></div>
+        <div class="bd"><h3>Vanilla Cold Brew</h3><p>Slow-brewed coffee, vanilla, cream</p><div class="tags"><span class="tag">Iced only</span></div>
+          <div class="foot"><span class="price">₱160</span><button class="btn primary" style="padding:10px 16px;min-height:44px">Add</button></div></div>
+      </article>
+      <article class="card">
+        <div class="ph"><img src="../images/menu/Blueberry Cheesecake Café Delight.png" alt="Blueberry Cheesecake"><div class="so">Sold out today</div></div>
+        <div class="bd"><h3>Blueberry Cheesecake</h3><p>Creamy cheesecake, graham crust, blueberries and berry compote</p>
+          <div class="foot"><span class="price">₱165</span><button class="btn" disabled style="padding:10px 16px;min-height:44px">Sold out</button></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="eyebrow">Forms</div>
+    <h2>Clear labels, clear errors</h2>
+    <div class="row" style="align-items:flex-start;gap:var(--s6)">
+      <div class="field"><label for="n">Your name</label><input id="n" value="Mika"><span class="hint">So we can call your order.</span></div>
+      <div class="field err"><label for="p">Phone number</label><input id="p" value="0917" aria-invalid="true"><span class="msg">Please enter a full mobile number.</span></div>
+    </div>
+    <p class="note" style="margin-top:var(--s5)">Café address, phone and hours in all designs are the sample details agreed for this demonstration project.</p>
+  </section>
+</div>
+</body>
+</html>

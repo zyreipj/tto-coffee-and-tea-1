@@ -7,4 +7,4 @@
 - **Not to use:** *Cozy Café Feast with Sweet Treats*, *Vibrant Iced Tea Café Delight*, *Cozy Café Treats and Iced Drinks*, *Friends Laughing Over Colorful Café Drinks*, collage panels 03, 05, 06 (items not on the menu or made-up customers).
 - **Menu photos:** one per item in `images/menu/` (25), to be optimised for the web.
 
-Designs for review go here once the Design stage starts.
+Style guide: `style-guide.html` (open locally; uses images from the project folder). Design direction: `../docs/DESIGN.md`.
