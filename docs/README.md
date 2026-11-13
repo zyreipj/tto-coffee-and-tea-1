@@ -6,6 +6,7 @@ Project **TTO-COFFEE-AND-TEA-1** · Concept Project / Demonstration Business · 
 |---|---|
 | `PROJECT-LOG.md` | Stage-by-stage execution log from inquiry to now (decisions, records, verification) |
 | `ENVIRONMENT.md` | Approved hosting and architecture (PHP 8.3 + MariaDB), staging as built |
+| `SITE-MAP.md` | Pages in the approved scope, their purpose and content owner; timeline check |
 | `ordering-tasks.json` | The hand-added ordering tasks (text as entered in CONSTNTDEV) |
 | `emails/` | Copies of every email with the client (customer-role emails marked) |
 
