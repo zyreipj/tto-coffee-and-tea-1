@@ -445,7 +445,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 13 — Confirm the requirements with the client (2026-11-13) — CLIENT SIGNED; Owner to record
+## Stage 13 — Confirm the requirements with the client (2026-11-13) — DONE (approved by the client) · PLANNING COMPLETE
 
 **Roles:** Constant Development (Owner) → Customer (Mika).
 
@@ -457,3 +457,20 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Finding (ConstntDev):** on the task page, "Ask the client" (for the playbook's built-in approval) didn't open a form or create the request.
 
 **Next (Owner, sign-in needed):** check the signed approval appears as the task's evidence, tick the criteria (client approved; open questions resolved or recorded as decisions — domain decision logged), complete the task → Planning done, Design can start.
+
+**Owner check (signed in again):** Mika's sign-off **completed the task automatically** — "Done (approved)"; both criteria "Met, ticked by Mika Santos"; evidence = her signed answer (9:05 AM). No Owner action needed.
+- **Finding (ConstntDev):** the client's approval also ticked the internal criterion "Open questions resolved or recorded as decisions", which is a team check, not something the client confirms. (Here it holds: the domain decision is logged.)
+- **Project:** 6 of 32 tasks done (19%) · health **On track** · **Planning done (6/6)** · current stage **Design** · next due "Set the design direction" (1 Dec 2026). Open risk: timeline ~13.5 vs ~12 weeks.
+
+## Status at end of Planning (2026-11-13)
+
+| Area | State |
+|---|---|
+| Lead → client → project | T'TO Coffee and Tea · project TTO-COFFEE-AND-TEA-1 (Active) |
+| Scope | Approved discovery + Q-2026-0004 v2 (accepted by Mika); site map and requirements signed by Mika |
+| Payment | 100% Portfolio waiver — nothing due |
+| Hosting | CONSTNTDEV hosting confirmed; no separate domain |
+| Staging | https://tto-coffee-and-tea-1.dev.constntdev.com (placeholder, noindex) under the dev.constntdev.com hub; DB u786398934_ttostg |
+| Repository | github.com/zyreipj/tto-coffee-and-tea-1 (private) |
+| Content | Logos, 25 menu photos, agreed hero photos, sample café details, extra prices — inventory in docs/ASSETS.md |
+| Next | Design stage: Set the design direction → Design the pages → Design review with the client → Prepare the package and authorize coding |
