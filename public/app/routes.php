@@ -28,6 +28,10 @@ return static function (Router $r): void {
     $r->post('/team/login', [Team::class, 'login']);
     $r->post('/team/logout', [Team::class, 'logout']);
 
+    // One-time setup (404 unless config.php has SETUP_KEY; Owner decision 15 Nov 2026)
+    $r->get('/team/setup', [\Tto\Team\SetupController::class, 'form']);
+    $r->post('/team/setup', [\Tto\Team\SetupController::class, 'run']);
+
     // Staff and owner
     $r->get('/staff', [Team::class, 'orders'], $staff);
 

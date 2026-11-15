@@ -35,10 +35,13 @@ final class Migrator
         return $names;
     }
 
-    /** @return list<string> */
+    /** @return list<string> Read-only: an empty list when nothing has been applied yet (no table is created). */
     public function applied(): array
     {
-        $this->ensureTable();
+        $exists = $this->pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'schema_migrations'")->fetchColumn();
+        if (!(int) $exists) {
+            return [];
+        }
         return $this->pdo->query('SELECT version FROM schema_migrations ORDER BY version')->fetchAll(PDO::FETCH_COLUMN);
     }
 
@@ -51,6 +54,7 @@ final class Migrator
     /** @return list<string> the migrations applied now */
     public function migrate(): array
     {
+        $this->ensureTable();
         $done = [];
         foreach ($this->pending() as $name) {
             $sql = (string) file_get_contents($this->dir . '/' . $name);
