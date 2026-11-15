@@ -596,3 +596,35 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Project:** 10 of 32 tasks done. **Design is complete (4/4).** "Build the foundation" is unlocked.
 
 **Next:** Development, starting with "Build the foundation" (planned from 18 Dec 2026).
+
+---
+
+## Stage 18 — Development: Build the foundation (2026-11-15) — IN REVIEW
+
+**Role:** Constant Development (developer, Claude Code), building from the approved package.
+
+- **Preflight:**
+  - The AI Development Brief names the approved package at `8fe31a0`.
+  - `git diff 8fe31a0 -- docs design` showed only PROJECT-LOG changes, so the package isn't stale.
+  - The brief's environment section still says "PHP 8.2 or newer" and "Email sending" (from the app's records). The approved package (PHP 8.3, no email) was followed. **Finding (ConstntDev):** the brief's environment doesn't reflect the approved package.
+- **Local tools** (Owner approvals in chat):
+  - PHP 8.3.36 installed with winget (`PHP.PHP.8.3`, hash verified; the msstore source failed its certificate check, so the winget source was used). It has its own php.ini with pdo_mysql, mbstring, intl, fileinfo, gd and openssl, time zone Asia/Manila.
+  - The 6 WOFF2 font files (304 KB, OFL) were downloaded from Google Fonts.
+  - Local MariaDB 11.8 is running. The database script `scripts/setup-local-db.ps1` is written for the Owner to run; it asks for the root password itself and writes a random app password to `.env`. It hasn't been run yet.
+- **Built** (commits `06d9c19`, `fe354e9`, `f13cd4f`). See `docs/BUILD-STATUS.md` for the list. The approved `tto.css`/`tto.js` are byte-identical to `design/pages/` (checked by a test); build-only additions are in `site.css`/`site.js`.
+- **Tests:** `php tests/run.php` gives 14 passed, 0 failed, 1 skipped. The migration test waits for the local test database.
+- **Deployed to staging** by file upload (TUS) into `public_html/tto-coffee-and-tea-1/`: 68 files, then the fixed `.htaccess`. Tags `staging-20261115-2108` and `staging-20261115-2109`; a first tag with a UTC time was replaced with Manila time. Nothing was deleted on the server.
+- **Defects found and fixed:**
+  1. Inline `style` attributes from the designs would be blocked by the CSP, so they were replaced with classes.
+  2. The phone menu links were centred, so they're now left-aligned.
+  3. The first deploy broke the design review copy (`/design/` gave 403), because only `index.php` was a folder index. `index.html` was added and the file re-deployed.
+  4. A preview-server router file vanished and its name couldn't be recreated (Windows refused the name), so it was renamed `scripts/local-server.php`.
+  5. Iframe-based checks are now refused by the site's own `frame-ancestors 'none'`, which is intended. Checks were done by resizing the tab instead.
+- **Browser check:**
+  - Sizes: 375, 768 and 1280 px with no horizontal scroll.
+  - Phone menu: open, close, Escape and focus all work.
+  - Keyboard focus ring visible.
+  - Console clear on a clean load; self-hosted fonts loaded.
+  - Staging: `/` 200, unknown paths give the approved 404, robots Disallow, `/app` `/migrations` `/.htaccess` 403, all security headers present, `/design/` works.
+- **Evidence on the task:** staging link; screenshots `evidence/foundation/` (1280 headless, 375, phone menu open); browser check note. All 4 criteria ticked. **Sent for review** on 15 Nov 2026 at 9:18 PM.
+- **Needed before "Build staff and owner accounts and permissions":** the Owner runs `scripts/setup-local-db.ps1`, and writes the staging `config.php` (outside `public_html`) with the DB settings.
