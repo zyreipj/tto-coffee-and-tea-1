@@ -568,7 +568,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 17 — Prepare the package and authorize coding (2026-11-13 → 15) — IN REVIEW
+## Stage 17 — Prepare the package and authorize coding (2026-11-13 → 15) — DONE (approved; coding authorized at 8fe31a0) · DESIGN COMPLETE
 
 **Role:** Constant Development (Owner, Project Lead).
 
@@ -591,4 +591,8 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Sent for review** on 15 Nov 2026, 8:44 PM. Status: In review. The reviewer notes cover what was done, where to look, the one pending decision, that there's no project Skill and no secrets, and that later commits change only PROJECT-LOG.md.
 - **Finding (ConstntDev):** the package task makes "The package is approved and the commit it was approved at is identified" a criterion the person doing the task must tick before sending for review, so the doer has to claim the approval before the reviewer gives it. It belongs to the reviewer's approval step, or should be set automatically when the package is approved at a commit.
 
-**Next:** the Owner reviews the package as Project Lead. Approving it authorizes coding at commit 8fe31a0, and Development starts with "Build the foundation".
+**Approved by the Owner as Project Lead** (chat, "Approve the package"; confirmed in the app on 15 Nov 2026 at 8:47 PM, recorded as "approved their own work"). Status: Done (approved). The app now shows "The package is approved: the approved package is in the repository at the commit reviewed here. Later changes to it need a new review."
+- **Coding is authorized at commit `8fe31a0f9d34e3c195e3012ee7a9f56fea46daec`**, the first proof item. Build from `docs/` and `design/` as they are at that commit. Later commits so far (67c7d63, d0345bb and this one) change only `docs/PROJECT-LOG.md`.
+- **Project:** 10 of 32 tasks done. **Design is complete (4/4).** "Build the foundation" is unlocked.
+
+**Next:** Development, starting with "Build the foundation" (planned from 18 Dec 2026).
