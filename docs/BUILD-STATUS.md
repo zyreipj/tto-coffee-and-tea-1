@@ -6,7 +6,7 @@ Kept up to date by the developer as work is done.
 
 ## Done
 
-- **Build the foundation** (15 Nov 2026, commits 06d9c19 and fe354e9, staging deploy tag `staging-20261115-2109`; in review):
+- **Build the foundation** (15 Nov 2026, commits 06d9c19 and fe354e9, staging deploy tag `staging-20261115-2109`; approved 15 Nov 2026, 9:20 PM):
   - PHP 8.3 front controller (`public/index.php`), router, responses, plain-PHP views with escaping by default.
   - Config loading: `config.php` outside `public_html` on the server, or the git-ignored `.env` locally. With no config the app runs as non-production (noindex).
   - Security headers on every response: CSP with no `unsafe-inline` (the one inline script is allowed by its hash), nosniff, Referrer-Policy, X-Frame-Options and `frame-ancestors 'none'`, Permissions-Policy, HSTS, and X-Robots-Tag noindex outside production. `.htaccess` blocks `app/`, `migrations/` and dotfiles.

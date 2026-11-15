@@ -599,7 +599,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 18 — Development: Build the foundation (2026-11-15) — IN REVIEW
+## Stage 18 — Development: Build the foundation (2026-11-15) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code), building from the approved package.
 
@@ -628,3 +628,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Staging: `/` 200, unknown paths give the approved 404, robots Disallow, `/app` `/migrations` `/.htaccess` 403, all security headers present, `/design/` works.
 - **Evidence on the task:** staging link; screenshots `evidence/foundation/` (1280 headless, 375, phone menu open); browser check note. All 4 criteria ticked. **Sent for review** on 15 Nov 2026 at 9:18 PM.
 - **Needed before "Build staff and owner accounts and permissions":** the Owner runs `scripts/setup-local-db.ps1`, and writes the staging `config.php` (outside `public_html`) with the DB settings.
+
+**Approved by the Owner** (chat; confirmed in the app at 9:20 PM, recorded as "approved their own work"). Status: Done (approved), 11 of 32 tasks. This unlocked "Build the pages" and "Build staff and owner accounts and permissions".
+
+**Next:** "Build the pages" needs no database: the menu is still static until the menu task, and the pages use the approved markup. The accounts task needs the local database (`scripts/setup-local-db.ps1`, Owner) and the staging `config.php` (Owner).
