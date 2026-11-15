@@ -631,4 +631,4 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Approved by the Owner** (chat; confirmed in the app at 9:20 PM, recorded as "approved their own work"). Status: Done (approved), 11 of 32 tasks. This unlocked "Build the pages" and "Build staff and owner accounts and permissions".
 
-**Next:** "Build the pages" needs no database: the menu is still static until the menu task, and the pages use the approved markup. The accounts task needs the local database (`scripts/setup-local-db.ps1`, Owner) and the staging `config.php` (Owner).
+**Next:** "Build the pages". The approved rule is that pages read the menu from the database only, never hardcoded, so the menu and favourites need the menu data task (and a database). Which pages can be finished first is settled at the start of that task. The accounts task needs the local database (`scripts/setup-local-db.ps1`, Owner) and the staging `config.php` (Owner).
