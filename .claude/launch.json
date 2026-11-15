@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"],
       "port": 8765
+    },
+    {
+      "name": "tto-local",
+      "runtimeExecutable": "C:\\Users\\PJ\\AppData\\Local\\Microsoft\\WinGet\\Packages\\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe\\php.exe",
+      "runtimeArgs": ["-S", "127.0.0.1:8080", "-t", "D:\\Projects\\WebDev\\Tto Coffee and Tea\\public", "D:\\Projects\\WebDev\\Tto Coffee and Tea\\scripts\\local-server.php"],
+      "port": 8080
     }
   ]
 }

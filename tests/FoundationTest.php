@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+use Tto\App;
+use Tto\Cafe\Status;
+use Tto\Config;
+use Tto\Http\Router;
+use Tto\Http\Security;
+use Tto\Migrator;
+
+check('router matches a fixed path and a {param} path', function () {
+    $r = new Router();
+    $r->get('/', fn () => 'home');
+    $r->get('/order/{token}', fn ($p) => $p['token']);
+    $m = $r->match('GET', '/');
+    same('found', $m['status']);
+    $m = $r->match('GET', '/order/abc123/');
+    same('found', $m['status']);
+    same('abc123', ($m['handler'])($m['params']));
+    same('not_found', $r->match('GET', '/order/a/b')['status']);
+});
+
+check('router answers 405 for a known path with the wrong method', function () {
+    $r = new Router();
+    $r->post('/order', fn () => 'x');
+    $m = $r->match('GET', '/order');
+    same('method_not_allowed', $m['status']);
+    same(['POST'], $m['allowed']);
+});
+
+check('home page renders with header, nav, footer and the hero', function () {
+    $res = App::handle('GET', '/');
+    same(200, $res->status);
+    foreach (['class="site-header"', 'aria-label="Main"', 'href="/menu"', 'href="/about"', 'href="/visit"', 'class="cart-btn"', 'data-menu-toggle', 'id="site-menu"', 'class="site-footer"', 'See you at the counter.', 'class="hero on-dark"', 'Skip to content', '<main id="main">'] as $needle) {
+        truthy(str_contains($res->body, $needle), "home is missing $needle");
+    }
+});
+
+check('the home page has exactly one h1 and the approved title', function () {
+    $body = App::handle('GET', '/')->body;
+    same(1, substr_count($body, '<h1'));
+    truthy(str_contains($body, "<title>T'TO Coffee and Tea | Coffee, tea and pastries in Santa Rosa, Laguna</title>") || str_contains($body, '<title>T&#039;TO Coffee and Tea'), 'title');
+});
+
+check('unknown paths return the approved 404 page with status 404', function () {
+    $res = App::handle('GET', '/does-not-exist');
+    same(404, $res->status);
+    truthy(str_contains($res->body, "We couldn't find that page") || str_contains($res->body, 'We couldn&#039;t find that page'), '404 text');
+    truthy(str_contains($res->body, 'class="site-header"'), '404 uses the layout');
+});
+
+check('rendered pages have no inline style attributes (blocked by the CSP)', function () {
+    foreach (['/', '/nope'] as $p) {
+        $body = App::handle('GET', $p)->body;
+        truthy(!preg_match('/\sstyle\s*=/i', $body), "inline style on $p");
+    }
+});
+
+check('the only inline script is the js flag allowed by its CSP hash', function () {
+    $body = App::handle('GET', '/')->body;
+    preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#s', $body, $m);
+    same([Security::INLINE_JS_FLAG], $m[1]);
+    $csp = Security::headers()['Content-Security-Policy'];
+    $hash = base64_encode(hash('sha256', Security::INLINE_JS_FLAG, true));
+    truthy(str_contains($csp, "'sha256-$hash'"), 'CSP hash');
+    truthy(!str_contains($csp, 'unsafe-inline'), 'no unsafe-inline');
+    truthy(str_contains($csp, "frame-ancestors 'none'"), 'frame-ancestors');
+});
+
+check('security headers are set; staging/local is noindex, production is not', function () {
+    $orig = Config::get('APP_ENV');
+    $h = Security::headers();
+    foreach (['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'] as $k) {
+        truthy(isset($h[$k]), "missing $k");
+    }
+    truthy(isset($h['X-Robots-Tag']), 'noindex outside production');
+    $tmp = tempnam(sys_get_temp_dir(), 'tto');
+    file_put_contents($tmp, "APP_ENV=production\n");
+    Config::load('', $tmp);
+    truthy(!isset(Security::headers()['X-Robots-Tag']), 'production must be indexable');
+    same("User-agent: *\nAllow: /\n", App::handle('GET', '/robots.txt')->body);
+    file_put_contents($tmp, "APP_ENV=staging\n");
+    Config::load('', $tmp);
+    same("User-agent: *\nDisallow: /\n", App::handle('GET', '/robots.txt')->body);
+    unlink($tmp);
+    Config::load();
+    same($orig, Config::get('APP_ENV'));
+});
+
+check('config: .env parsing, server file wins over .env, missing files fall back to defaults', function () {
+    same(['A' => '1', 'B' => 'two words', 'C' => 'x=y'], Config::parseEnv("# c\nA=1\nB=\"two words\"\n\nC=x=y\nbad line\n"));
+    $env = tempnam(sys_get_temp_dir(), 'tto');
+    $srv = tempnam(sys_get_temp_dir(), 'tto') . '.php';
+    file_put_contents($env, "APP_ENV=local\nDB_NAME=fromenv\n");
+    file_put_contents($srv, "<?php return ['APP_ENV' => 'staging', 'DB_NAME' => 'fromserver'];");
+    Config::load($srv, $env);
+    same('server', Config::source());
+    same('fromserver', Config::get('DB_NAME'));
+    Config::load('/no/such/file.php', $env);
+    same('env', Config::source());
+    same('fromenv', Config::get('DB_NAME'));
+    Config::load('/no/such/file.php', '/no/such/.env');
+    same('defaults', Config::source());
+    same('staging', Config::env(), 'default environment is treated as non-production');
+    unlink($env);
+    unlink($srv);
+    Config::load();
+});
+
+check('café status uses Manila time: open 7:00 AM to 9:00 PM, closed otherwise', function () {
+    $tz = new DateTimeZone('Asia/Manila');
+    same(['state' => 'open', 'label' => 'Open until 9:00 PM'], Status::at(new DateTimeImmutable('2026-12-01 07:00', $tz)));
+    same(['state' => 'open', 'label' => 'Open until 9:00 PM'], Status::at(new DateTimeImmutable('2026-12-01 20:59', $tz)));
+    same(['state' => 'closed', 'label' => 'Closed, opens 7:00 AM'], Status::at(new DateTimeImmutable('2026-12-01 21:00', $tz)));
+    same(['state' => 'closed', 'label' => 'Closed, opens 7:00 AM'], Status::at(new DateTimeImmutable('2026-12-01 06:59', $tz)));
+    // 23:30 UTC on 30 Nov is 7:30 AM on 1 Dec in Manila
+    same('open', Status::at(new DateTimeImmutable('2026-11-30 23:30', new DateTimeZone('UTC')))['state']);
+});
+
+check('helpers: escaping, peso format, icons are decorative', function () {
+    same('&lt;b&gt;&quot;T&#039;TO&quot;&lt;/b&gt;', e('<b>"T\'TO"</b>'));
+    same('₱1,234', peso(1234));
+    same('₱95', peso(95));
+    truthy(str_contains(icon('bag'), 'aria-hidden="true"'), 'icon aria-hidden');
+    truthy(str_starts_with(asset('css/tto.css'), '/assets/css/tto.css?v='), 'asset url');
+});
+
+check('design tokens: the site stylesheet is the approved design system, unchanged', function () {
+    $approved = dirname(__DIR__) . '/design/pages/tto.css';
+    $site = TTO_PUBLIC . '/assets/css/tto.css';
+    same(hash_file('sha256', $approved), hash_file('sha256', $site), 'public/assets/css/tto.css differs from design/pages/tto.css');
+    $css = (string) file_get_contents($site);
+    foreach (['--espresso:#45230E', '--roast:#2E1708', '--crema:#FBF1DF', '--paper:#FFFAF1', '--brass:#A86A1C', '--brass-text:#86520F', '--leaf-dark:#3D5419', '--danger:#A3261C'] as $token) {
+        truthy(str_contains($css, $token), "token $token");
+    }
+});
+
+check('every asset the layout references exists', function () {
+    $body = App::handle('GET', '/')->body;
+    preg_match_all('#(?:href|src)="(/assets/[^"?]+)#', $body, $m);
+    truthy(count($m[1]) >= 8, 'expected several assets');
+    foreach (array_unique($m[1]) as $path) {
+        truthy(is_file(TTO_PUBLIC . $path), "missing $path");
+    }
+    foreach (glob(TTO_PUBLIC . '/assets/fonts/*.woff2') ?: [] as $f) {
+        truthy(str_contains((string) file_get_contents(TTO_PUBLIC . '/assets/css/fonts.css'), basename($f)), basename($f) . ' not in fonts.css');
+    }
+});
+
+check('migration file splitting ignores comments and blank statements', function () {
+    same(['CREATE TABLE a (x INT)', "INSERT INTO a VALUES (1),\n(2)"], Migrator::split("-- c\nCREATE TABLE a (x INT);\n\nINSERT INTO a VALUES (1),\n(2);\n"));
+});
+
+check('migrations apply once, in order, on a test database', function () {
+    $name = getenv('DB_TEST_NAME') ?: 'tto_test';
+    if (!Config::has('DB_USER')) {
+        return 'skip';
+    }
+    try {
+        $pdo = new PDO(sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', Config::get('DB_HOST', '127.0.0.1'), (int) Config::get('DB_PORT', '3306'), $name), (string) Config::get('DB_USER'), (string) Config::get('DB_PASS', ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    } catch (PDOException) {
+        return 'skip';
+    }
+    foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+        $pdo->exec('DROP TABLE `' . str_replace('`', '', $t) . '`');
+    }
+    $m = new Migrator($pdo, TTO_PUBLIC . '/migrations');
+    same($m->available(), $m->migrate());
+    same([], $m->migrate(), 'second run applies nothing');
+    same('Sample St., Brgy. Sample, Santa Rosa, Laguna', $pdo->query("SELECT value FROM settings WHERE name='cafe_address'")->fetchColumn());
+    same('utf8mb4_unicode_ci', $pdo->query("SELECT TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='settings'")->fetchColumn());
+});
