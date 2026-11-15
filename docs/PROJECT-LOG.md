@@ -632,3 +632,37 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app at 9:20 PM, recorded as "approved their own work"). Status: Done (approved), 11 of 32 tasks. This unlocked "Build the pages" and "Build staff and owner accounts and permissions".
 
 **Next:** "Build the pages". The approved rule is that pages read the menu from the database only, never hardcoded, so the menu and favourites need the menu data task (and a database). Which pages can be finished first is settled at the start of that task. The accounts task needs the local database (`scripts/setup-local-db.ps1`, Owner) and the staging `config.php` (Owner).
+
+---
+
+## Stage 19 — Development: Build staff and owner accounts and permissions (2026-11-15) — IN PROGRESS
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Local database:** the Owner ran `scripts/setup-local-db.ps1` in the Terminal panel. Root had no password, so pressing Enter worked. The script was improved to ask which admin account to use and to accept an empty password. `.env` was written (git-ignored), and migrations 0001–0002 were applied to `tto_local`.
+- **Built** (commits `f51b97d`, `88aa975`, `13b79ee`):
+  - `users` and `login_attempts` tables.
+  - Team sign-in with Secure, HttpOnly, SameSite=Lax sessions, regenerated at sign-in and sign-out. Passwords use `password_hash` with rehash when needed.
+  - CSRF required on every POST, checked centrally in `App` before any handler. Roles are declared per route and checked on the server.
+  - Login rate limit: 5 failures per email or 20 per address in 15 minutes. Messages don't say whether the email exists, and unknown emails are timed like real ones.
+  - The owner adds staff, turns them off or on, and sets new passwords. Owners can't be added or turned off from the screen.
+  - The team layout follows the approved design. There's an orders shell (empty state), a 403 page, an expired-form page, and the `scripts/create-user.php` and `scripts/migrate.php` tools.
+- **Tests:** 30 passed. They include the evidence the task asks for: staff POST `/admin/team`, POST `/admin/team/{id}/active`, POST `/admin/team/{id}/password` and GET `/admin/team` all return 403 with nothing changed. A fresh clone passes 16 with 14 database tests skipped.
+- **Browser check (local):**
+  - Owner sign-in returns to the page asked for, and the session cookie isn't readable by JavaScript.
+  - The staff management screen works, and so does the "New password" disclosure.
+  - Staff see only Orders and get the 403 page on `/admin/team`.
+  - Phone: the bar stays on one line, and the table scrolls inside its own box.
+  - Screenshots are in `evidence/accounts/`.
+- **Defects found and fixed:**
+  1. The table actions cell used flex on a `<td>`, which broke the row dividers.
+  2. The team bar wrapped onto two lines on phones.
+  3. The Team page was 483 px wide at 375 px (grid children didn't shrink).
+  4. Displaying the setup page created the migrations table, because the "pending" check wrote to the database. It's now read-only.
+  5. A test left APP_ENV as an empty string on clones without `.env`.
+  6. **`.gitignore` hid `public/app/src/Config.php`:** the `config.php` rule matched case-insensitively on Windows, so the foundation commits lacked that class. The rule is fixed and the class is committed. Staging was unaffected.
+  7. Windows PowerShell 5 added a byte-order mark to piped passwords. `create-user.php` strips it.
+- **AVG Antivirus** (installed next to Defender) removed `public/migrations/run.php` after it ran and blocked recreating it, as it did with the earlier dev router. Defender logged nothing. The runner moved to `scripts/migrate.php`, a deviation from P1 noted in BUILD-STATUS. **The Owner should check AVG's Virus Chest**; antivirus settings are the Owner's to change.
+- **Owner decision (chat): one-time setup page** for staging, which has no command line. `/team/setup` returns 404 unless `config.php` has a SETUP_KEY of 32+ characters. With the key it applies migrations and creates the first owner from a password typed into the page; 5 wrong keys stop it. This route isn't in the approved list (P5), so it's recorded here and in BUILD-STATUS for the next package review.
+- **Deployed to staging** (81 files, plus `site.css` retried after a one-off upload 404; tag `staging-20261115-2137`). Verified: sign-in page with CSRF; `/team/setup` 404 (no key yet); team pages redirect to sign-in; code and SQL 403; `Cache-Control: no-store` on team pages; `/design/` 200. The old `migrations/run.php` remains on staging. It's denied by `.htaccess`, does nothing on the web, and nothing on the server was deleted.
+- **Waiting for the Owner:** create `config.php` on the server (template `scripts/config.example.php`), then run `/team/setup`. After that: test on staging, add evidence, send for review.

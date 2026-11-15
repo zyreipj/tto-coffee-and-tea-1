@@ -23,7 +23,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build staff and owner accounts and permissions** (commits f51b97d, 88aa975, 13b79ee; staging tag `staging-20261115-2137`): sign-in for owner and staff, CSRF on every POST, roles checked on the server, login rate limit, owner manages staff (`/admin/team`). Command-line tools: `scripts/create-user.php`, `scripts/migrate.php`. One-time setup page `/team/setup` (Owner decision 15 Nov 2026; not in the P5 route list, so add it at the next package review), live only while `config.php` has SETUP_KEY. Waiting for the staging `config.php`.
 
 ## Known limitations
 
