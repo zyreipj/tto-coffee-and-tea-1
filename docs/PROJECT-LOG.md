@@ -565,3 +565,25 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Project:** 9 of 32 tasks done (28%). Design is 3 of 4 done. Next due: "Prepare the package and authorize coding" (17 Dec 2026). Open risk: timeline about 13.5 weeks vs about 12.
 
 **Next:** "Prepare the package and authorize coding" (the last Design task, then Development).
+
+---
+
+## Stage 17 — Prepare the package and authorize coding (2026-11-13 → 15) — IN PROGRESS
+
+**Role:** Constant Development (Owner, Project Lead).
+
+- **Draft documents downloaded** (Owner approved the download in chat): `TTO-COFFEE-AND-TEA-1-documents-draft.zip` (25.8 KB, from the package task; 13 drafts, stored uncompressed), read in the browser. Most technical sections came back "Pending Decision" because the app doesn't hold the approved architecture, and ARCHITECTURE said "PHP 8.2 or newer".
+- **Package completed in `docs/`**, keeping each draft's structure and labels:
+  - The 13 documents are README, PRODUCT, DESIGN, ARCHITECTURE, DEVELOPMENT-RULES, DECISIONS, BUILD-STATUS, DATABASE, API, INTEGRATIONS, SECURITY, DEPLOYMENT and CONTENT. TESTING is Not Applicable, as the draft's rules say.
+  - DESIGN.md was rewritten into the template's sections as the design specification for the approved v2 concepts.
+  - PRODUCT.md adds the signed site map, the no-domain decision, the approved page text, and how the plan's assumptions were resolved.
+  - Gaps were filled only from approved records: ENVIRONMENT.md, the ordering tasks' instructions, the signed site map, the designs and the information pack.
+  - The existing records are listed in README as supporting records.
+- **Technical details P1–P9 approved by the Owner as Project Lead** in chat: code layout, request flow and polling (5 s / 10 s), tables, customer details removed 30 days after pickup, routes, no email (owner resets staff passwords), order limits, file-upload deploys with git-tagged rollback, web copies of photos and fonts in the repo. They're labelled Confirmed / Approved with that source.
+- **One Pending Decision is left:** the exact production web address. It's needed at Launch and doesn't affect the build.
+- **Secrets check:** `.env` is git-ignored. No secret-looking files are tracked, and a scan of tracked files for the staging test password, the upload keys and DB password assignments found nothing.
+- **Committed and pushed:** `8fe31a0f9d34e3c195e3012ee7a9f56fea46daec`.
+- **Evidence on the task:**
+  - Link to `…/commit/8fe31a0f…`, the first proof item.
+  - Workspace check note: Claude Code in this folder lists the constntdev-project-builder Skill; CLAUDE.md points to docs/README.md; no secrets.
+- The browser pane restarted on 15 Nov and lost the Owner session. Still to do: tick the criteria and send the task for review.
