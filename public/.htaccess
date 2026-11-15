@@ -1,6 +1,6 @@
 # T'TO Coffee and Tea (LiteSpeed/Apache)
 Options -Indexes
-DirectoryIndex index.php
+DirectoryIndex index.php index.html
 AddDefaultCharset utf-8
 
 <IfModule mod_rewrite.c>
