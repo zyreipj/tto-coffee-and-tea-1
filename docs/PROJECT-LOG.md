@@ -568,7 +568,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 17 — Prepare the package and authorize coding (2026-11-13 → 15) — IN PROGRESS
+## Stage 17 — Prepare the package and authorize coding (2026-11-13 → 15) — IN REVIEW
 
 **Role:** Constant Development (Owner, Project Lead).
 
@@ -586,4 +586,9 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Evidence on the task:**
   - Link to `…/commit/8fe31a0f…`, the first proof item.
   - Workspace check note: Claude Code in this folder lists the constntdev-project-builder Skill; CLAUDE.md points to docs/README.md; no secrets.
-- The browser pane restarted on 15 Nov and lost the Owner session. Still to do: tick the criteria and send the task for review.
+- The browser pane restarted on 15 Nov and lost the Owner session. The Owner signed in again.
+- **Criteria:** 14 of 15 ticked after checking each one against the package. The app then refused "Send for review" with "Tick every acceptance criterion the work meets first", because the last criterion, "The package is approved and the commit it was approved at is identified", can only be true after the review. **Owner decision (chat):** tick it with a note. The reviewer notes say the commit is identified (8fe31a0) and the approval is the review itself.
+- **Sent for review** on 15 Nov 2026, 8:44 PM. Status: In review. The reviewer notes cover what was done, where to look, the one pending decision, that there's no project Skill and no secrets, and that later commits change only PROJECT-LOG.md.
+- **Finding (ConstntDev):** the package task makes "The package is approved and the commit it was approved at is identified" a criterion the person doing the task must tick before sending for review, so the doer has to claim the approval before the reviewer gives it. It belongs to the reviewer's approval step, or should be set automatically when the package is approved at a commit.
+
+**Next:** the Owner reviews the package as Project Lead. Approving it authorizes coding at commit 8fe31a0, and Development starts with "Build the foundation".
