@@ -72,7 +72,8 @@ check('session cookie is Secure, HttpOnly and SameSite=Lax outside local develop
     Config::set('APP_ENV', 'local');
     same(false, Session::cookieParams()['secure'], 'local http dev cannot use Secure');
     same(true, Session::cookieParams()['httponly']);
-    Config::set('APP_ENV', (string) $orig);
+    Config::load(); // back to the real settings (also when there's no .env, as on a fresh clone)
+    same($orig, Config::get('APP_ENV'));
 });
 
 check('a POST without the CSRF token is refused before any handler runs', function () use ($ownerPw) {
