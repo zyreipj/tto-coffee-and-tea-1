@@ -6,7 +6,15 @@ Kept up to date by the developer as work is done.
 
 ## Done
 
-Nothing yet. (Application code hasn't started; coding waits for this package's approval.)
+- **Build the foundation** (15 Nov 2026, commits 06d9c19 and fe354e9, staging deploy tag `staging-20261115-2109`; in review):
+  - PHP 8.3 front controller (`public/index.php`), router, responses, plain-PHP views with escaping by default.
+  - Config loading: `config.php` outside `public_html` on the server, or the git-ignored `.env` locally. With no config the app runs as non-production (noindex).
+  - Security headers on every response: CSP with no `unsafe-inline` (the one inline script is allowed by its hash), nosniff, Referrer-Policy, X-Frame-Options and `frame-ancestors 'none'`, Permissions-Policy, HSTS, and X-Robots-Tag noindex outside production. `.htaccess` blocks `app/`, `migrations/` and dotfiles.
+  - Shared layout from the approved designs: header with nav, open/closed chip, Order button and phone menu; footer; skip link. The approved `tto.css` and `tto.js` are unchanged. Build-only additions are in `site.css` and `site.js`.
+  - Self-hosted Fraunces and Source Sans 3 (OFL, Latin and Latin Extended for ₱). Web copies of the approved photos and logos (P9).
+  - Home hero, approved 404 page, error page.
+  - Migration runner (`php public/migrations/run.php`) and migration 0001 (`settings` with the sample café details).
+  - Tests (`php tests/run.php`); local server (`scripts/local-server.php`, `.claude/launch.json` "tto-local").
 
 Before the build (Planning and Design, for reference):
 
@@ -19,4 +27,7 @@ Nothing yet.
 
 ## Known limitations
 
-None recorded.
+- The header's open/closed chip uses the agreed sample hours (Mon–Sun 7:00 AM to 9:00 PM) in code until "Build opening hours and the pause-ordering switch" moves the hours to the database. The Order count shows 0 until "Build pickup ordering".
+- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
+- The database isn't used yet. The local database (`scripts/setup-local-db.ps1`, run by the Owner) and the staging `config.php` (written by the Owner) are needed before "Build staff and owner accounts and permissions". The migration test is skipped until the local test database exists.
+- Hostinger's placeholder `default.php` is still in the staging folder. `index.php` takes precedence, and nothing in the folder was deleted.
