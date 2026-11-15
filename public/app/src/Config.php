@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+
+namespace Tto;
+
+defined('TTO_PUBLIC') || exit;
+
+/**
+ * Settings come from one place, never from the repository:
+ *  - on the server: a PHP file outside public_html that returns an array
+ *    (default: <domain folder>/private/tto-coffee-and-tea-1/config.php, see docs/DEPLOYMENT.md);
+ *  - locally: the git-ignored .env file in the repository root (see .env.example).
+ * Setting names: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS, APP_ENV, APP_URL, APP_TIMEZONE, SESSION_NAME.
+ */
+final class Config
+{
+    /** @var array<string, string> */
+    private static array $values = [];
+    private static string $source = 'defaults';
+
+    public static function load(?string $serverFile = null, ?string $envFile = null): void
+    {
+        self::$values = [];
+        self::$source = 'defaults';
+
+        $serverFile ??= self::defaultServerFile();
+        $envFile ??= dirname(TTO_PUBLIC) . '/.env';
+
+        if ($serverFile !== '' && is_file($serverFile)) {
+            $data = require $serverFile;
+            if (is_array($data)) {
+                foreach ($data as $k => $v) {
+                    self::$values[(string) $k] = (string) $v;
+                }
+                self::$source = 'server';
+            }
+        } elseif (is_file($envFile)) {
+            self::$values = self::parseEnv((string) file_get_contents($envFile));
+            self::$source = 'env';
+        }
+    }
+
+    public static function defaultServerFile(): string
+    {
+        // public_html/tto-coffee-and-tea-1 -> <domain folder>/private/tto-coffee-and-tea-1/config.php
+        $domainDir = dirname(TTO_PUBLIC, 2);
+        return $domainDir . '/private/tto-coffee-and-tea-1/config.php';
+    }
+
+    /** @return array<string, string> */
+    public static function parseEnv(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#' || !str_contains($line, '=')) {
+                continue;
+            }
+            [$k, $v] = array_map('trim', explode('=', $line, 2));
+            if (strlen($v) >= 2 && ($v[0] === '"' || $v[0] === "'") && $v[-1] === $v[0]) {
+                $v = substr($v, 1, -1);
+            }
+            if ($k !== '') {
+                $out[$k] = $v;
+            }
+        }
+        return $out;
+    }
+
+    public static function get(string $key, ?string $default = null): ?string
+    {
+        return self::$values[$key] ?? $default;
+    }
+
+    /** Tests only: override one setting for this process. */
+    public static function set(string $key, string $value): void
+    {
+        self::$values[$key] = $value;
+    }
+
+    public static function has(string $key): bool
+    {
+        return isset(self::$values[$key]) && self::$values[$key] !== '';
+    }
+
+    /** Where the settings came from: server, env or defaults (never the values). */
+    public static function source(): string
+    {
+        return self::$source;
+    }
+
+    public static function env(): string
+    {
+        return strtolower((string) self::get('APP_ENV', 'staging'));
+    }
+
+    public static function isProduction(): bool
+    {
+        return self::env() === 'production';
+    }
+
+    public static function isLocal(): bool
+    {
+        return self::env() === 'local';
+    }
+}

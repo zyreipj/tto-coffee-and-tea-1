@@ -45,6 +45,37 @@ function truthy(bool $cond, string $msg): void
     }
 }
 
+/**
+ * Points the app at the empty test database (DB_TEST_NAME, default tto_test) and rebuilds it from
+ * the migrations. Returns false when it isn't reachable, so database tests can skip.
+ */
+function useTestDatabase(): bool
+{
+    static $ready = null;
+    if ($ready === false) {
+        return false;
+    }
+    if (!\Tto\Config::has('DB_USER')) {
+        return $ready = false;
+    }
+    \Tto\Config::set('DB_NAME', getenv('DB_TEST_NAME') ?: 'tto_test');
+    \Tto\Db::reset();
+    try {
+        $pdo = \Tto\Db::pdo();
+    } catch (\PDOException) {
+        return $ready = false;
+    }
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+    foreach ($pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN) as $t) {
+        $pdo->exec('DROP TABLE `' . str_replace('`', '', (string) $t) . '`');
+    }
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    (new \Tto\Migrator($pdo, TTO_PUBLIC . '/migrations'))->migrate();
+    \Tto\Auth\Session::reset();
+    \Tto\Auth\Auth::reset();
+    return $ready = true;
+}
+
 foreach (glob(__DIR__ . '/*Test.php') ?: [] as $file) {
     echo basename($file, '.php') . "\n";
     require $file;

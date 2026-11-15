@@ -1,21 +1,20 @@
 <?php
 /**
- * Applies pending database migrations. Command line only:
- *   php public/migrations/run.php           apply pending migrations
- *   php public/migrations/run.php --status  list applied and pending
+ * Applies pending database migrations (public/migrations/NNNN_name.sql). Command line only:
+ *   php scripts/migrate.php           apply pending migrations
+ *   php scripts/migrate.php --status  list applied and pending
  * Back up the database first on staging or production (docs/DATABASE.md).
  */
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
-    exit;
+    exit(1);
 }
 
-define('TTO_PUBLIC', dirname(__DIR__));
+define('TTO_PUBLIC', dirname(__DIR__) . '/public');
 require TTO_PUBLIC . '/app/bootstrap.php';
 
-$migrator = new \Tto\Migrator(\Tto\Db::pdo(), __DIR__);
+$migrator = new \Tto\Migrator(\Tto\Db::pdo(), TTO_PUBLIC . '/migrations');
 
 if (in_array('--status', $argv, true)) {
     $applied = $migrator->applied();

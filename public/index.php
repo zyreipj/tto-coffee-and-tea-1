@@ -8,4 +8,4 @@ define('TTO_PUBLIC', __DIR__);
 
 require __DIR__ . '/app/bootstrap.php';
 
-\Tto\App::run($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
+\Tto\App::run();

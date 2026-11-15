@@ -1,0 +1,47 @@
+<?php
+/** @var string $content @var string $title */
+defined('TTO_PUBLIC') || exit;
+
+use Tto\Auth\Auth;
+use Tto\Auth\Csrf;
+use Tto\Http\Security;
+
+$title = $title ?? 'Team';
+$tab = $tab ?? '';
+$user = Auth::user();
+$tabs = [['orders', '/staff', 'Orders', ['owner', 'staff']], ['team', '/admin/team', 'Team', ['owner']]];
+?><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><?= e($title) ?> | T'TO café team</title>
+<meta name="theme-color" content="#2E1708">
+<link rel="icon" type="image/png" href="<?= e(asset('img/logo/french-style-coffee-uncle-cafe-badge.png')) ?>">
+<link rel="preload" href="<?= e(url('assets/fonts/source-sans-3-normal-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/tto.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
+<script><?= Security::INLINE_JS_FLAG ?></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+<?php if ($user !== null): ?>
+<header class="app-bar"><div class="wrap">
+<a href="<?= e(url('/staff')) ?>"><?= icon('cup') ?> T'TO café team</a>
+<form class="who" method="post" action="<?= e(url('/team/logout')) ?>"><span class="who-name"><?= e($user['name']) ?> (<?= e($user['role']) ?>) ·</span><?= Csrf::field() ?><button type="submit" class="link-btn">Sign out<span class="sr"> <?= e($user['name']) ?></span></button></form>
+</div></header>
+<nav class="app-nav" aria-label="Team"><div class="wrap">
+<?php foreach ($tabs as [$key, $href, $label, $roles]): if (!in_array($user['role'], $roles, true)) { continue; } ?>
+<a href="<?= e(url($href)) ?>"<?= $tab === $key ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?></a>
+<?php endforeach; ?>
+</div></nav>
+<main id="main" class="wrap app-main"><?= $content ?></main>
+<?php else: ?>
+<main id="main"><?= $content ?></main>
+<?php endif; ?>
+</div>
+</body>
+</html>

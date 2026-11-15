@@ -13,7 +13,7 @@ Kept up to date by the developer as work is done.
   - Shared layout from the approved designs: header with nav, open/closed chip, Order button and phone menu; footer; skip link. The approved `tto.css` and `tto.js` are unchanged. Build-only additions are in `site.css` and `site.js`.
   - Self-hosted Fraunces and Source Sans 3 (OFL, Latin and Latin Extended for ₱). Web copies of the approved photos and logos (P9).
   - Home hero, approved 404 page, error page.
-  - Migration runner (`php public/migrations/run.php`) and migration 0001 (`settings` with the sample café details).
+  - Migration runner and migration 0001 (`settings` with the sample café details). The runner is now `php scripts/migrate.php` (see Known limitations).
   - Tests (`php tests/run.php`); local server (`scripts/local-server.php`, `.claude/launch.json` "tto-local").
 
 Before the build (Planning and Design, for reference):
@@ -26,6 +26,9 @@ Before the build (Planning and Design, for reference):
 Nothing yet.
 
 ## Known limitations
+
+- **Deviation from P1 (where the migration runner lives):** `public/migrations/run.php` was removed by the AVG antivirus on this PC after it ran, and AVG then blocked recreating that file. The command-line runner is `scripts/migrate.php` instead. The SQL files stay in `public/migrations/`, as approved. The runner is command-line only either way (staging has no shell).
+- **Fixed on 15 Nov:** `.gitignore`'s `config.php` rule also matched `public/app/src/Config.php` (git on Windows ignores case), so the first foundation commits were missing that class. Staging was unaffected because files are uploaded from the working folder. The rule now matches only the lower-case server config files.
 
 - The header's open/closed chip uses the agreed sample hours (Mon–Sun 7:00 AM to 9:00 PM) in code until "Build opening hours and the pause-ordering switch" moves the hours to the database. The Order count shows 0 until "Build pickup ordering".
 - Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.

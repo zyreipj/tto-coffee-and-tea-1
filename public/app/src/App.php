@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace Tto;
 
+use Tto\Auth\Auth;
+use Tto\Auth\Csrf;
+use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\Http\Router;
 use Tto\Http\Security;
@@ -19,35 +22,59 @@ final class App
         return $router;
     }
 
-    /** Handle one request and return the response (no output); used by run() and by tests. */
-    public static function handle(string $method, string $uri): Response
+    /**
+     * Handle one request and return the response (no output); used by run() and by tests.
+     * Every POST must carry the session's CSRF token, and routes with roles need a signed-in
+     * team member with one of those roles. Both checks run here, before any handler.
+     */
+    public static function handle(Request|string $req, string $uri = '/'): Response
     {
+        if (is_string($req)) {
+            $req = new Request($req, Router::pathFromUri($uri));
+        }
         try {
-            $match = self::router()->match($method, Router::pathFromUri($uri));
-            if ($match['status'] === 'found') {
-                $res = ($match['handler'])($match['params'] ?? []);
-                return $res instanceof Response ? $res : Response::html((string) $res);
-            }
+            $match = self::router()->match($req->method, $req->path);
             if ($match['status'] === 'method_not_allowed') {
                 $res = Response::text('Method not allowed', 405);
                 $res->headers['Allow'] = implode(', ', $match['allowed'] ?? []);
                 return $res;
             }
-            return self::notFound();
+            if ($match['status'] !== 'found') {
+                return self::notFound();
+            }
+            if ($req->method === 'POST' && !Csrf::valid($req->post)) {
+                return self::expiredForm();
+            }
+            $roles = $match['roles'] ?? [];
+            if ($roles !== []) {
+                if (!Auth::check()) {
+                    return Response::redirect(url('/team/login') . '?next=' . rawurlencode($req->method === 'GET' ? $req->path : '/staff'));
+                }
+                if (!Auth::hasRole($roles)) {
+                    return self::forbidden();
+                }
+            }
+            $res = ($match['handler'])($req, $match['params'] ?? []);
+            return $res instanceof Response ? $res : Response::html((string) $res);
         } catch (\Throwable $e) {
             error_log('[tto] ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             return self::serverError($e);
         }
     }
 
-    public static function run(string $method, string $uri): void
+    public static function run(): void
     {
-        $res = self::handle($method, $uri);
+        $req = Request::fromGlobals();
+        $res = self::handle($req);
         http_response_code($res->status);
-        foreach (Security::headers() + $res->headers as $name => $value) {
+        $headers = Security::headers() + $res->headers;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $headers['Cache-Control'] = 'no-store';
+        }
+        foreach ($headers as $name => $value) {
             header($name . ': ' . $value);
         }
-        if (strtoupper($method) !== 'HEAD') {
+        if ($req->method !== 'HEAD') {
             echo $res->body;
         }
     }
@@ -55,6 +82,16 @@ final class App
     public static function notFound(): Response
     {
         return Response::html(View::render('pages/404', ['title' => 'Page not found', 'active' => '']), 404);
+    }
+
+    public static function forbidden(): Response
+    {
+        return Response::html(View::render('team/forbidden', ['title' => 'No access'], 'layouts/app'), 403);
+    }
+
+    private static function expiredForm(): Response
+    {
+        return Response::html(View::render('pages/expired', ['title' => 'Please try again', 'active' => '']), 403);
     }
 
     private static function serverError(\Throwable $e): Response
