@@ -701,3 +701,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Scripted checks: `/menu` lists 25 items with the approved prices; staff get 403 on all editor requests; a fake `.jpg` is refused; a 2400×1600 PNG is stored as 900×600 JPEG; the uploads folder can't be listed.
   - A hidden test item "Upload test (hidden)" (#26) remains; it isn't shown publicly.
 - Windows PowerShell 5 garbled `₱` in a test script saved without a byte-order mark. The script was rewritten in plain ASCII.
+- **Evidence on the task:** a link to `evidence/menu/README.md` (seed check, rejected upload, owner-only, menu from the database, staging run) and the editor screenshot. All 5 criteria ticked. **Sent for review** on 16 Nov 2026 at 11:23 PM.
+- **Waiting for the Owner:** remove SETUP_KEY from `config.php` again, then review the task.
