@@ -732,3 +732,8 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - No real order was placed on staging because ordering was closed.
 - **Not yet:** customer details are not yet removed after 30 days (P4); a later task needs to add the cleanup.
 - **Evidence:** `evidence/ordering/README.md` (test log and staging run) and the three phone screenshots.
+- **On the task:**
+  - Two links: the test log (`evidence/ordering/README.md` at commit `496f9d5`) and the screenshots folder.
+  - The screenshots went in as a repository link, not file uploads. ConstntDev's page only fetches from its own site, and the built-in browser has no file picker, so they couldn't be attached directly. ConstntDev finding: there's no way to attach a file without a human picking it.
+  - All 6 criteria ticked. **Sent for review** on 17 Nov 2026 at 12:13 AM, with a note about the closed-hours staging run and P4.
+- SETUP_KEY is still in the staging `config.php` (`/team/setup` answered 200 at 12:08 AM). The Owner to remove it.
