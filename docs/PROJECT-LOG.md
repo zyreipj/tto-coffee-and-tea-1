@@ -665,4 +665,14 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **AVG Antivirus** (installed next to Defender) removed `public/migrations/run.php` after it ran and blocked recreating it, as it did with the earlier dev router. Defender logged nothing. The runner moved to `scripts/migrate.php`, a deviation from P1 noted in BUILD-STATUS. **The Owner should check AVG's Virus Chest**; antivirus settings are the Owner's to change.
 - **Owner decision (chat): one-time setup page** for staging, which has no command line. `/team/setup` returns 404 unless `config.php` has a SETUP_KEY of 32+ characters. With the key it applies migrations and creates the first owner from a password typed into the page; 5 wrong keys stop it. This route isn't in the approved list (P5), so it's recorded here and in BUILD-STATUS for the next package review.
 - **Deployed to staging** (81 files, plus `site.css` retried after a one-off upload 404; tag `staging-20261115-2137`). Verified: sign-in page with CSRF; `/team/setup` 404 (no key yet); team pages redirect to sign-in; code and SQL 403; `Cache-Control: no-store` on team pages; `/design/` 200. The old `migrations/run.php` remains on staging. It's denied by `.htaccess`, does nothing on the web, and nothing on the server was deleted.
-- **Waiting for the Owner:** create `config.php` on the server (template `scripts/config.example.php`), then run `/team/setup`. After that: test on staging, add evidence, send for review.
+- **Staging config (16 Nov):** the Owner created `config.php` in File Manager.
+  - Placement took several tries. First it was one folder too deep (`…/scripts/config.php`). Then two saves in File Manager didn't reach the folder the site reads, even though File Manager showed the file. Finally it was saved with only 76 bytes; the full content was saved after that.
+  - The template comment and the `scripts/` folder name in the repo probably caused the first misplacement.
+  - The SETUP_KEY one-liner I gave first failed in PowerShell (`$b` was expanded by the outer shell); the corrected command worked.
+  - Short-lived diagnostics were used to find the cause: names, sizes, yes/no and an error code only, never values. Each was removed and confirmed gone.
+- **Setup run** (script reading the key from the Owner's secrets folder; nothing printed): migrations 0001 and 0002 were applied on staging, and the owner account was created for Mika (yuth.tto@constntdev.com). Its generated password is stored in `%USERPROFILE%\.constntdev-secrets	to-mika-staging-owner-password`.
+- **Staging test** (scripted HTTP; log in `evidence/accounts/README.md`):
+  - Owner signs in and adds "Example staff" (password kept in the secrets folder).
+  - Staff see no Team tab. Staff POST `/admin/team`, POST `/admin/team/2/active`, POST `/admin/team/2/password` and GET `/admin/team` all return 403, and nothing changed.
+  - POST without CSRF returns 403. Cookie: `secure; HttpOnly; SameSite=Lax`. Wrong passwords 1–5 give 422; the 6th gives 429.
+- **Waiting for the Owner:** remove SETUP_KEY from `config.php`, and sign in to ConstntDev so the task can be sent for review.
