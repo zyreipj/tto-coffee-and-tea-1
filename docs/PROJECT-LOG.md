@@ -635,7 +635,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 19 — Development: Build staff and owner accounts and permissions (2026-11-15 → 16) — IN REVIEW
+## Stage 19 — Development: Build staff and owner accounts and permissions (2026-11-15 → 16) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -677,3 +677,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - POST without CSRF returns 403. Cookie: `secure; HttpOnly; SameSite=Lax`. Wrong passwords 1–5 give 422; the 6th gives 429.
 - The Owner removed SETUP_KEY; `/team/setup` is back to 404 (checked). Sign-in still works.
 - **Evidence on the task:** a link to the test log (`evidence/accounts/README.md` at 74d9948) and the staff-management screenshot. All 5 criteria ticked. **Sent for review** on 16 Nov 2026 at 11:06 PM, with notes covering the setup page and runner location as recorded deviations.
+
+**Approved by the Owner** (chat; confirmed in the app at 11:08 PM, recorded as "approved their own work"). Status: Done (approved), 12 of 32 tasks. This unlocked "Build the menu data and the owner's menu editor".
+
+**Next:** "Build the menu data and the owner's menu editor" (menu tables, seed of the 25 approved items, owner-only editor with photo upload). After that, "Build the pages" can read the menu from the database.

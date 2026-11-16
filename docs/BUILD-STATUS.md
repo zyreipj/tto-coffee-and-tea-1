@@ -16,6 +16,8 @@ Kept up to date by the developer as work is done.
   - Migration runner and migration 0001 (`settings` with the sample café details). The runner is now `php scripts/migrate.php` (see Known limitations).
   - Tests (`php tests/run.php`); local server (`scripts/local-server.php`, `.claude/launch.json` "tto-local").
 
+- **Build staff and owner accounts and permissions** (commits f51b97d, 88aa975, 13b79ee; staging tag `staging-20261115-2137`): sign-in for owner and staff, CSRF on every POST, roles checked on the server, login rate limit, owner manages staff (`/admin/team`). Command-line tools: `scripts/create-user.php`, `scripts/migrate.php`. One-time setup page `/team/setup` (Owner decision 15 Nov 2026; not in the P5 route list, so add it at the next package review), live only while `config.php` has SETUP_KEY. Live on staging (setup run 16 Nov; SETUP_KEY removed). Approved 16 Nov 2026, 11:08 PM.
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -23,7 +25,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Build staff and owner accounts and permissions** (commits f51b97d, 88aa975, 13b79ee; staging tag `staging-20261115-2137`): sign-in for owner and staff, CSRF on every POST, roles checked on the server, login rate limit, owner manages staff (`/admin/team`). Command-line tools: `scripts/create-user.php`, `scripts/migrate.php`. One-time setup page `/team/setup` (Owner decision 15 Nov 2026; not in the P5 route list, so add it at the next package review), live only while `config.php` has SETUP_KEY. Waiting for the staging `config.php`.
+Nothing yet.
 
 ## Known limitations
 
