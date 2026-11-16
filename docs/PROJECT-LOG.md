@@ -684,7 +684,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 20 — Development: Build the menu data and the owner's menu editor (2026-11-16) — IN REVIEW
+## Stage 20 — Development: Build the menu data and the owner's menu editor (2026-11-16) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -702,4 +702,8 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - A hidden test item "Upload test (hidden)" (#26) remains; it isn't shown publicly.
 - Windows PowerShell 5 garbled `₱` in a test script saved without a byte-order mark. The script was rewritten in plain ASCII.
 - **Evidence on the task:** a link to `evidence/menu/README.md` (seed check, rejected upload, owner-only, menu from the database, staging run) and the editor screenshot. All 5 criteria ticked. **Sent for review** on 16 Nov 2026 at 11:23 PM.
-- **Waiting for the Owner:** remove SETUP_KEY from `config.php` again, then review the task.
+- The Owner removed SETUP_KEY again; `/team/setup` is back to 404 (checked).
+
+**Approved by the Owner** (chat; confirmed in the app at 11:29 PM, recorded as "approved their own work"). Status: Done (approved), 13 of 32 tasks (41%). This unlocked "Build pickup ordering".
+
+**Next:** "Build pickup ordering" (cart, checkout, server-side pricing, order number and order page link). "Build the pages" (home, about, visit) is also open.

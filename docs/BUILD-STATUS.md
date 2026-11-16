@@ -18,6 +18,8 @@ Kept up to date by the developer as work is done.
 
 - **Build staff and owner accounts and permissions** (commits f51b97d, 88aa975, 13b79ee; staging tag `staging-20261115-2137`): sign-in for owner and staff, CSRF on every POST, roles checked on the server, login rate limit, owner manages staff (`/admin/team`). Command-line tools: `scripts/create-user.php`, `scripts/migrate.php`. One-time setup page `/team/setup` (Owner decision 15 Nov 2026; not in the P5 route list, so add it at the next package review), live only while `config.php` has SETUP_KEY. Live on staging (setup run 16 Nov; SETUP_KEY removed). Approved 16 Nov 2026, 11:08 PM.
 
+- **Build the menu data and the owner's menu editor** (commit 85583c2; staging tag `staging-20261116-2312`; approved 16 Nov 2026, 11:29 PM): menu tables plus a seed of the 25 approved items generated from `design/menu.json` (`scripts/build-menu-seed.py`); public `/menu` read from the database; owner-only `/admin/menu` (edit, add, hide, sold out, photo upload checked by content and resized to 900 px into `public/uploads/menu/`). Staging has a hidden test item "Upload test (hidden)" (#26).
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
