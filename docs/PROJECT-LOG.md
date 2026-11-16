@@ -635,7 +635,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 ---
 
-## Stage 19 — Development: Build staff and owner accounts and permissions (2026-11-15) — IN PROGRESS
+## Stage 19 — Development: Build staff and owner accounts and permissions (2026-11-15 → 16) — IN REVIEW
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -675,4 +675,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Owner signs in and adds "Example staff" (password kept in the secrets folder).
   - Staff see no Team tab. Staff POST `/admin/team`, POST `/admin/team/2/active`, POST `/admin/team/2/password` and GET `/admin/team` all return 403, and nothing changed.
   - POST without CSRF returns 403. Cookie: `secure; HttpOnly; SameSite=Lax`. Wrong passwords 1–5 give 422; the 6th gives 429.
-- **Waiting for the Owner:** remove SETUP_KEY from `config.php`, and sign in to ConstntDev so the task can be sent for review.
+- The Owner removed SETUP_KEY; `/team/setup` is back to 404 (checked). Sign-in still works.
+- **Evidence on the task:** a link to the test log (`evidence/accounts/README.md` at 74d9948) and the staff-management screenshot. All 5 criteria ticked. **Sent for review** on 16 Nov 2026 at 11:06 PM, with notes covering the setup page and runner location as recorded deviations.
