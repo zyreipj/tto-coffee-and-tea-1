@@ -707,3 +707,28 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app at 11:29 PM, recorded as "approved their own work"). Status: Done (approved), 13 of 32 tasks (41%). This unlocked "Build pickup ordering".
 
 **Next:** "Build pickup ordering" (cart, checkout, server-side pricing, order number and order page link). "Build the pages" (home, about, visit) is also open.
+
+## Stage 21 — Development: Build pickup ordering (2026-11-16 to 2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `9fb5008`; staging tag `staging-20261116-2337`):
+  - The session cart stores only choices; names and prices always come from the database.
+  - Menu Add buttons: items with options open the order page; simple items are added directly, without reloading the page when JavaScript is on.
+  - Hot/iced/blended and extras are checked against the menu. Sold-out and hidden items are refused, and an item sold out after adding blocks checkout.
+  - Checkout takes name, Philippine mobile number, a pickup time in 15-minute steps (from now + 15 min until 8:30 PM) and a note. Payment is at pickup; there are no online payments.
+  - Each order gets an order number (TTO-0001 and up) and a private order page link. A double submit creates one order. The limits are 20 per line, 30 lines, and 5 orders per address in 10 minutes (P7).
+  - Migration 0005 adds the order tables.
+- **Tests:** 50 passed. They cover server-side totals with options and extras, refused choices, sold out (including sold out after adding), a tampered price, a double submit, the order number with a refused guessed link, validation, closed hours, the rate limit, and the local test clock being ignored outside local.
+- **Browser:** the phone flow at 375 px with the local test clock set to an open hour (options, summary and checkout, order page). Screenshots are in `evidence/ordering/`. A first pass showed the "Add from the menu" panel beside a full cart on phones; it now shows only when the cart is empty.
+- **Staging:**
+  - The Owner put SETUP_KEY back, and migration 0005 was applied with the setup page.
+  - Scripted checks ran at about 12:05 AM Manila, while online ordering was closed:
+    - add with options and a posted price of ₱1 gave ₱390 (server price);
+    - hot cold brew was refused;
+    - the closed message showed with no checkout form, and POST /order was refused;
+    - an item the owner marked sold out was refused, then set back;
+    - a made-up order link gave 404.
+  - No real order was placed on staging because ordering was closed.
+- **Not yet:** customer details are not yet removed after 30 days (P4); a later task needs to add the cleanup.
+- **Evidence:** `evidence/ordering/README.md` (test log and staging run) and the three phone screenshots.

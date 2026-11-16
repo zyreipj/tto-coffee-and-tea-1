@@ -27,14 +27,20 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build pickup ordering** (commit 9fb5008; staging tag `staging-20261116-2337`; sent for review 17 Nov 2026):
+  - Cart in the session that stores only choices; names and prices always come from the database.
+  - Hot/iced/blended and extras are checked against the menu. Sold-out and hidden items are refused, and an item sold out after adding blocks checkout.
+  - Checkout takes name, Philippine mobile number, a 15-minute pickup slot (from now + 15 min until 8:30 PM) and a note. No online payment: pay at pickup.
+  - Orders are numbered TTO-0001 and up, with a private order page link (64-character token). A double submit makes one order (idempotency key). The limits are 20 per line, 30 lines, and 5 orders per address in 10 minutes (P7).
+  - Migration 0005 adds `orders`, `order_items`, `order_item_extras`, `order_status_history` and `order_attempts`. It is applied on staging.
+  - `APP_FAKE_NOW` (local only) lets the flow be tried at any hour.
+  - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks. The order page shows the status steps but stays at "Received" until "Build the staff order screen" changes statuses. Automatic refresh comes with "Build the customer order status page".
 
 ## Known limitations
 
 - **Deviation from P1 (where the migration runner lives):** `public/migrations/run.php` was removed by the AVG antivirus on this PC after it ran, and AVG then blocked recreating that file. The command-line runner is `scripts/migrate.php` instead. The SQL files stay in `public/migrations/`, as approved. The runner is command-line only either way (staging has no shell).
 - **Fixed on 15 Nov:** `.gitignore`'s `config.php` rule also matched `public/app/src/Config.php` (git on Windows ignores case), so the first foundation commits were missing that class. Staging was unaffected because files are uploaded from the working folder. The rule now matches only the lower-case server config files.
 
-- The header's open/closed chip uses the agreed sample hours (Mon–Sun 7:00 AM to 9:00 PM) in code until "Build opening hours and the pause-ordering switch" moves the hours to the database. The Order count shows 0 until "Build pickup ordering".
-- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
+- The header's open/closed chip uses the agreed sample hours (Mon–Sun 7:00 AM to 9:00 PM) in code until "Build opening hours and the pause-ordering switch" moves the hours to the database.- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
 - The database isn't used yet. The local database (`scripts/setup-local-db.ps1`, run by the Owner) and the staging `config.php` (written by the Owner) are needed before "Build staff and owner accounts and permissions". The migration test is skipped until the local test database exists.
 - Hostinger's placeholder `default.php` is still in the staging folder. `index.php` takes precedence, and nothing in the folder was deleted.
