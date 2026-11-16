@@ -5,6 +5,7 @@ use Tto\Config;
 use Tto\Http\Response;
 use Tto\Http\Router;
 use Tto\Menu\MenuController as Menu;
+use Tto\Order\OrderController as Order;
 use Tto\Team\TeamController as Team;
 use Tto\View\View;
 
@@ -21,6 +22,11 @@ return static function (Router $r): void {
     // Customers
     $r->get('/', static fn () => View::render('pages/home', ['title' => 'Home', 'active' => 'home']));
     $r->get('/menu', [Menu::class, 'publicMenu']);
+    $r->get('/order', [Order::class, 'show']);
+    $r->post('/order', [Order::class, 'place']);
+    $r->post('/cart/add', [Order::class, 'add']);
+    $r->post('/cart/update', [Order::class, 'update']);
+    $r->get('/order/{token}', [Order::class, 'page']);
     $r->get('/robots.txt', static fn () => Response::text(
         Config::isProduction() ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n"
     ));

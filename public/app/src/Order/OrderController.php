@@ -1,0 +1,120 @@
+<?php
+declare(strict_types=1);
+
+namespace Tto\Order;
+
+use Tto\Auth\Session;
+use Tto\Http\Request;
+use Tto\Http\Response;
+use Tto\View\View;
+
+defined('TTO_PUBLIC') || exit;
+
+/** Cart, checkout and the order page (docs/API.md, P5). */
+final class OrderController
+{
+    /** The order page: chosen item's options (if ?item=), the summary and checkout. */
+    public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null): Response
+    {
+        $now = \Tto\Clock::now();
+        $item = null;
+        if (isset($req->query['item'])) {
+            $p = Cart::product((int) $req->query['item']);
+            if ($p && (int) $p['is_active'] === 1) {
+                $item = $p + ['temps' => Cart::temperatures($p), 'extras' => self::extrasFor((int) $p['id'])];
+            }
+        }
+        // One key per checkout form: a double click or a resend of the same form can't make two orders.
+        $k = Session::get('_checkout_key');
+        if (!is_string($k) || !preg_match('/^[0-9a-f]{32}$/', $k)) {
+            Session::put('_checkout_key', bin2hex(random_bytes(16)));
+        }
+        return Response::html(View::render('pages/order', [
+            'title' => 'Order for pickup',
+            'active' => 'order',
+            'cart' => Cart::priced(),
+            'item' => $item,
+            'itemError' => $itemError,
+            'slots' => Pickup::slots($now),
+            'errors' => $errors,
+            'old' => $old,
+            'checkoutKey' => (string) Session::get('_checkout_key'),
+            'flash' => Session::takeFlash(),
+        ]), $status);
+    }
+
+    public static function add(Request $req): Response
+    {
+        $pid = (int) $req->input('product_id');
+        $extras = array_map('intval', array_filter((array) ($req->post['extras'] ?? []), 'is_scalar'));
+        $temp = $req->input('temperature');
+        $error = Cart::add($pid, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'));
+        $wantsJson = ($req->post['_ajax'] ?? '') === '1';
+        if ($wantsJson) {
+            return Response::json($error ? ['ok' => false, 'error' => $error] : ['ok' => true, 'count' => Cart::count(), 'total' => Cart::priced()['total']], $error ? 422 : 200);
+        }
+        if ($error) {
+            $req->query['item'] = (string) $pid;
+            return self::show($req, [], [], 422, $error);
+        }
+        $p = Cart::product($pid);
+        Session::flash('Added ' . ($p['name'] ?? 'the item') . ' to your order.');
+        $back = $req->input('back');
+        return Response::redirect($back === 'menu' ? url('/menu') . '#added' : url('/order'));
+    }
+
+    public static function update(Request $req): Response
+    {
+        Cart::setQuantity($req->input('key'), (int) $req->input('quantity'));
+        return Response::redirect(url('/order'));
+    }
+
+    public static function place(Request $req): Response
+    {
+        $now = \Tto\Clock::now();
+        $key = $req->input('checkout_key');
+        if (!preg_match('/^[0-9a-f]{32}$/', $key)) {
+            return self::show($req, ['form' => 'Please send your order again.'], [], 422);
+        }
+        // A second submit of the same form goes to the order the first one created.
+        if ($existing = Orders::findByKey($key)) {
+            return Response::redirect(url('/order/' . $existing['public_token']));
+        }
+        $v = Orders::validateCheckout($req->post, $now);
+        $priced = Cart::priced();
+        $errors = $v['errors'];
+        if ($priced['lines'] === []) {
+            $errors['form'] = 'Your order is empty. Add something from the menu first.';
+        } elseif ($priced['problems']) {
+            $errors['form'] = $priced['problems'][0];
+        }
+        if ($errors) {
+            return self::show($req, $errors, $v['data'], 422);
+        }
+        if (Orders::recentAttempts($req->ip) >= Orders::MAX_ORDERS_PER_WINDOW) {
+            return self::show($req, ['form' => 'You have sent several orders in a few minutes. Please wait a little, or call the café.'], $v['data'], 429);
+        }
+        Orders::recordAttempt($req->ip);
+        $r = Orders::place($priced, $v['data'], $key);
+        Cart::clear();
+        Session::forget('_checkout_key');
+        return Response::redirect(url('/order/' . $r['order']['public_token']));
+    }
+
+    /** The customer's order page, reached only with the unguessable link. */
+    public static function page(Request $req, array $params): Response
+    {
+        $o = Orders::findByToken((string) ($params['token'] ?? ''));
+        if ($o === null) {
+            return \Tto\App::notFound();
+        }
+        return Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o]));
+    }
+
+    /** @return list<array<string,mixed>> */
+    private static function extrasFor(int $productId): array
+    {
+        $ids = Cart::allowedExtraIds($productId);
+        return array_values(array_filter(\Tto\Menu\Menu::extras(), static fn ($x) => in_array((int) $x['id'], $ids, true)));
+    }
+}

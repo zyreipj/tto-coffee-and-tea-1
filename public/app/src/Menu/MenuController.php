@@ -21,6 +21,7 @@ final class MenuController
             'active' => 'menu',
             'groups' => Menu::grouped(true),
             'extras' => Menu::extras(),
+            'flash' => Session::exists() ? Session::takeFlash() : null,
         ]));
     }
 

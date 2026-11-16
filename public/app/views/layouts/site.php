@@ -8,6 +8,11 @@ use Tto\Http\Security;
 $title = $title ?? '';
 $active = $active ?? '';
 $bodyClass = $bodyClass ?? '';
+$cartCount = \Tto\Order\Cart::count();
+$showBar = $cartCount > 0 && $active !== 'order';
+if ($showBar) {
+    $bodyClass = trim($bodyClass . ' has-order-bar');
+}
 $pageTitle = ($title !== '' && $title !== 'Home') ? $title . " | T'TO Coffee and Tea" : "T'TO Coffee and Tea | Coffee, tea and pastries in Santa Rosa, Laguna";
 ?><!doctype html>
 <html lang="en">
@@ -33,5 +38,6 @@ $pageTitle = ($title !== '' && $title !== 'Home') ? $title . " | T'TO Coffee and
 <?= \Tto\View\View::partial('partials/header', ['active' => $active]) ?>
 <main id="main"><?= $content ?></main>
 <?= \Tto\View\View::partial('partials/footer') ?>
+<?php if ($showBar): ?><a class="order-bar" href="<?= e(url('/order')) ?>"><span><b data-count-text><?= $cartCount ?> item<?= $cartCount === 1 ? '' : 's' ?></b> in your order</span><span class="go">View order</span></a><?php endif; ?>
 </body>
 </html>

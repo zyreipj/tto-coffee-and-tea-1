@@ -33,6 +33,6 @@ final class Status
     /** @return array{state:string,label:string} */
     public static function now(): array
     {
-        return self::at(new \DateTimeImmutable('now'));
+        return self::at(\Tto\Clock::now());
     }
 }

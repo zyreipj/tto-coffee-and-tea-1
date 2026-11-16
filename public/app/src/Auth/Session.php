@@ -47,6 +47,15 @@ final class Session
         session_start();
     }
 
+    /** True when this visitor already has a session (so reading it doesn't create one and set a cookie). */
+    public static function exists(): bool
+    {
+        if (self::$started || PHP_SAPI === 'cli') {
+            return true;
+        }
+        return isset($_COOKIE[(string) Config::get('SESSION_NAME', 'tto_session')]);
+    }
+
     /** New session id after sign-in or sign-out (prevents session fixation). */
     public static function regenerate(): void
     {

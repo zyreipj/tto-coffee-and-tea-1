@@ -4,7 +4,7 @@ defined('TTO_PUBLIC') || exit;
 
 $status = \Tto\Cafe\Status::now();
 $chipClass = $status['state'] === 'open' ? '' : ' ' . $status['state'];
-$cart = 0; // The cart arrives with "Build pickup ordering".
+$cart = \Tto\Order\Cart::count();
 $links = [['menu', '/menu', 'Menu'], ['about', '/about', 'About'], ['visit', '/visit', 'Visit us']];
 $chip = '<span class="status-chip' . e($chipClass) . '"><span class="pulse" aria-hidden="true"></span>' . e($status['label']) . '</span>';
 ?>
