@@ -42,12 +42,15 @@ return static function (Router $r): void {
 
     // Staff and owner
     $r->get('/staff', [Team::class, 'orders'], $staff);
+    $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], $staff);
 
     // Owner only
     $r->get('/admin/menu', [Menu::class, 'editor'], $owner);
     $r->post('/admin/menu', [Menu::class, 'create'], $owner);
     $r->post('/admin/menu/{id}', [Menu::class, 'update'], $owner);
     $r->post('/admin/menu/{id}/sold-out', [Menu::class, 'soldOut'], $owner);
+    $r->get('/admin/hours', [\Tto\Cafe\CafeController::class, 'hours'], $owner);
+    $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], $owner);
     $r->get('/admin/team', [Team::class, 'team'], $owner);
     $r->post('/admin/team', [Team::class, 'create'], $owner);
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], $owner);

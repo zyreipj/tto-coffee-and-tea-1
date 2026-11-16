@@ -95,4 +95,32 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .on-dark-text b{color:var(--crema)}
 .btn[aria-busy="true"]{opacity:.75;cursor:progress}
 
+/* Opening hours (admin-hours design) and the staff pause switch */
+.time-in{width:130px;min-height:44px;padding:10px;border:1.5px solid #D9C4A3;border-radius:12px;font:inherit;color:var(--ink);background:var(--white)}
+.time-in:focus-visible{outline:3px solid var(--leaf-dark);outline-offset:2px}
+.hours-table th[scope="row"]{text-align:left;font-weight:400;background:var(--white);color:var(--ink);font-size:var(--fs-base)}
+.hours-table tr:last-child th[scope="row"]{border-bottom:0}
+@media (max-width:640px){
+  .hours-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .hours-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
+  .hours-table tbody tr:last-child{border-bottom:0}
+  .hours-table tbody th,.hours-table tbody td{padding:0;border:0}
+  .hours-table tbody th[scope="row"]{grid-column:1;grid-row:1}
+  .hours-table tbody td:nth-of-type(3){grid-column:2;grid-row:1;justify-self:end}
+  .hours-table tbody td:nth-of-type(1),.hours-table tbody td:nth-of-type(2){grid-row:2;padding-top:var(--s2)}
+  .hours-table .time-in{width:100%;min-width:0;padding:10px 8px}
+  .hours-table tbody td:nth-of-type(1)::before{content:"Opens";display:block;font-size:var(--fs-sm);color:var(--muted);font-weight:600;margin-bottom:4px}
+  .hours-table tbody td:nth-of-type(2)::before{content:"Closes";display:block;font-size:var(--fs-sm);color:var(--muted);font-weight:600;margin-bottom:4px}
+}
+.row-err .time-in{border-color:var(--danger)}
+.mini-check{cursor:pointer;min-height:44px}
+.mini-check .sr-check:not(:checked) + .track{background:#CDB89A}
+.mini-check .sr-check:not(:checked) + .track::after{left:3px}
+.mini-check .track::after{transition:left var(--t-med) var(--ease-spring)}
+.mini-check:has(.sr-check:focus-visible) .track{outline:3px solid var(--leaf-dark);outline-offset:2px}
+.pause-form{margin:0}
+.switch{border:0;color:var(--ink);cursor:pointer;font:inherit;font-weight:600}
+.switch:focus-visible{outline:3px solid var(--leaf-dark);outline-offset:3px}
+.switch-note{margin:var(--s2) 0 0}
+
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}}

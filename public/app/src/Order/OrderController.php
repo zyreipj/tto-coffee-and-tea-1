@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tto\Order;
 
 use Tto\Auth\Session;
+use Tto\Cafe\Ordering;
 use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\View\View;
@@ -36,6 +37,7 @@ final class OrderController
             'item' => $item,
             'itemError' => $itemError,
             'slots' => Pickup::slots($now),
+            'ordering' => Ordering::state($now),
             'errors' => $errors,
             'old' => $old,
             'checkoutKey' => (string) Session::get('_checkout_key'),
@@ -46,9 +48,11 @@ final class OrderController
     public static function add(Request $req): Response
     {
         $pid = (int) $req->input('product_id');
+        // Checked on the server: while closed or paused the Add buttons are off, and a post is refused too.
+        $state = Ordering::state(\Tto\Clock::now());
         $extras = array_map('intval', array_filter((array) ($req->post['extras'] ?? []), 'is_scalar'));
         $temp = $req->input('temperature');
-        $error = Cart::add($pid, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'));
+        $error = !$state['accepting'] ? $state['message'] : Cart::add($pid, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'));
         $wantsJson = ($req->post['_ajax'] ?? '') === '1';
         if ($wantsJson) {
             return Response::json($error ? ['ok' => false, 'error' => $error] : ['ok' => true, 'count' => Cart::count(), 'total' => Cart::priced()['total']], $error ? 422 : 200);
@@ -79,6 +83,11 @@ final class OrderController
         // A second submit of the same form goes to the order the first one created.
         if ($existing = Orders::findByKey($key)) {
             return Response::redirect(url('/order/' . $existing['public_token']));
+        }
+        // Open hours and the pause switch are checked here on the server, not only in the page.
+        $state = Ordering::state($now);
+        if (!$state['accepting']) {
+            return self::show($req, ['form' => $state['message']], Orders::validateCheckout($req->post, $now)['data'], 422);
         }
         $v = Orders::validateCheckout($req->post, $now);
         $priced = Cart::priced();

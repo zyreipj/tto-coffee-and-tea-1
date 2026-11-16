@@ -232,7 +232,7 @@ check('ordering closed: no pickup times and no checkout form outside ordering ho
     Cart::add(pid('Café Americano'), 'iced', [], 1, '');
     Clock::fix(new DateTimeImmutable('2026-12-01 21:10', new DateTimeZone('Asia/Manila')));
     $page = App::handle(new Request('GET', '/order'));
-    truthy(str_contains($page->body, 'Online ordering is closed right now. We open again at 7:00 AM.'), 'approved closed message');
+    truthy(str_contains($page->body, 'Online ordering is closed right now. We open again tomorrow at 7:00 AM.'), 'approved closed message, saying when it reopens');
     truthy(!str_contains($page->body, 'data-checkout'), 'no checkout form');
     $r = customerPost('/order', checkoutForm(['pickup' => '2026-12-01 21:30']));
     same(422, $r->status, 'server refuses too');

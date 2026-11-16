@@ -51,7 +51,12 @@ final class TeamController
 
     public static function orders(Request $req): Response
     {
-        return Response::html(View::render('team/orders', ['title' => 'Orders', 'tab' => 'orders'], 'layouts/app'));
+        return Response::html(View::render('team/orders', [
+            'title' => 'Orders',
+            'tab' => 'orders',
+            'ordering' => \Tto\Cafe\Ordering::state(\Tto\Clock::now()),
+            'flash' => Session::takeFlash(),
+        ], 'layouts/app'));
     }
 
     public static function team(Request $req, array $errors = [], array $old = [], int $status = 200): Response

@@ -2,6 +2,7 @@
 /**
  * @var array{lines: list<array>, total:int, problems: list<string>} $cart
  * @var ?array $item @var ?string $itemError @var list<array{value:string,label:string}> $slots
+ * @var array $ordering (Tto\Cafe\Ordering::state)
  * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash
  */
 defined('TTO_PUBLIC') || exit;
@@ -10,7 +11,7 @@ use Tto\Order\Cart;
 
 $err = static fn (string $f): string => isset($errors[$f]) ? '<span class="err-msg" id="' . e($f) . '-err">' . icon('alert') . e($errors[$f]) . '</span>' : '';
 $aria = static fn (string $f): string => isset($errors[$f]) ? ' aria-invalid="true" aria-describedby="' . e($f) . '-err"' : '';
-$open = $slots !== [];
+$open = $ordering['accepting'] && $slots !== [];
 $tempLabel = ['hot' => 'Hot', 'iced' => 'Iced', 'blended' => 'Blended'];
 $describe = static function (array $l) use ($tempLabel): string {
     $bits = [];
@@ -29,9 +30,11 @@ $describe = static function (array $l) use ($tempLabel): string {
 ?>
 <section class="section tight"><div class="wrap"><h1>Your order</h1>
 <?php if ($open): ?>
-<div class="notice ok" role="status"><?= icon('clock') ?><span>We're taking orders until 8:30 PM. Earliest pickup is 15 minutes from now.</span></div>
+<div class="notice ok" role="status"><?= icon('clock') ?><span><?= e($ordering['message']) ?></span></div>
+<?php elseif ($ordering['state'] === 'paused'): ?>
+<div class="notice paused" role="status"><?= icon('pause') ?><span><?= e($ordering['message']) ?></span></div>
 <?php else: ?>
-<div class="notice closed" role="status"><?= icon('clock') ?><span>Online ordering is closed right now. We open again at 7:00 AM. You can still browse the menu.</span></div>
+<div class="notice closed" role="status"><?= icon('clock') ?><span><?= e($ordering['message']) ?></span></div>
 <?php endif; ?>
 <?php if (!empty($flash)): ?><div class="notice ok mt" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 

@@ -21,6 +21,7 @@ final class MenuController
             'active' => 'menu',
             'groups' => Menu::grouped(true),
             'extras' => Menu::extras(),
+            'ordering' => \Tto\Cafe\Ordering::state(\Tto\Clock::now()),
             'flash' => Session::exists() ? Session::takeFlash() : null,
         ]));
     }

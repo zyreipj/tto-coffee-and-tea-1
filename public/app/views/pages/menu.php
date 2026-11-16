@@ -1,5 +1,5 @@
 <?php
-/** @var list<array{category: array<string,mixed>, items: list<array<string,mixed>>}> $groups @var list<array<string,mixed>> $extras */
+/** @var list<array{category: array<string,mixed>, items: list<array<string,mixed>>}> $groups @var list<array<string,mixed>> $extras @var array $ordering */
 defined('TTO_PUBLIC') || exit;
 use Tto\Menu\Menu;
 use Tto\Auth\Csrf;
@@ -8,6 +8,7 @@ $extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name'])
 ?>
 <section class="section tight"><div class="wrap"><h1>Our menu</h1>
 <?php if (!empty($flash)): ?><div class="notice ok mb" role="status" id="added"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
+<?php if (!$ordering['accepting']): ?><div class="notice <?= $ordering['state'] === 'paused' ? 'paused' : 'closed' ?> mb" role="status"><?= icon($ordering['state'] === 'paused' ? 'pause' : 'clock') ?><span><?= e($ordering['message']) ?></span></div><?php endif; ?>
 <p class="lede">Everything is available for pickup. Prices in Philippine pesos. Items marked sold out are back tomorrow.</p></div></section>
 <nav class="cat-nav" aria-label="Menu sections"><div class="wrap">
 <?php foreach ($groups as $i => $g): ?><a href="#<?= e($g['category']['slug']) ?>"<?= $i === 0 ? ' class="on"' : '' ?>><?= e($g['category']['name']) ?></a><?php endforeach; ?>
@@ -23,6 +24,7 @@ $extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name'])
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?php $chips = Menu::chips($p); if ($chips): ?><div class="chips"><?php foreach ($chips as $ch): ?><span class="chip"><?= e($ch) ?></span><?php endforeach; ?></div><?php endif; ?>
 <?php if ($sold): ?><span class="soldout-tag">Sold out today</span>
+<?php elseif (!$ordering['accepting']): ?><button class="btn primary sm" type="button" disabled aria-label="Add <?= e($p['name']) ?>: online ordering is <?= $ordering['state'] === 'paused' ? 'paused' : 'closed' ?>">Add</button>
 <?php elseif (count($chips) > 1 || $p['extra_ids'] !== []): ?><a class="btn primary sm" href="<?= e(url('/order') . '?item=' . (int) $p['id']) ?>" aria-label="Choose options and add <?= e($p['name']) ?>">Add</a>
 <?php else: ?><form method="post" action="<?= e(url('/cart/add')) ?>" data-ajax-add><?= Csrf::field() ?><input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="back" value="menu"><button class="btn primary sm add" type="submit" data-add aria-label="Add <?= e($p['name']) ?> to your order"><span class="label">Add</span><span class="done"><?= icon('check') ?>Added</span></button></form>
 <?php endif; ?></div></div></li>
