@@ -20,14 +20,7 @@ Kept up to date by the developer as work is done.
 
 - **Build the menu data and the owner's menu editor** (commit 85583c2; staging tag `staging-20261116-2312`; approved 16 Nov 2026, 11:29 PM): menu tables plus a seed of the 25 approved items generated from `design/menu.json` (`scripts/build-menu-seed.py`); public `/menu` read from the database; owner-only `/admin/menu` (edit, add, hide, sold out, photo upload checked by content and resized to 900 px into `public/uploads/menu/`). Staging has a hidden test item "Upload test (hidden)" (#26).
 
-Before the build (Planning and Design, for reference):
-
-- Staging site and database created; robots.txt Disallow all; placeholder page.
-- Approved page designs (`design/`), screenshots (`evidence/designs/`) and a design review copy on staging at `/design/`.
-
-## In progress
-
-- **Build pickup ordering** (commit 9fb5008; staging tag `staging-20261116-2337`; sent for review 17 Nov 2026):
+- **Build pickup ordering** (commit 9fb5008; staging tag `staging-20261116-2337`; approved 17 Nov 2026):
   - Cart in the session that stores only choices; names and prices always come from the database.
   - Hot/iced/blended and extras are checked against the menu. Sold-out and hidden items are refused, and an item sold out after adding blocks checkout.
   - Checkout takes name, Philippine mobile number, a 15-minute pickup slot (from now + 15 min until 8:30 PM) and a note. No online payment: pay at pickup.
@@ -35,6 +28,15 @@ Before the build (Planning and Design, for reference):
   - Migration 0005 adds `orders`, `order_items`, `order_item_extras`, `order_status_history` and `order_attempts`. It is applied on staging.
   - `APP_FAKE_NOW` (local only) lets the flow be tried at any hour.
   - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks. The order page shows the status steps but stays at "Received" until "Build the staff order screen" changes statuses. Automatic refresh comes with "Build the customer order status page".
+
+Before the build (Planning and Design, for reference):
+
+- Staging site and database created; robots.txt Disallow all; placeholder page.
+- Approved page designs (`design/`), screenshots (`evidence/designs/`) and a design review copy on staging at `/design/`.
+
+## In progress
+
+Nothing yet.
 
 ## Known limitations
 

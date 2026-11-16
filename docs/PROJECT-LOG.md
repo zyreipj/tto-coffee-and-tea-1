@@ -708,7 +708,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build pickup ordering" (cart, checkout, server-side pricing, order number and order page link). "Build the pages" (home, about, visit) is also open.
 
-## Stage 21 — Development: Build pickup ordering (2026-11-16 to 2026-11-17) — SENT FOR REVIEW
+## Stage 21 — Development: Build pickup ordering (2026-11-16 to 2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -735,5 +735,9 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **On the task:**
   - Two links: the test log (`evidence/ordering/README.md` at commit `496f9d5`) and the screenshots folder.
   - The screenshots went in as a repository link, not file uploads. ConstntDev's page only fetches from its own site, and the built-in browser has no file picker, so they couldn't be attached directly. ConstntDev finding: there's no way to attach a file without a human picking it.
-  - All 6 criteria ticked. **Sent for review** on 17 Nov 2026 at 12:13 AM, with a note about the closed-hours staging run and P4.
-- SETUP_KEY is still in the staging `config.php` (`/team/setup` answered 200 at 12:08 AM). The Owner to remove it.
+  - All 6 criteria ticked. **Sent for review** on 17 Nov 2026 just after 12:12 AM (evidence timestamps in the app), with a note about the closed-hours staging run and P4.
+- The Owner removed SETUP_KEY again; `/team/setup` is back to 404 (checked).
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 just after midnight, recorded as "approved their own work"). Status: Done (approved), 14 of 32 tasks. This unlocked "Build opening hours and the pause-ordering switch".
+
+**Next:** "Build opening hours and the pause-ordering switch". "Build the pages" and "Build the form and the search basics" are also open.
