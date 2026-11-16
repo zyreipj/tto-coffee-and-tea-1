@@ -9,7 +9,7 @@ use Tto\Http\Security;
 $title = $title ?? 'Team';
 $tab = $tab ?? '';
 $user = Auth::user();
-$tabs = [['orders', '/staff', 'Orders', ['owner', 'staff']], ['team', '/admin/team', 'Team', ['owner']]];
+$tabs = [['orders', '/staff', 'Orders', ['owner', 'staff']], ['menu', '/admin/menu', 'Menu', ['owner']], ['team', '/admin/team', 'Team', ['owner']]];
 ?><!doctype html>
 <html lang="en">
 <head>

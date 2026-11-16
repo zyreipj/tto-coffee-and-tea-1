@@ -18,6 +18,8 @@ final class Request
         public array $post = [],
         public array $query = [],
         public string $ip = '0.0.0.0',
+        /** @var array<string,array<string,mixed>> uploaded files, as in $_FILES */
+        public array $files = [],
     ) {
         $this->method = strtoupper($this->method);
     }
@@ -30,6 +32,7 @@ final class Request
             $_POST,
             array_map('strval', array_filter($_GET, 'is_scalar')),
             (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
+            $_FILES,
         );
     }
 

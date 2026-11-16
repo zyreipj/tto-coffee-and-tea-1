@@ -18,3 +18,7 @@ Thumbs.db
 # Raw screenshots (large PNG); trimmed JPEGs in evidence/designs/ are committed
 evidence/designs-raw/
 __pycache__/
+
+# Photos uploaded by the owner on a server or locally (not part of the code)
+public/uploads/menu/*
+!public/uploads/menu/.gitkeep

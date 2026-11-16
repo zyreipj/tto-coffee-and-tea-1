@@ -18,9 +18,11 @@ function setupPost(array $post): \Tto\Http\Response
 function emptyTestDatabase(): void
 {
     $pdo = Db::pdo();
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
     foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
         $pdo->exec('DROP TABLE `' . str_replace('`', '', (string) $t) . '`');
     }
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
 
 check('setup page is a 404 unless config.php has a SETUP_KEY of 32+ characters', function () {

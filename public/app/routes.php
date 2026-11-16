@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Tto\Config;
 use Tto\Http\Response;
 use Tto\Http\Router;
+use Tto\Menu\MenuController as Menu;
 use Tto\Team\TeamController as Team;
 use Tto\View\View;
 
@@ -19,6 +20,7 @@ return static function (Router $r): void {
 
     // Customers
     $r->get('/', static fn () => View::render('pages/home', ['title' => 'Home', 'active' => 'home']));
+    $r->get('/menu', [Menu::class, 'publicMenu']);
     $r->get('/robots.txt', static fn () => Response::text(
         Config::isProduction() ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n"
     ));
@@ -36,6 +38,10 @@ return static function (Router $r): void {
     $r->get('/staff', [Team::class, 'orders'], $staff);
 
     // Owner only
+    $r->get('/admin/menu', [Menu::class, 'editor'], $owner);
+    $r->post('/admin/menu', [Menu::class, 'create'], $owner);
+    $r->post('/admin/menu/{id}', [Menu::class, 'update'], $owner);
+    $r->post('/admin/menu/{id}/sold-out', [Menu::class, 'soldOut'], $owner);
     $r->get('/admin/team', [Team::class, 'team'], $owner);
     $r->post('/admin/team', [Team::class, 'create'], $owner);
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], $owner);

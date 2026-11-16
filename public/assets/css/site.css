@@ -51,4 +51,19 @@ details.pw[open] summary{background:var(--espresso);color:var(--crema)}
 .pw-form input{font:inherit;padding:10px 12px;border:1.5px solid #D9C4A3;border-radius:12px;min-height:44px;width:200px;max-width:100%}
 .pw-form input:focus{outline:none;border-color:var(--leaf-dark);box-shadow:0 0 0 3px rgba(61,84,25,.25)}
 
+/* Menu editor (owner) and photo crops */
+.thumb-s.crop-bottom,.photo-preview.crop-bottom{object-position:50% 100%}
+.photo-preview{display:block;width:120px;height:144px;object-fit:cover;border-radius:999px 999px 14px 14px;margin-bottom:var(--s2);box-shadow:var(--e1)}
+fieldset.plain{border:0;padding:0;margin:0 0 var(--s4)}
+fieldset.plain .toggles{margin-top:var(--s2)}
+.sr-check{position:absolute;opacity:0;width:1px;height:1px}
+.tg:has(.sr-check:checked){border-color:var(--espresso);background:#FFF6E6}
+.tg:has(.sr-check:checked) .box{background:var(--espresso);border-color:var(--espresso);color:var(--crema)}
+.tg .box .icon{width:14px;height:14px;visibility:hidden}
+.tg:has(.sr-check:checked) .box .icon{visibility:visible}
+.tg:has(.sr-check:focus-visible){outline:3px solid var(--leaf-dark);outline-offset:3px}
+.mini-btn{background:none;border:0;padding:6px 0;min-height:44px;color:var(--ink);cursor:pointer}
+.editor-panel{align-self:start}
+@media (min-width:1100px){.editor-panel{position:sticky;top:var(--s4)}}
+
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}}

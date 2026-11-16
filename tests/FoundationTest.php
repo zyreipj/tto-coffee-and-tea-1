@@ -161,9 +161,11 @@ check('migrations apply once, in order, on a test database', function () {
     } catch (PDOException) {
         return 'skip';
     }
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
     foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
         $pdo->exec('DROP TABLE `' . str_replace('`', '', $t) . '`');
     }
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
     $m = new Migrator($pdo, TTO_PUBLIC . '/migrations');
     same($m->available(), $m->migrate());
     same([], $m->migrate(), 'second run applies nothing');
