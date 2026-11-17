@@ -850,3 +850,24 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 18 of 32 tasks. All the ordering tasks are now done.
 
 **Next:** "Build the pages" (home, about, visit us) and "Build the form and the search basics" are the last two Development tasks. Then Quality and client review.
+
+## Stage 26 — Development: Build the pages (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `5804a27`; staging tag `staging-20261117-2108`):
+  - Home in full, About and Visit us, following the approved designs and the approved text.
+  - Café details and hours come from the owner's settings, on Home, Visit us and the footer, so a change by the owner shows everywhere.
+  - Home's featured items are read from the menu database, with the same Add buttons as the menu (shared partial).
+  - The map is town level with an "Open in Maps" link, as approved.
+  - The design's inline styles became CSS classes.
+  - With this, every approved page exists and every header and footer link works.
+- **Tests:** 69 passed (4 new):
+  - every page reachable with one heading, no inline styles and CSRF on forms;
+  - content checked against `design/menu.json` and the café settings, including after the owner changes hours, a price and the phone;
+  - no placeholder words on any public page;
+  - the Home Add buttons.
+  - The first version of the placeholder check flagged "lorem" in "Explore" + "Menu", because stripping tags joined the words. The test now puts spaces where tags were and matches whole words.
+- **Browser:** `/`, `/about`, `/visit`, `/menu` and `/order` at 1280 and 375 px had no horizontal scroll, no broken images, no failed requests and no console errors. Full-page desktop screenshots were taken with headless Chrome, phone ones in the pane.
+- **Staging:** at about 9:09 PM, all pages returned their headings with no inline styles. The prices, hours, sample address and map link were as approved, all 15 images loaded, and the 9 Add buttons on Home were off because ordering had closed.
+- **Evidence:** `evidence/pages/README.md`, three desktop and two phone screenshots.

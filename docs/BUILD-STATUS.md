@@ -64,7 +64,11 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build the pages** (commit 5804a27; staging tag `staging-20261117-2108`; sent for review 17 Nov 2026):
+  - Full Home, plus `/about` and `/visit` from the approved designs, with the approved text.
+  - `Tto\Cafe\Details` gives the address, phone and hours from `settings` and the owner's opening hours to Home, Visit us and the footer.
+  - The featured items on Home come from the menu database and use the shared Add button partial (`partials/add-button.php`), the same one the menu uses.
+  - The map is town level with an "Open in Maps" link, as approved.
 
 ## Known limitations
 
@@ -72,6 +76,5 @@ Nothing yet.
 - **Fixed on 15 Nov:** `.gitignore`'s `config.php` rule also matched `public/app/src/Config.php` (git on Windows ignores case), so the first foundation commits were missing that class. Staging was unaffected because files are uploaded from the working folder. The rule now matches only the lower-case server config files.
 
 - The header chip now uses the owner's hours from the database (sample hours Mon–Sun 7:00 AM to 9:00 PM until the owner changes them).
-- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
 - The database isn't used yet. The local database (`scripts/setup-local-db.ps1`, run by the Owner) and the staging `config.php` (written by the Owner) are needed before "Build staff and owner accounts and permissions". The migration test is skipped until the local test database exists.
 - Hostinger's placeholder `default.php` is still in the staging folder. `index.php` takes precedence, and nothing in the folder was deleted.
