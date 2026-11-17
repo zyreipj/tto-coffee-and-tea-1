@@ -27,7 +27,7 @@ Kept up to date by the developer as work is done.
   - Orders are numbered TTO-0001 and up, with a private order page link (64-character token). A double submit makes one order (idempotency key). The limits are 20 per line, 30 lines, and 5 orders per address in 10 minutes (P7).
   - Migration 0005 adds `orders`, `order_items`, `order_item_extras`, `order_status_history` and `order_attempts`. It is applied on staging.
   - `APP_FAKE_NOW` (local only) lets the flow be tried at any hour.
-  - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks. The order page shows the status steps but stays at "Received" until "Build the staff order screen" changes statuses. Automatic refresh comes with "Build the customer order status page".
+  - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks.
 
 - **Build opening hours and the pause-ordering switch** (commit eef804b; staging tag `staging-20261117-0027`; migration 0006 applied on staging; approved 17 Nov 2026):
   - Migration 0006 adds `opening_hours` (weekday 1 to 7, opens, closes, open), seeded with the sample hours. `ordering_paused` and the 30-minute last order already existed in `settings`.
@@ -52,7 +52,11 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build the customer order status page** (commit aa9a475; staging tag `staging-20261117-2038`; sent for review 17 Nov 2026):
+  - `GET /order/{token}/status.json` returns only `{status, updated_at}`, refuses more than one check a second per session, and never starts a session.
+  - The order page checks every 10 s while visible, swaps in the new status and announces it, then stops at picked up or cancelled. The page is sent with `Cache-Control: no-store, private`.
+  - Picked-up and cancelled states (with the staff's reason) were added. The café phone now comes from `settings`.
+  - The page shows the first name only: no surname, phone, café note or staff names. It also works without a name after the P4 removal.
 
 ## Known limitations
 

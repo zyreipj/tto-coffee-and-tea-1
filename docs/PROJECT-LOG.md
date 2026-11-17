@@ -800,3 +800,21 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 16 of 32 tasks.
 
 **Next:** "Build the customer order status page" and "Build the daily orders and sales summary" (both follow the order screen in the build order). "Build the pages" and "Build the form and the search basics" are also open.
+
+## Stage 24 — Development: Build the customer order status page (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `aa9a475`; staging tag `staging-20261117-2038`):
+  - New polling endpoint `/order/{token}/status.json`, sending only the status and when it changed.
+  - The order page checks every 10 s while visible, swaps in the new status with an announcement, and stops once the order is picked up or cancelled.
+  - The page now has picked-up and cancelled states (the cancellation shows the staff's reason) and is never cached.
+- **Tests:** 61 passed (3 new). They cover each status headline, the endpoint's two fields, the final states, the 10-second check, and the one-a-second limit. Changed, guessed, number, id, all-zero and short links are all refused on both the page and the endpoint. No surname, phone, café note or staff name appears, and the page works after the P4 removal.
+- **Browser:**
+  - With the customer page in one tab and staff on `/staff` in another, "preparing" appeared after 3.9 s and "ready" after 8.9 s.
+  - Network check: one status check every 10 s, no 429s.
+  - A screenshot of each of the five statuses at 375 px is in `evidence/order-page/`.
+  - The pickup time appeared twice on active orders; the second one now shows only once the order is finished.
+  - Findings, local only: the built-in PHP server answers one request at a time, so with two polling tabs a stylesheet once took 19 s. The pane's screenshots were scaled until the size was reapplied before loading the page.
+- **Staging:** after ordering closed, the picked-up (TTO-0001) and cancelled (TTO-0002) pages and their status checks were right and never cached. All guessed and changed links gave 404, and no surname, phone or note appeared. The live status change was timed locally.
+- **Evidence:** `evidence/order-page/README.md` and five phone screenshots.
