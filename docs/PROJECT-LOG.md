@@ -880,7 +880,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build the form and the search basics", the last Development task. Then Quality and client review.
 
-## Stage 27 — Development: Build the form and the search basics (2026-11-17) — SENT FOR REVIEW
+## Stage 27 — Development: Build the form and the search basics (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -907,3 +907,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - ConstntDev findings:
     - there's no "not applicable" option for criteria or evidence requirements;
     - evidence requirements stay mandatory after their criteria are removed, so "test submission" needed a not-applicable note before the task could be sent.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 20 of 32 tasks. **The Development stage is complete** (10 of 10).
+
+**Next:** Quality and client review: "Security review", "Test the site", "Client review on staging" and "Test ordering end to end".
