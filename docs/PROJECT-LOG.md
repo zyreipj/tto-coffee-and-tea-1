@@ -769,3 +769,27 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 15 of 32 tasks. This unlocked "Build the staff order screen".
 
 **Next:** "Build the staff order screen". "Build the pages", "Build the form and the search basics" and "Build the customer order status page" are also open.
+
+## Stage 23 — Development: Build the staff order screen (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `8765030`; staging tag `staging-20261117-2021`):
+  - The server renders the order board at `/staff`. A small script (`staff.js`) polls `/staff/orders.json` every 5 seconds while the tab is visible and swaps in the new board only when the change cursor moves. Open panels stay open, and the board isn't swapped while a cancel form is open.
+  - New orders get the approved "Just in" cue, an announcement, the count in the tab title, and an optional sound turned on with one tap.
+  - Status changes follow the approved transitions only, from the status shown, with time and staff member in the history. Cancelling needs a reason.
+  - Sold-out items and the pause switch are on the same screen.
+  - A bell icon was added for the sound button, in the same line style as the approved icon set.
+- **Tests:** 58 passed (4 new). They cover what each card shows; polling with only-what-changed, the timing and the one-a-second limit; the status flow with skipping, going back and a stale second screen all refused; cancel needing a reason; history with time and staff member; and sold-out and pause from the board.
+- **Browser** (375, 768 and 1280 px):
+  - Bug found and fixed: the board partial was being wrapped in the customer site layout, so the customer header showed inside the board. A test now guards against it.
+  - The 768 px columns were cramped, so order numbers and times now stay on one line.
+  - The sold-out list was cut off at the right edge and out of menu order; both fixed.
+  - Polls straight after an action caused harmless 429s; the script now waits out the second.
+  - A new order appeared on the open screen 3.9 s after it was placed.
+- **Staging** (about 8:22 PM, ordering open):
+  - A real customer order through checkout (TTO-0001) was on the board at the next poll, about 3 s later, with items, note, phone and total. Staff moved it through preparing, ready and picked up; moving it back was refused.
+  - A second order (TTO-0002) couldn't be cancelled without a reason, then was cancelled with one. Both left the board. Polls less than a second apart got 429, and a visitor was sent to sign in.
+  - These are the first staging orders. They stay as named test records ("Staging test ...").
+- **Not yet:** the P4 cleanup of customer details (meant to run when a team member signs in).
+- **Evidence:** `evidence/staff/README.md`, three phone screenshots and one tablet screenshot.

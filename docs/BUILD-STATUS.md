@@ -43,7 +43,14 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build the staff order screen** (commit 8765030; staging tag `staging-20261117-2021`; sent for review 17 Nov 2026):
+  - `/staff` shows New, Being prepared and Ready for pickup. Each order shows items with options, extras and notes, the order note, pickup time, name, phone (tap to call), the total to pay, and who moved it last and when.
+  - It polls `/staff/orders.json` every 5 s while the tab is visible. A change cursor means the board is sent only when something changed, and more than one poll a second is refused (P7).
+  - New orders get the "Just in" slide-in and glow, a screen-reader announcement, the count in the tab title, and an optional sound that staff turn on with one tap.
+  - `POST /staff/orders/{id}/status` allows only new → preparing → ready → picked up, or cancel with a reason, and only from the status the screen showed, so two devices can't move an order twice. Each change is recorded with time and staff member.
+  - The sold-out list (`POST /staff/products/{id}/sold-out`) and the pause switch are on the same screen. Actions work without reloading, and also as plain forms.
+  - Staging has two test orders: TTO-0001 (picked up) and TTO-0002 (cancelled).
+  - Not yet: the P4 cleanup that removes customer details 30 days after pickup is meant to run when a team member signs in. It isn't built; it belongs with "Build the daily orders and sales summary" or the security review.
 
 ## Known limitations
 
