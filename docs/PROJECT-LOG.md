@@ -741,3 +741,25 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 just after midnight, recorded as "approved their own work"). Status: Done (approved), 14 of 32 tasks. This unlocked "Build opening hours and the pause-ordering switch".
 
 **Next:** "Build opening hours and the pause-ordering switch". "Build the pages" and "Build the form and the search basics" are also open.
+
+## Stage 22 — Development: Build opening hours and the pause-ordering switch (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `eef804b`; staging tag `staging-20261117-0027`):
+  - Migration 0006 adds the `opening_hours` table, seeded with the sample hours.
+  - One server-side check, `Ordering::state()`, decides open, paused or closed in Manila time. It drives the header chip, the menu (Add buttons off and a message saying when ordering reopens), the order page, adding to the order, and checkout.
+  - The owner edits hours per day at `/admin/hours`, which gets a phone layout because the approved table didn't fit at 375 px. Staff pause and resume with one switch on `/staff`.
+  - Pickup times follow the day's hours.
+- **Tests:** 54 passed (4 new). They cover owner-only hours, refusal outside hours (before opening, in the last 30 minutes, on a closed day), pause and resume with checkout refused while paused, and Manila time whatever time zone the clock is given in.
+  - One existing test was updated: at night the closed message now says "We open again tomorrow at 7:00 AM".
+  - Finding: `useTestDatabase()` rebuilds the test database for every check, so each check has to set up its own data.
+- **Browser:** checked at 375, 320 and 1280 px with the local test clock. No horizontal scroll; the console was clear apart from one dropped connection from the local PHP server. The four phone screenshots are in `evidence/hours/`.
+- **Staging:**
+  - The Owner put SETUP_KEY back, and migration 0006 was applied with the setup page.
+  - Scripted checks ran at about 7:50 PM Manila, while the café was open. The owner briefly closed today on the hours page:
+    - the menu showed the closed message with all 25 Add buttons off;
+    - adding and checking out with a form from before closing were refused (422).
+  - Staff then paused: the paused message showed, there was no checkout form, and a forged checkout was refused (422). A visitor couldn't resume (403). Staff resumed, and checkout came back.
+  - The sample hours were restored, and ordering is not paused. No orders were created.
+- **Evidence:** `evidence/hours/README.md` and four phone screenshots.

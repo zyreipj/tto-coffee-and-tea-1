@@ -36,13 +36,18 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build opening hours and the pause-ordering switch** (commit eef804b; staging tag `staging-20261117-0027`; migration 0006 applied on staging; sent for review 17 Nov 2026):
+  - Migration 0006 adds `opening_hours` (weekday 1 to 7, opens, closes, open), seeded with the sample hours. `ordering_paused` and the 30-minute last order already existed in `settings`.
+  - `Tto\Cafe\Ordering::state()` and `isOrderingOpen()` decide open, paused or closed in Manila time. They're used by the header chip, the menu (Add buttons off, notice saying when ordering reopens), the order page, and on the server by adding to the order and by checkout.
+  - The owner edits the hours at `/admin/hours` (new Opening hours tab); it refuses closing before opening or open for less than an hour. Staff and the owner pause and resume with one switch on `/staff` (POST `/staff/ordering`). Both record who made the change.
+  - Pickup times come from the day's hours.
+  - The pause stays on until someone turns it off.
 
 ## Known limitations
 
 - **Deviation from P1 (where the migration runner lives):** `public/migrations/run.php` was removed by the AVG antivirus on this PC after it ran, and AVG then blocked recreating that file. The command-line runner is `scripts/migrate.php` instead. The SQL files stay in `public/migrations/`, as approved. The runner is command-line only either way (staging has no shell).
 - **Fixed on 15 Nov:** `.gitignore`'s `config.php` rule also matched `public/app/src/Config.php` (git on Windows ignores case), so the first foundation commits were missing that class. Staging was unaffected because files are uploaded from the working folder. The rule now matches only the lower-case server config files.
 
-- The header's open/closed chip uses the agreed sample hours (Mon–Sun 7:00 AM to 9:00 PM) in code until "Build opening hours and the pause-ordering switch" moves the hours to the database.- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
+- The header chip now uses the owner's hours from the database (sample hours Mon–Sun 7:00 AM to 9:00 PM until the owner changes them).- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
 - The database isn't used yet. The local database (`scripts/setup-local-db.ps1`, run by the Owner) and the staging `config.php` (written by the Owner) are needed before "Build staff and owner accounts and permissions". The migration test is skipped until the local test database exists.
 - Hostinger's placeholder `default.php` is still in the staging folder. `index.php` takes precedence, and nothing in the folder was deleted.
