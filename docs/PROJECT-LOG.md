@@ -770,7 +770,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build the staff order screen". "Build the pages", "Build the form and the search basics" and "Build the customer order status page" are also open.
 
-## Stage 23 — Development: Build the staff order screen (2026-11-17) — SENT FOR REVIEW
+## Stage 23 — Development: Build the staff order screen (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -796,3 +796,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **On the task:**
   - Two links: the test log, timing and staging run (`evidence/staff/README.md` at `9d53f8c`), and the screenshots folder. All 5 criteria ticked.
   - **Sent for review** on 17 Nov 2026 at about 8:30 PM, with a note. The script submit didn't register this time; pressing the button itself worked.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 16 of 32 tasks.
+
+**Next:** "Build the customer order status page" and "Build the daily orders and sales summary" (both follow the order screen in the build order). "Build the pages" and "Build the form and the search basics" are also open.
