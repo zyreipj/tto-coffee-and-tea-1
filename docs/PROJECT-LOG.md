@@ -801,7 +801,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build the customer order status page" and "Build the daily orders and sales summary" (both follow the order screen in the build order). "Build the pages" and "Build the form and the search basics" are also open.
 
-## Stage 24 — Development: Build the customer order status page (2026-11-17) — SENT FOR REVIEW
+## Stage 24 — Development: Build the customer order status page (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -819,3 +819,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Staging:** after ordering closed, the picked-up (TTO-0001) and cancelled (TTO-0002) pages and their status checks were right and never cached. All guessed and changed links gave 404, and no surname, phone or note appeared. The live status change was timed locally.
 - **Evidence:** `evidence/order-page/README.md` and five phone screenshots.
 - **On the task:** two links, the test log and staging check (`evidence/order-page/README.md` at `6fde390`) and the screenshots of each status. All 3 criteria ticked. **Sent for review** on 17 Nov 2026 at 8:47 PM, with a note.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 17 of 32 tasks.
+
+**Next:** "Build the daily orders and sales summary" (the last ordering task; it should also carry the P4 cleanup of customer details). "Build the pages" and "Build the form and the search basics" are also open.

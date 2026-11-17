@@ -45,6 +45,12 @@ Kept up to date by the developer as work is done.
   - Staging has two test orders: TTO-0001 (picked up) and TTO-0002 (cancelled).
   - Not yet: the P4 cleanup that removes customer details 30 days after pickup is meant to run when a team member signs in. It isn't built; it belongs with "Build the daily orders and sales summary" or the security review.
 
+- **Build the customer order status page** (commit aa9a475; staging tag `staging-20261117-2038`; approved 17 Nov 2026):
+  - `GET /order/{token}/status.json` returns only `{status, updated_at}`, refuses more than one check a second per session, and never starts a session.
+  - The order page checks every 10 s while visible, swaps in the new status and announces it, then stops at picked up or cancelled. The page is sent with `Cache-Control: no-store, private`.
+  - Picked-up and cancelled states (with the staff's reason) were added. The café phone now comes from `settings`.
+  - The page shows the first name only: no surname, phone, café note or staff names. It also works without a name after the P4 removal.
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -52,11 +58,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Build the customer order status page** (commit aa9a475; staging tag `staging-20261117-2038`; sent for review 17 Nov 2026):
-  - `GET /order/{token}/status.json` returns only `{status, updated_at}`, refuses more than one check a second per session, and never starts a session.
-  - The order page checks every 10 s while visible, swaps in the new status and announces it, then stops at picked up or cancelled. The page is sent with `Cache-Control: no-store, private`.
-  - Picked-up and cancelled states (with the staff's reason) were added. The café phone now comes from `settings`.
-  - The page shows the first name only: no surname, phone, café note or staff names. It also works without a name after the P4 removal.
+Nothing yet.
 
 ## Known limitations
 
