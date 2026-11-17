@@ -845,3 +845,4 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - The owner saw ₱315 (TTO-0001 picked up) with TTO-0002 listed as cancelled ("Staging check order"); the previous day was empty and a future date showed today.
   - Staff got 403 and no tab; a visitor was sent to sign in.
 - **Evidence:** `evidence/summary/README.md` and two screenshots.
+- **On the task:** two links, the test log with sample orders, P4 and the staging check (`evidence/summary/README.md` at `8a472d4`), and the screenshots. All 4 criteria ticked. **Sent for review** on 17 Nov 2026 at 8:58 PM, with a note that P4 is included. The first press didn't register because the page was reloaded too soon; the second went through.
