@@ -21,6 +21,18 @@ final class Users
         return $s->fetch() ?: null;
     }
 
+    /**
+     * A fingerprint of the stored password hash, kept in the session at sign-in. When the password
+     * changes (the owner sets a new one), older sessions no longer match and are signed out.
+     */
+    public static function passwordFingerprint(int $id): string
+    {
+        $s = Db::pdo()->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $s->execute([$id]);
+        $h = $s->fetchColumn();
+        return $h === false ? '' : substr(hash('sha256', 'tto-session|' . $h), 0, 32);
+    }
+
     /** @return array<string,mixed>|null includes password_hash */
     public static function findByEmailWithHash(string $email): ?array
     {

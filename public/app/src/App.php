@@ -67,6 +67,7 @@ final class App
         $req = Request::fromGlobals();
         $res = self::handle($req);
         http_response_code($res->status);
+        header_remove('X-Powered-By'); // don't advertise the PHP version
         $headers = Security::headers() + $res->headers;
         if (session_status() === PHP_SESSION_ACTIVE) {
             $headers['Cache-Control'] = 'no-store';

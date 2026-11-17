@@ -50,6 +50,7 @@ final class Auth
         Users::touchLogin((int) $row['id'], $newHash);
         Session::regenerate();
         Session::put('user_id', (int) $row['id']);
+        Session::put('_pw', Users::passwordFingerprint((int) $row['id']));
         try {
             \Tto\Order\Orders::removeOldCustomerDetails(); // P4: runs when a team member signs in
         } catch (\Throwable $e) {
@@ -93,8 +94,10 @@ final class Auth
         }
         $id = Session::get('user_id');
         $u = is_int($id) ? Users::find($id) : null;
-        if ($u !== null && (int) $u['is_active'] !== 1) {
+        // Signed out if the account was turned off or its password changed since signing in.
+        if ($u !== null && ((int) $u['is_active'] !== 1 || !hash_equals(Users::passwordFingerprint((int) $u['id']), (string) Session::get('_pw', '')))) {
             Session::forget('user_id');
+            Session::forget('_pw');
             $u = null;
         }
         return self::$user = $u;
@@ -120,6 +123,7 @@ final class Auth
     public static function logout(): void
     {
         Session::forget('user_id');
+        Session::forget('_pw');
         Session::forget('_csrf_token');
         Session::regenerate();
         self::$user = false;
