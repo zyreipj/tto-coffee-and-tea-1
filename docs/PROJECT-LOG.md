@@ -911,3 +911,23 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 20 of 32 tasks. **The Development stage is complete** (10 of 10).
 
 **Next:** Quality and client review: "Security review", "Test the site", "Client review on staging" and "Test ordering end to end".
+
+## Stage 28 — Quality and client review: Security review (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Reviewed** the `docs/SECURITY.md` checklist against the code, the repository and staging:
+  - all 16 POST routes, for server-side checks and CSRF;
+  - all 16 team routes, for role checks;
+  - every `<?=` in the views, for escaping, and every SQL call built from variables;
+  - the full git history (78 commits), for secrets;
+  - HTTPS, headers and cookies on staging;
+  - 20 private paths on staging (all refused, except `/default.php` and `/design/`, which are noted);
+  - dependencies: no third-party code; PHP 8.3.36 is the current 8.3 security release per php.net; MariaDB is managed by Hostinger.
+- **Fixed** (commit `7dd7d1c`, staging tag `staging-20261117-2146`):
+  - `X-Powered-By: PHP/8.3.36` removed;
+  - a new password set by the owner now signs the staff member's existing sessions out.
+  - Existing sign-ins had to sign in once more after the deploy; owner and staff sign-in were rechecked on staging.
+- **Tests:** 76 passed (4 new, run across all routes): CSRF on every POST, role on every team route, sessions ending on sign-out, account off and new password, and no secrets tracked.
+- **Known limitations:** Hostinger's `/default.php` placeholder on staging (to remove with the Owner's approval, never in production); `/design/` must not reach production; HSTS for the live domain; the pre-launch checks are listed in the report.
+- **Evidence:** `evidence/security/README.md`.
