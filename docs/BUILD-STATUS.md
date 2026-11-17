@@ -48,6 +48,7 @@ Before the build (Planning and Design, for reference):
 - **Deviation from P1 (where the migration runner lives):** `public/migrations/run.php` was removed by the AVG antivirus on this PC after it ran, and AVG then blocked recreating that file. The command-line runner is `scripts/migrate.php` instead. The SQL files stay in `public/migrations/`, as approved. The runner is command-line only either way (staging has no shell).
 - **Fixed on 15 Nov:** `.gitignore`'s `config.php` rule also matched `public/app/src/Config.php` (git on Windows ignores case), so the first foundation commits were missing that class. Staging was unaffected because files are uploaded from the working folder. The rule now matches only the lower-case server config files.
 
-- The header chip now uses the owner's hours from the database (sample hours Mon–Sun 7:00 AM to 9:00 PM until the owner changes them).- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
+- The header chip now uses the owner's hours from the database (sample hours Mon–Sun 7:00 AM to 9:00 PM until the owner changes them).
+- Links to Menu, About, Visit us and Order show the approved "Page not found" page until "Build the pages" and the ordering tasks add them.
 - The database isn't used yet. The local database (`scripts/setup-local-db.ps1`, run by the Owner) and the staging `config.php` (written by the Owner) are needed before "Build staff and owner accounts and permissions". The migration test is skipped until the local test database exists.
 - Hostinger's placeholder `default.php` is still in the staging folder. `index.php` takes precedence, and nothing in the folder was deleted.
