@@ -851,7 +851,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build the pages" (home, about, visit us) and "Build the form and the search basics" are the last two Development tasks. Then Quality and client review.
 
-## Stage 26 — Development: Build the pages (2026-11-17) — SENT FOR REVIEW
+## Stage 26 — Development: Build the pages (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -875,3 +875,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - This task's evidence form asks for proof by requirement. The README link is filed as the browser check, with five staging links (Home, About, Visit us, Menu, Order) as "Staging links to each page", plus the screenshots folder. All 4 criteria ticked.
   - **Sent for review** on 17 Nov 2026 at 9:18 PM, with a note.
   - ConstntDev finding: an evidence description over 160 characters is refused with a highlighted field, but a scripted submit gives no other sign; the first link silently failed for that reason.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 19 of 32 tasks.
+
+**Next:** "Build the form and the search basics", the last Development task. Then Quality and client review.

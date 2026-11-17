@@ -57,6 +57,12 @@ Kept up to date by the developer as work is done.
   - Previous day, next day and today links; a future or invalid date shows today.
   - **P4 is now built:** customer name, phone, order note and item notes are removed 30 days after pickup or cancellation, when a team member signs in (`Orders::removeOldCustomerDetails()`).
 
+- **Build the pages** (commit 5804a27; staging tag `staging-20261117-2108`; approved 17 Nov 2026):
+  - Full Home, plus `/about` and `/visit` from the approved designs, with the approved text.
+  - `Tto\Cafe\Details` gives the address, phone and hours from `settings` and the owner's opening hours to Home, Visit us and the footer.
+  - The featured items on Home come from the menu database and use the shared Add button partial (`partials/add-button.php`), the same one the menu uses.
+  - The map is town level with an "Open in Maps" link, as approved.
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -64,11 +70,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Build the pages** (commit 5804a27; staging tag `staging-20261117-2108`; sent for review 17 Nov 2026):
-  - Full Home, plus `/about` and `/visit` from the approved designs, with the approved text.
-  - `Tto\Cafe\Details` gives the address, phone and hours from `settings` and the owner's opening hours to Home, Visit us and the footer.
-  - The featured items on Home come from the menu database and use the shared Add button partial (`partials/add-button.php`), the same one the menu uses.
-  - The map is town level with an "Open in Maps" link, as approved.
+Nothing yet.
 
 ## Known limitations
 
