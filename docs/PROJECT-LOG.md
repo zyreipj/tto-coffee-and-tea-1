@@ -823,3 +823,25 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 17 of 32 tasks.
 
 **Next:** "Build the daily orders and sales summary" (the last ordering task; it should also carry the P4 cleanup of customer details). "Build the pages" and "Build the form and the search basics" are also open.
+
+## Stage 25 — Development: Build the daily orders and sales summary (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Built** (commit `b3ec0f7`; staging tag `staging-20261117-2051`):
+  - Owner-only `/admin/summary` for a chosen Manila day, following the approved design. It shows sales (picked up), orders, average order and cancelled, plus top items with bars and a cancelled list with reasons. Still-open orders appear in a note and aren't counted as sales.
+  - Everything is computed with SQL from stored orders; nothing is typed in. Bar widths are CSS classes because the security policy blocks inline styles.
+  - **P4** (approved in the package, not built by an earlier task): customer name, phone and notes are removed 30 days after pickup or cancellation, when a team member signs in. Order numbers, items and totals stay. This is noted on the task for review.
+- **Tests:** 65 passed (4 new):
+  - a sample day with picked-up, cancelled and still-open orders and another day, checked against a direct sum of stored totals;
+  - Manila midnight boundaries, including 7:30 AM, which is still the previous day in UTC;
+  - owner only;
+  - the P4 removal at 31 and 29 days and for still-open orders, with the summary unchanged.
+- **Browser:**
+  - The local summary for 17 Nov (₱855 from 3 picked-up orders) matched a direct database check.
+  - On phones the cancelled table squeezed the reason to one word per line, so it's now a simple list.
+  - The bars are correct once their grow animation finishes.
+- **Staging:**
+  - The owner saw ₱315 (TTO-0001 picked up) with TTO-0002 listed as cancelled ("Staging check order"); the previous day was empty and a future date showed today.
+  - Staff got 403 and no tab; a visitor was sent to sign in.
+- **Evidence:** `evidence/summary/README.md` and two screenshots.

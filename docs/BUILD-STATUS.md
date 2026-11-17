@@ -27,7 +27,7 @@ Kept up to date by the developer as work is done.
   - Orders are numbered TTO-0001 and up, with a private order page link (64-character token). A double submit makes one order (idempotency key). The limits are 20 per line, 30 lines, and 5 orders per address in 10 minutes (P7).
   - Migration 0005 adds `orders`, `order_items`, `order_item_extras`, `order_status_history` and `order_attempts`. It is applied on staging.
   - `APP_FAKE_NOW` (local only) lets the flow be tried at any hour.
-  - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks.
+  - Removing customer details after 30 days (P4) was added by "Build the daily orders and sales summary".
 
 - **Build opening hours and the pause-ordering switch** (commit eef804b; staging tag `staging-20261117-0027`; migration 0006 applied on staging; approved 17 Nov 2026):
   - Migration 0006 adds `opening_hours` (weekday 1 to 7, opens, closes, open), seeded with the sample hours. `ordering_paused` and the 30-minute last order already existed in `settings`.
@@ -43,7 +43,7 @@ Kept up to date by the developer as work is done.
   - `POST /staff/orders/{id}/status` allows only new → preparing → ready → picked up, or cancel with a reason, and only from the status the screen showed, so two devices can't move an order twice. Each change is recorded with time and staff member.
   - The sold-out list (`POST /staff/products/{id}/sold-out`) and the pause switch are on the same screen. Actions work without reloading, and also as plain forms.
   - Staging has two test orders: TTO-0001 (picked up) and TTO-0002 (cancelled).
-  - Not yet: the P4 cleanup that removes customer details 30 days after pickup is meant to run when a team member signs in. It isn't built; it belongs with "Build the daily orders and sales summary" or the security review.
+  - The P4 cleanup was added by "Build the daily orders and sales summary".
 
 - **Build the customer order status page** (commit aa9a475; staging tag `staging-20261117-2038`; approved 17 Nov 2026):
   - `GET /order/{token}/status.json` returns only `{status, updated_at}`, refuses more than one check a second per session, and never starts a session.
@@ -58,7 +58,11 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build the daily orders and sales summary** (commit b3ec0f7; staging tag `staging-20261117-2051`; sent for review 17 Nov 2026):
+  - Owner-only `/admin/summary?day=YYYY-MM-DD` (default today; Manila midnight to midnight) has its own Daily summary tab.
+  - It shows sales from picked-up orders, orders placed (excluding cancelled), average order, cancelled orders with reasons, still-open orders and the top 8 items, all computed from stored orders.
+  - Previous day, next day and today links; a future or invalid date shows today.
+  - **P4 is now built:** customer name, phone, order note and item notes are removed 30 days after pickup or cancellation, when a team member signs in (`Orders::removeOldCustomerDetails()`).
 
 ## Known limitations
 
