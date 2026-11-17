@@ -19,9 +19,13 @@ final class CafeController
     {
         $paused = $req->input('paused') === '1';
         Ordering::setPaused($paused, (int) Auth::user()['id']);
-        Session::flash($paused
+        $message = $paused
             ? 'Online orders are paused. Customers can still see the menu and are told to check back shortly.'
-            : 'Taking online orders again.');
+            : 'Taking online orders again.';
+        if (($req->post['_ajax'] ?? '') === '1') {
+            return Response::json(['ok' => true, 'message' => $message]);
+        }
+        Session::flash($message);
         return Response::redirect(url('/staff'));
     }
 

@@ -1,0 +1,74 @@
+<?php
+/**
+ * The order board, rendered on the page and again for the polling endpoint (team/orders.php).
+ * @var array<string, list<array>> $orders @var array $ordering @var list<array> $products
+ */
+defined('TTO_PUBLIC') || exit;
+use Tto\Auth\Csrf;
+use Tto\Staff\Board;
+
+$taking = !$ordering['paused'];
+if ($ordering['paused']) {
+    $note = $ordering['cafe_open']
+        ? 'Paused: customers can browse the menu but can\'t order. Turn it back on when you\'re ready.'
+        : 'Still paused. It stays paused until someone turns it back on, even after the café reopens.';
+} elseif ($ordering['accepting']) {
+    $note = 'Online orders are open until ' . $ordering['last_order']->format('g:i A') . '.';
+} else {
+    $note = 'Outside online ordering hours' . ($ordering['reopens'] ? '. Ordering opens ' . $ordering['reopens'] . '.' : '.');
+}
+$soldCount = count(array_filter($products, static fn ($p) => (int) $p['is_sold_out'] === 1));
+$next = [
+    'new' => ['preparing', 'Start preparing', 'green'],
+    'preparing' => ['ready', 'Mark ready', 'green'],
+    'ready' => ['picked_up', 'Picked up', 'primary'],
+];
+?>
+<div class="board-tools">
+<form class="pause-form" method="post" action="<?= e(url('/staff/ordering')) ?>" data-staff-ajax><?= Csrf::field() ?>
+<input type="hidden" name="paused" value="<?= $taking ? '1' : '0' ?>">
+<button class="switch<?= $taking ? '' : ' off' ?>" type="submit" role="switch" aria-checked="<?= $taking ? 'true' : 'false' ?>" aria-describedby="switch-note"><span class="track" aria-hidden="true"></span>Taking online orders</button>
+</form>
+<details class="sold-panel" data-keep="sold-out"><summary class="btn quiet sm">Sold out items (<?= $soldCount ?>)</summary>
+<div class="sold-list"><p class="muted xs no-mb">Mark an item sold out for today. Customers see it as sold out and can't order it.</p>
+<ul>
+<?php foreach ($products as $p): $sold = (int) $p['is_sold_out'] === 1; ?>
+<li><span><?= e($p['name']) ?></span><form method="post" action="<?= e(url('/staff/products/' . (int) $p['id'] . '/sold-out')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="sold_out" value="<?= $sold ? '0' : '1' ?>"><button class="mini mini-btn<?= $sold ? ' off' : '' ?>" type="submit" role="switch" aria-checked="<?= $sold ? 'false' : 'true' ?>" aria-label="<?= e($p['name']) ?> available"><span class="track" aria-hidden="true"></span><?= $sold ? 'Sold out' : 'Available' ?></button></form></li>
+<?php endforeach; ?>
+</ul></div></details>
+</div>
+<p class="muted xs switch-note" id="switch-note"><?= e($note) ?></p>
+
+<div class="cols3">
+<?php foreach (Board::ACTIVE as $status): $list = $orders[$status]; ?>
+<section class="col" aria-labelledby="col-<?= e($status) ?>">
+<h2 id="col-<?= e($status) ?>"><?= e(Board::LABELS[$status]) ?> <span class="n"><?= count($list) ?></span></h2>
+<?php if ($list === []): ?><p class="muted small col-empty"><?= $status === 'new' ? 'No new orders.' : ($status === 'preparing' ? 'Nothing being prepared.' : 'Nothing waiting for pickup.') ?></p><?php endif; ?>
+<?php foreach ($list as $o): [$to, $label, $cls] = $next[$status]; $num = (string) $o['order_number']; ?>
+<article class="ocard <?= $status === 'preparing' ? 'prep' : e($status) ?>" data-order="<?= (int) $o['id'] ?>" aria-labelledby="o<?= (int) $o['id'] ?>">
+<div class="top"><span class="no" id="o<?= (int) $o['id'] ?>"><span class="sr">Order </span><?= e($num) ?></span><span class="when"><?= icon('clock') ?><span class="sr">Pickup </span><?= e(Board::when((string) $o['pickup_at'])) ?></span></div>
+<div class="who"><b><?= e($o['customer_name']) ?></b> · <a href="tel:<?= e(str_replace(" ", "", (string) $o["customer_phone"])) ?>"><?= e($o['customer_phone']) ?></a><span data-tag></span></div>
+<ul>
+<?php foreach ($o['items'] as $it): $d = Board::describe($it); ?>
+<li><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?php if ($d !== ''): ?> <span><?= e($d) ?></span><?php endif; ?></li>
+<?php endforeach; ?>
+</ul>
+<?php if ((string) $o['note'] !== ''): ?><div class="note"><?= icon('note') ?><span>“<?= e($o['note']) ?>”</span></div><?php endif; ?>
+<p class="ometa xs muted"><?= e(peso((int) $o['total'])) ?> to pay at pickup · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Board::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
+<div class="acts">
+<form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="<?= e($to) ?>"><button class="btn <?= e($cls) ?>" type="submit"><?= e($label) ?><span class="sr"> <?= e($num) ?></span></button></form>
+<details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
+<form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="cancelled">
+<fieldset class="plain"><legend class="small"><b>Why cancel <?= e($num) ?>?</b></legend>
+<?php foreach (Board::CANCEL_REASONS as $k => $r): ?><label class="reason"><input type="radio" name="reason" value="<?= e($k) ?>" required> <?= e($r) ?></label><?php endforeach; ?>
+<label class="reason"><input type="radio" name="reason" value="other"> Other</label>
+<label class="sr" for="ro<?= (int) $o['id'] ?>">Other reason</label><input class="reason-other" id="ro<?= (int) $o['id'] ?>" name="reason_other" maxlength="200" placeholder="Other reason">
+</fieldset>
+<button class="btn danger sm" type="submit">Cancel order <?= e($num) ?></button>
+</form></details>
+</div>
+</article>
+<?php endforeach; ?>
+</section>
+<?php endforeach; ?>
+</div>

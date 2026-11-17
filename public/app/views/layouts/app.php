@@ -43,5 +43,7 @@ $tabs = [['orders', '/staff', 'Orders', ['owner', 'staff']], ['menu', '/admin/me
 <main id="main"><?= $content ?></main>
 <?php endif; ?>
 </div>
+<?php foreach (($scripts ?? []) as $src): ?><script src="<?= e(asset($src)) ?>" defer></script>
+<?php endforeach; ?>
 </body>
 </html>

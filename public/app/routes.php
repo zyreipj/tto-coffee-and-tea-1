@@ -41,7 +41,10 @@ return static function (Router $r): void {
     $r->post('/team/setup', [\Tto\Team\SetupController::class, 'run']);
 
     // Staff and owner
-    $r->get('/staff', [Team::class, 'orders'], $staff);
+    $r->get('/staff', [\Tto\Staff\StaffController::class, 'board'], $staff);
+    $r->get('/staff/orders.json', [\Tto\Staff\StaffController::class, 'poll'], $staff);
+    $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], $staff);
+    $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], $staff);
     $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], $staff);
 
     // Owner only
