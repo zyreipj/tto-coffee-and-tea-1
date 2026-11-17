@@ -78,6 +78,56 @@
     update();
   }
 
+  // Order page: checks the status every 10 seconds while the tab is visible (P2) and, when it
+  // changes, swaps in the updated page and announces it. Stops once picked up or cancelled.
+  var hero = document.querySelector('[data-order-status]');
+  if (hero && window.fetch && window.DOMParser) {
+    var STATUS_MS = 10000, statusTimer = null, lastCheck = 0;
+    var statusUrl = hero.getAttribute('data-status-url');
+    var current = hero.getAttribute('data-order-status');
+    var updated = hero.getAttribute('data-updated');
+    var wrap = hero.parentNode;
+    var stopped = hero.hasAttribute('data-final');
+    var later = function (ms) { clearTimeout(statusTimer); if (!stopped) statusTimer = setTimeout(check, ms); };
+    var refresh = function () {
+      return fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var next = doc.querySelector('[data-order-status]');
+          if (!next) return;
+          wrap.innerHTML = next.parentNode.innerHTML;
+          document.title = doc.title;
+          hero = wrap.querySelector('[data-order-status]');
+          current = hero.getAttribute('data-order-status');
+          updated = hero.getAttribute('data-updated');
+          stopped = hero.hasAttribute('data-final');
+          var h = hero.querySelector('h1');
+          if (h) say(h.textContent);
+        });
+    };
+    var check = function () {
+      if (document.hidden || stopped) return;
+      if (Date.now() - lastCheck < 1100) { later(1100); return; } // the server allows one check a second
+      lastCheck = Date.now();
+      fetch(statusUrl, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+        .then(function (r) {
+          if (r.status === 429) { later(2000); return null; }
+          if (r.status === 404) { stopped = true; return null; }
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          if (!j) return;
+          var p = (j.status !== current || j.updated_at !== updated) ? refresh() : null;
+          return Promise.resolve(p).then(function () { later(STATUS_MS); });
+        })
+        .catch(function () { later(STATUS_MS * 2); });
+    };
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); else clearTimeout(statusTimer); });
+    later(STATUS_MS);
+  }
+
   // Send order: one press only (the server also refuses a second order for the same form).
   var checkout = document.querySelector('form[data-checkout]');
   if (checkout) {

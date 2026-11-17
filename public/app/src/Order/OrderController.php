@@ -117,7 +117,35 @@ final class OrderController
         if ($o === null) {
             return \Tto\App::notFound();
         }
-        return Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o]));
+        $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
+        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o]));
+        $res->headers['Cache-Control'] = 'no-store, private'; // personal: never kept by a browser or proxy cache
+        return $res;
+    }
+
+    public const STATUS_POLL_MIN_SECONDS = 1.0; // P7: one request a second per session
+
+    /**
+     * GET /order/{token}/status.json: only the status and when it changed (docs/API.md), so the
+     * order page can refresh itself. Nothing personal is sent.
+     */
+    public static function statusJson(Request $req, array $params): Response
+    {
+        $o = Orders::findByToken((string) ($params['token'] ?? ''));
+        if ($o === null) {
+            return Response::json(['error' => 'Not found'], 404);
+        }
+        // Rate limit per session when the visitor has one (a session is never started just for this).
+        if (Session::exists()) {
+            $now = microtime(true);
+            if ($now - (float) Session::get('_last_status_poll', 0.0) < self::STATUS_POLL_MIN_SECONDS) {
+                return new Response((string) json_encode(['error' => 'Too many requests. Wait a second.']), 429, ['Content-Type' => 'application/json; charset=utf-8', 'Retry-After' => '1']);
+            }
+            Session::put('_last_status_poll', $now);
+        }
+        $res = Response::json(['status' => (string) $o['status'], 'updated_at' => Orders::statusUpdatedAt((int) $o['id'])]);
+        $res->headers['Cache-Control'] = 'no-store, private';
+        return $res;
     }
 
     /** @return list<array<string,mixed>> */

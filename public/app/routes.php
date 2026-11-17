@@ -27,6 +27,7 @@ return static function (Router $r): void {
     $r->post('/cart/add', [Order::class, 'add']);
     $r->post('/cart/update', [Order::class, 'update']);
     $r->get('/order/{token}', [Order::class, 'page']);
+    $r->get('/order/{token}/status.json', [Order::class, 'statusJson']);
     $r->get('/robots.txt', static fn () => Response::text(
         Config::isProduction() ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n"
     ));
