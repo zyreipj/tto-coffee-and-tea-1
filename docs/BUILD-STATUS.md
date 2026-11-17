@@ -70,7 +70,13 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-Nothing yet.
+- **Build the form and the search basics** (commit 30075d0; staging tag `staging-20261117-2127`; sent for review 17 Nov 2026):
+  - **Search basics:** each public page has its own title, description, canonical URL and Open Graph / Twitter card tags. The sharing image is 1200 × 630 (`assets/img/share/tto-share.jpg`).
+  - `absolute_url()` builds addresses from `APP_URL`.
+  - Order links, error pages and team screens are noindex even in production.
+  - `/sitemap.xml` lists the five public pages. The production `robots.txt` disallows order, cart and team paths and names the sitemap; staging still blocks everything.
+  - **No contact form** (Owner decision, 17 Nov 2026): it isn't in the signed site map and P6 says no email; the form criteria are marked not applicable on the task.
+  - **For launch:** set `APP_URL` to the live address in the production `config.php`.
 
 ## Known limitations
 

@@ -879,3 +879,20 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 19 of 32 tasks.
 
 **Next:** "Build the form and the search basics", the last Development task. Then Quality and client review.
+
+## Stage 27 — Development: Build the form and the search basics (2026-11-17) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Scope (Owner decision, 17 Nov 2026):** search basics only. The task is generic; its contact form, which emails submissions, isn't in Mika's signed site map, and P6 / ARCHITECTURE / INTEGRATIONS say this version sends no email. The Owner chose "Search basics only": the four form criteria are marked not applicable on the task, with the reasons. A form would be a change request.
+- **Built** (commit `30075d0`; staging tag `staging-20261117-2127`):
+  - A title, description, canonical URL and Open Graph / Twitter card tags on every public page.
+  - Order, error and team pages are never indexed.
+  - `/sitemap.xml`, and production robots rules that keep private paths out and name the sitemap.
+  - A 1200 × 630 sharing image made from the approved hero photo and badge logo. The badge is clipped to its oval because the logo file has a black square behind it.
+  - Absolute URLs come from `APP_URL` only.
+- **Tests:** 72 passed (3 new): unique titles and descriptions within length limits, with sharing tags; private pages noindex on the live site; sitemap and robots. The foundation robots test was updated. One description was 161 characters and was shortened.
+- **Link preview:** a simulated card drawn from staging's real tags and image, clearly labelled. Staging blocks crawlers, and the address wasn't sent to a third-party preview service; a real check belongs to "Go live and check the live site".
+- **Staging:** every public page has its title and sharing tags with absolute staging URLs. The image is 200, the sitemap is 200 as XML, staging robots still `Disallow: /`, and the order page is noindex.
+- **For launch:** `APP_URL` must be the live address in the production config.
+- **Evidence:** `evidence/search/README.md`, `link-preview-simulated.jpg` and `sharing-image.jpg`.
