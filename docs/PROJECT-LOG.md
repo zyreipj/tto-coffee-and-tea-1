@@ -793,3 +793,6 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - These are the first staging orders. They stay as named test records ("Staging test ...").
 - **Not yet:** the P4 cleanup of customer details (meant to run when a team member signs in).
 - **Evidence:** `evidence/staff/README.md`, three phone screenshots and one tablet screenshot.
+- **On the task:**
+  - Two links: the test log, timing and staging run (`evidence/staff/README.md` at `9d53f8c`), and the screenshots folder. All 5 criteria ticked.
+  - **Sent for review** on 17 Nov 2026 at about 8:30 PM, with a note. The script submit didn't register this time; pressing the button itself worked.
