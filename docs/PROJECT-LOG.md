@@ -871,3 +871,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Browser:** `/`, `/about`, `/visit`, `/menu` and `/order` at 1280 and 375 px had no horizontal scroll, no broken images, no failed requests and no console errors. Full-page desktop screenshots were taken with headless Chrome, phone ones in the pane.
 - **Staging:** at about 9:09 PM, all pages returned their headings with no inline styles. The prices, hours, sample address and map link were as approved, all 15 images loaded, and the 9 Add buttons on Home were off because ordering had closed.
 - **Evidence:** `evidence/pages/README.md`, three desktop and two phone screenshots.
+- **On the task:**
+  - This task's evidence form asks for proof by requirement. The README link is filed as the browser check, with five staging links (Home, About, Visit us, Menu, Order) as "Staging links to each page", plus the screenshots folder. All 4 criteria ticked.
+  - **Sent for review** on 17 Nov 2026 at 9:18 PM, with a note.
+  - ConstntDev finding: an evidence description over 160 characters is refused with a highlighted field, but a scripted submit gives no other sign; the first link silently failed for that reason.
