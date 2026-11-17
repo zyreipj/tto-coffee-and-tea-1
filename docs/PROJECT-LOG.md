@@ -763,3 +763,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Staff then paused: the paused message showed, there was no checkout form, and a forged checkout was refused (422). A visitor couldn't resume (403). Staff resumed, and checkout came back.
   - The sample hours were restored, and ordering is not paused. No orders were created.
 - **Evidence:** `evidence/hours/README.md` and four phone screenshots.
+- The Owner removed SETUP_KEY again; `/team/setup` is back to 404 (checked).
+- **On the task:** two links, the test log and staging run (`evidence/hours/README.md` at commit `283430f`) and the screenshots folder. All 5 criteria ticked. **Sent for review** on 17 Nov 2026 just after 8:04 PM (app time). The note mentions the phone layout for the hours page and that the pause stays on until someone turns it off.
