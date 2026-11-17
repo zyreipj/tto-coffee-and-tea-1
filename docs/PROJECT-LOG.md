@@ -742,7 +742,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build opening hours and the pause-ordering switch". "Build the pages" and "Build the form and the search basics" are also open.
 
-## Stage 22 — Development: Build opening hours and the pause-ordering switch (2026-11-17) — SENT FOR REVIEW
+## Stage 22 — Development: Build opening hours and the pause-ordering switch (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -765,3 +765,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Evidence:** `evidence/hours/README.md` and four phone screenshots.
 - The Owner removed SETUP_KEY again; `/team/setup` is back to 404 (checked).
 - **On the task:** two links, the test log and staging run (`evidence/hours/README.md` at commit `283430f`) and the screenshots folder. All 5 criteria ticked. **Sent for review** on 17 Nov 2026 just after 8:04 PM (app time). The note mentions the phone layout for the hours page and that the pause stays on until someone turns it off.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 15 of 32 tasks. This unlocked "Build the staff order screen".
+
+**Next:** "Build the staff order screen". "Build the pages", "Build the form and the search basics" and "Build the customer order status page" are also open.

@@ -29,6 +29,13 @@ Kept up to date by the developer as work is done.
   - `APP_FAKE_NOW` (local only) lets the flow be tried at any hour.
   - Not yet: removing customer details after 30 days (P4) has no cleanup job. It belongs with "Build the daily summary" or the launch checks. The order page shows the status steps but stays at "Received" until "Build the staff order screen" changes statuses. Automatic refresh comes with "Build the customer order status page".
 
+- **Build opening hours and the pause-ordering switch** (commit eef804b; staging tag `staging-20261117-0027`; migration 0006 applied on staging; approved 17 Nov 2026):
+  - Migration 0006 adds `opening_hours` (weekday 1 to 7, opens, closes, open), seeded with the sample hours. `ordering_paused` and the 30-minute last order already existed in `settings`.
+  - `Tto\Cafe\Ordering::state()` and `isOrderingOpen()` decide open, paused or closed in Manila time. They're used by the header chip, the menu (Add buttons off, notice saying when ordering reopens), the order page, and on the server by adding to the order and by checkout.
+  - The owner edits the hours at `/admin/hours` (new Opening hours tab); it refuses closing before opening or open for less than an hour. Staff and the owner pause and resume with one switch on `/staff` (POST `/staff/ordering`). Both record who made the change.
+  - Pickup times come from the day's hours.
+  - The pause stays on until someone turns it off.
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -36,12 +43,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Build opening hours and the pause-ordering switch** (commit eef804b; staging tag `staging-20261117-0027`; migration 0006 applied on staging; sent for review 17 Nov 2026):
-  - Migration 0006 adds `opening_hours` (weekday 1 to 7, opens, closes, open), seeded with the sample hours. `ordering_paused` and the 30-minute last order already existed in `settings`.
-  - `Tto\Cafe\Ordering::state()` and `isOrderingOpen()` decide open, paused or closed in Manila time. They're used by the header chip, the menu (Add buttons off, notice saying when ordering reopens), the order page, and on the server by adding to the order and by checkout.
-  - The owner edits the hours at `/admin/hours` (new Opening hours tab); it refuses closing before opening or open for less than an hour. Staff and the owner pause and resume with one switch on `/staff` (POST `/staff/ordering`). Both record who made the change.
-  - Pickup times come from the day's hours.
-  - The pause stays on until someone turns it off.
+Nothing yet.
 
 ## Known limitations
 
