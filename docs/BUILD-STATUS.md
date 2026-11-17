@@ -51,6 +51,12 @@ Kept up to date by the developer as work is done.
   - Picked-up and cancelled states (with the staff's reason) were added. The café phone now comes from `settings`.
   - The page shows the first name only: no surname, phone, café note or staff names. It also works without a name after the P4 removal.
 
+- **Build the daily orders and sales summary** (commit b3ec0f7; staging tag `staging-20261117-2051`; approved 17 Nov 2026):
+  - Owner-only `/admin/summary?day=YYYY-MM-DD` (default today; Manila midnight to midnight) has its own Daily summary tab.
+  - It shows sales from picked-up orders, orders placed (excluding cancelled), average order, cancelled orders with reasons, still-open orders and the top 8 items, all computed from stored orders.
+  - Previous day, next day and today links; a future or invalid date shows today.
+  - **P4 is now built:** customer name, phone, order note and item notes are removed 30 days after pickup or cancellation, when a team member signs in (`Orders::removeOldCustomerDetails()`).
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -58,11 +64,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Build the daily orders and sales summary** (commit b3ec0f7; staging tag `staging-20261117-2051`; sent for review 17 Nov 2026):
-  - Owner-only `/admin/summary?day=YYYY-MM-DD` (default today; Manila midnight to midnight) has its own Daily summary tab.
-  - It shows sales from picked-up orders, orders placed (excluding cancelled), average order, cancelled orders with reasons, still-open orders and the top 8 items, all computed from stored orders.
-  - Previous day, next day and today links; a future or invalid date shows today.
-  - **P4 is now built:** customer name, phone, order note and item notes are removed 30 days after pickup or cancellation, when a team member signs in (`Orders::removeOldCustomerDetails()`).
+Nothing yet.
 
 ## Known limitations
 

@@ -824,7 +824,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Build the daily orders and sales summary" (the last ordering task; it should also carry the P4 cleanup of customer details). "Build the pages" and "Build the form and the search basics" are also open.
 
-## Stage 25 — Development: Build the daily orders and sales summary (2026-11-17) — SENT FOR REVIEW
+## Stage 25 — Development: Build the daily orders and sales summary (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -846,3 +846,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Staff got 403 and no tab; a visitor was sent to sign in.
 - **Evidence:** `evidence/summary/README.md` and two screenshots.
 - **On the task:** two links, the test log with sample orders, P4 and the staging check (`evidence/summary/README.md` at `8a472d4`), and the screenshots. All 4 criteria ticked. **Sent for review** on 17 Nov 2026 at 8:58 PM, with a note that P4 is included. The first press didn't register because the page was reloaded too soon; the second went through.
+
+**Approved by the Owner** (chat; confirmed in the app on 17 Nov 2026 in the evening, recorded as "approved their own work"). Status: Done (approved), 18 of 32 tasks. All the ordering tasks are now done.
+
+**Next:** "Build the pages" (home, about, visit us) and "Build the form and the search basics" are the last two Development tasks. Then Quality and client review.
