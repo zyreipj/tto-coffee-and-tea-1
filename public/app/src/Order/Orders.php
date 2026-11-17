@@ -90,6 +90,37 @@ final class Orders
         return $o;
     }
 
+    public const KEEP_CUSTOMER_DETAILS_DAYS = 30; // P4
+
+    /**
+     * P4: customer name, phone and notes are removed 30 days after an order is picked up or
+     * cancelled. Order numbers, items and totals stay for the daily summary. Runs when a team
+     * member signs in (no cron on shared hosting). @return int orders cleaned
+     */
+    public static function removeOldCustomerDetails(): int
+    {
+        $pdo = Db::pdo();
+        $ids = $pdo->query(
+            "SELECT o.id FROM orders o
+             WHERE o.status IN ('picked_up', 'cancelled') AND o.personal_data_removed_at IS NULL
+               AND (SELECT MAX(h.changed_at) FROM order_status_history h WHERE h.order_id = o.id) < NOW() - INTERVAL " . self::KEEP_CUSTOMER_DETAILS_DAYS . ' DAY'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        if ($ids === []) {
+            return 0;
+        }
+        $in = implode(',', array_map('intval', $ids));
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec("UPDATE orders SET customer_name = 'Removed', customer_phone = 'Removed', note = '', personal_data_removed_at = NOW() WHERE id IN ($in)");
+            $pdo->exec("UPDATE order_items SET note = '' WHERE order_id IN ($in)");
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return count($ids);
+    }
+
     /** When the order's status last changed (the latest history row), for the order page's polling. */
     public static function statusUpdatedAt(int $orderId): string
     {

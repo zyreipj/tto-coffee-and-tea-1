@@ -164,4 +164,18 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .reason-other{min-height:44px;padding:10px;border:1.5px solid #D9C4A3;border-radius:12px;font:inherit;width:100%}
 .cancel-box form .btn{flex:0 0 auto;align-self:flex-start;min-height:44px}
 
+/* Daily summary (admin-summary design). Bar widths and delays are classes: no inline styles (CSP). */
+.summary-head{align-items:flex-end}
+.day-form{display:flex;gap:var(--s2);align-items:flex-end;flex-wrap:wrap}
+.day-form input{min-height:44px;padding:8px 10px;border:1.5px solid #D9C4A3;border-radius:12px;font:inherit;background:var(--white)}
+.cancel-list{list-style:none;margin:0;padding:0}
+.cancel-list li{padding:var(--s2) 0;border-bottom:1px dashed var(--line)}
+.cancel-list li:last-child{border-bottom:0}
+.cl-top{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap}
+.cl-top .num{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.day-nav{margin:var(--s2) 0 var(--s4)}
+.bar .b i.w-0{width:0%}.bar .b i.w-5{width:5%}.bar .b i.w-10{width:10%}.bar .b i.w-15{width:15%}.bar .b i.w-20{width:20%}.bar .b i.w-25{width:25%}.bar .b i.w-30{width:30%}.bar .b i.w-35{width:35%}.bar .b i.w-40{width:40%}.bar .b i.w-45{width:45%}.bar .b i.w-50{width:50%}.bar .b i.w-55{width:55%}.bar .b i.w-60{width:60%}.bar .b i.w-65{width:65%}.bar .b i.w-70{width:70%}.bar .b i.w-75{width:75%}.bar .b i.w-80{width:80%}.bar .b i.w-85{width:85%}.bar .b i.w-90{width:90%}.bar .b i.w-95{width:95%}.bar .b i.w-100{width:100%}
+.bar .b i.bd0{animation-delay:0ms}.bar .b i.bd1{animation-delay:80ms}.bar .b i.bd2{animation-delay:160ms}.bar .b i.bd3{animation-delay:240ms}.bar .b i.bd4{animation-delay:320ms}.bar .b i.bd5{animation-delay:400ms}.bar .b i.bd6{animation-delay:480ms}.bar .b i.bd7{animation-delay:560ms}
+@media (max-width:520px){.bar{grid-template-columns:1fr auto}.bar .b{grid-column:1 / -1;grid-row:2}}
+
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}.ocard.just-in{animation:none;box-shadow:0 0 0 3px var(--brass-soft),var(--e1)}}

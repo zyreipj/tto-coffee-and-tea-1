@@ -50,6 +50,11 @@ final class Auth
         Users::touchLogin((int) $row['id'], $newHash);
         Session::regenerate();
         Session::put('user_id', (int) $row['id']);
+        try {
+            \Tto\Order\Orders::removeOldCustomerDetails(); // P4: runs when a team member signs in
+        } catch (\Throwable $e) {
+            error_log('[tto] customer details cleanup failed: ' . $e->getMessage()); // never blocks signing in
+        }
         Session::forget('_csrf_token'); // fresh token for the signed-in session
         self::$user = false;
         return ['ok' => true];

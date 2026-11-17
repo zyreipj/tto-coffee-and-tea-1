@@ -55,6 +55,7 @@ return static function (Router $r): void {
     $r->post('/admin/menu/{id}/sold-out', [Menu::class, 'soldOut'], $owner);
     $r->get('/admin/hours', [\Tto\Cafe\CafeController::class, 'hours'], $owner);
     $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], $owner);
+    $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], $owner);
     $r->get('/admin/team', [Team::class, 'team'], $owner);
     $r->post('/admin/team', [Team::class, 'create'], $owner);
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], $owner);
