@@ -23,11 +23,7 @@ $extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name'])
 <div><div class="top"><h3><?= e($p['name']) ?></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?php $chips = Menu::chips($p); if ($chips): ?><div class="chips"><?php foreach ($chips as $ch): ?><span class="chip"><?= e($ch) ?></span><?php endforeach; ?></div><?php endif; ?>
-<?php if ($sold): ?><span class="soldout-tag">Sold out today</span>
-<?php elseif (!$ordering['accepting']): ?><button class="btn primary sm" type="button" disabled aria-label="Add <?= e($p['name']) ?>: online ordering is <?= $ordering['state'] === 'paused' ? 'paused' : 'closed' ?>">Add</button>
-<?php elseif (count($chips) > 1 || $p['extra_ids'] !== []): ?><a class="btn primary sm" href="<?= e(url('/order') . '?item=' . (int) $p['id']) ?>" aria-label="Choose options and add <?= e($p['name']) ?>">Add</a>
-<?php else: ?><form method="post" action="<?= e(url('/cart/add')) ?>" data-ajax-add><?= Csrf::field() ?><input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="back" value="menu"><button class="btn primary sm add" type="submit" data-add aria-label="Add <?= e($p['name']) ?> to your order"><span class="label">Add</span><span class="done"><?= icon('check') ?>Added</span></button></form>
-<?php endif; ?></div></div></li>
+<?= \Tto\View\View::partial('partials/add-button', ['p' => $p, 'ordering' => $ordering, 'tone' => 'primary', 'back' => 'menu']) ?></div></div></li>
 <?php endforeach; ?>
 </ul></div></section>
 <?php endforeach; ?>

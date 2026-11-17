@@ -178,4 +178,20 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .bar .b i.bd0{animation-delay:0ms}.bar .b i.bd1{animation-delay:80ms}.bar .b i.bd2{animation-delay:160ms}.bar .b i.bd3{animation-delay:240ms}.bar .b i.bd4{animation-delay:320ms}.bar .b i.bd5{animation-delay:400ms}.bar .b i.bd6{animation-delay:480ms}.bar .b i.bd7{animation-delay:560ms}
 @media (max-width:520px){.bar{grid-template-columns:1fr auto}.bar .b{grid-column:1 / -1;grid-row:2}}
 
+/* Home, About and Visit us: classes for what the approved designs set inline (CSP: no inline styles) */
+.split.align-start{align-items:start}
+.split.align-center{align-items:center}
+.arch.square-arch{max-width:360px;aspect-ratio:1/1;margin-top:var(--s5)}
+.arch.mascot-arch{max-width:380px;background:#000}
+.arch.mascot-arch img{object-fit:contain;padding:10%}
+.tile.lifted{box-shadow:var(--e2)}
+.tile .ph.wide{aspect-ratio:16/10}
+.tile.soldout .ph img{filter:grayscale(.6);opacity:.75}
+.contact-line{display:flex;gap:12px}
+.contact-line .icon{flex:0 0 auto;margin-top:3px;color:var(--coffee)}
+.with-icon{display:flex;gap:10px;align-items:center;margin-top:var(--s5)}
+.map-panel{display:flex;flex-direction:column;gap:var(--s3)}
+.map-box{aspect-ratio:4/3;border-radius:var(--r-md);background:radial-gradient(circle at 50% 45%,#F3E3C6 0 18%,transparent 19%),repeating-linear-gradient(0deg,#F6ECDB 0 38px,#EFE2CB 38px 40px),repeating-linear-gradient(90deg,transparent 0 38px,#EFE2CB 38px 40px);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--coffee);font-weight:600;flex-direction:column;gap:6px;padding:var(--s4)}
+.hours-list td.num{white-space:nowrap}
+
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}.ocard.just-in{animation:none;box-shadow:0 0 0 3px var(--brass-soft),var(--e1)}}

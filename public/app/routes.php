@@ -20,7 +20,9 @@ return static function (Router $r): void {
     $owner = ['owner'];
 
     // Customers
-    $r->get('/', static fn () => View::render('pages/home', ['title' => 'Home', 'active' => 'home']));
+    $r->get('/', [\Tto\Pages\PagesController::class, 'home']);
+    $r->get('/about', [\Tto\Pages\PagesController::class, 'about']);
+    $r->get('/visit', [\Tto\Pages\PagesController::class, 'visit']);
     $r->get('/menu', [Menu::class, 'publicMenu']);
     $r->get('/order', [Order::class, 'show']);
     $r->post('/order', [Order::class, 'place']);

@@ -64,7 +64,11 @@ final class OrderController
         $p = Cart::product($pid);
         Session::flash('Added ' . ($p['name'] ?? 'the item') . ' to your order.');
         $back = $req->input('back');
-        return Response::redirect($back === 'menu' ? url('/menu') . '#added' : url('/order'));
+        return Response::redirect(match ($back) {
+            'menu' => url('/menu') . '#added',
+            'home' => url('/') . '#added',
+            default => url('/order'),
+        });
     }
 
     public static function update(Request $req): Response
