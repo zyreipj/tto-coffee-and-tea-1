@@ -81,7 +81,7 @@ final class App
 
     public static function notFound(): Response
     {
-        return Response::html(View::render('pages/404', ['title' => 'Page not found', 'active' => '']), 404);
+        return Response::html(View::render('pages/404', ['title' => 'Page not found', 'active' => '', 'noindex' => true, 'description' => "This page isn't on the T'TO Coffee and Tea website."]), 404);
     }
 
     public static function forbidden(): Response
@@ -91,14 +91,14 @@ final class App
 
     private static function expiredForm(): Response
     {
-        return Response::html(View::render('pages/expired', ['title' => 'Please try again', 'active' => '']), 403);
+        return Response::html(View::render('pages/expired', ['title' => 'Please try again', 'active' => '', 'noindex' => true]), 403);
     }
 
     private static function serverError(\Throwable $e): Response
     {
         try {
             $detail = Config::isLocal() ? $e::class . ': ' . $e->getMessage() : null;
-            return Response::html(View::render('pages/500', ['title' => 'Something went wrong', 'active' => '', 'detail' => $detail]), 500);
+            return Response::html(View::render('pages/500', ['title' => 'Something went wrong', 'active' => '', 'detail' => $detail, 'noindex' => true]), 500);
         } catch (\Throwable) {
             return Response::text('Something went wrong on our side. Please try again in a moment.', 500);
         }

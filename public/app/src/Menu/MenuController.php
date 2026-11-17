@@ -19,6 +19,8 @@ final class MenuController
         return Response::html(View::render('pages/menu', [
             'title' => 'Menu',
             'active' => 'menu',
+            'canonical' => '/menu',
+            'description' => "The T'TO menu with prices: coffee and matcha drinks hot or iced, coffee beans, teas and pastries. Oat milk and extra shot available. Order ahead for pickup.",
             'groups' => Menu::grouped(true),
             'extras' => Menu::extras(),
             'ordering' => \Tto\Cafe\Ordering::state(\Tto\Clock::now()),

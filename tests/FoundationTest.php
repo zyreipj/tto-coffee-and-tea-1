@@ -78,7 +78,11 @@ check('security headers are set; staging/local is noindex, production is not', f
     file_put_contents($tmp, "APP_ENV=production\n");
     Config::load('', $tmp);
     truthy(!isset(Security::headers()['X-Robots-Tag']), 'production must be indexable');
-    same("User-agent: *\nAllow: /\n", App::handle('GET', '/robots.txt')->body);
+    $robots = App::handle('GET', '/robots.txt')->body;
+    truthy(str_starts_with($robots, "User-agent: *\nAllow: /\n"), 'production robots allows the public pages');
+    foreach (['Disallow: /order/', 'Disallow: /team/', 'Disallow: /staff', 'Disallow: /admin/', 'Sitemap: '] as $line) {
+        truthy(str_contains($robots, $line), "production robots: $line");
+    }
     file_put_contents($tmp, "APP_ENV=staging\n");
     Config::load('', $tmp);
     same("User-agent: *\nDisallow: /\n", App::handle('GET', '/robots.txt')->body);

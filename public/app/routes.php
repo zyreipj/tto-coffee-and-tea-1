@@ -30,9 +30,14 @@ return static function (Router $r): void {
     $r->post('/cart/update', [Order::class, 'update']);
     $r->get('/order/{token}', [Order::class, 'page']);
     $r->get('/order/{token}/status.json', [Order::class, 'statusJson']);
+    // Search basics: staging is never indexed; in production the public pages are, and order links,
+    // team screens and the cart are not (they're private or change per visitor).
     $r->get('/robots.txt', static fn () => Response::text(
-        Config::isProduction() ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n"
+        Config::isProduction()
+            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
+            : "User-agent: *\nDisallow: /\n"
     ));
+    $r->get('/sitemap.xml', [\Tto\Pages\PagesController::class, 'sitemap']);
 
     // Team sign-in
     $r->get('/team/login', [Team::class, 'loginForm']);

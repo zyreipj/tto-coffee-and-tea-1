@@ -33,6 +33,8 @@ final class OrderController
         return Response::html(View::render('pages/order', [
             'title' => 'Order for pickup',
             'active' => 'order',
+            'canonical' => '/order',
+            'description' => "Order T'TO coffee, tea and pastries for pickup in Santa Rosa, Laguna. Choose hot or iced and extras, pick a time, and pay at the counter.",
             'cart' => Cart::priced(),
             'item' => $item,
             'itemError' => $itemError,
@@ -122,7 +124,8 @@ final class OrderController
             return \Tto\App::notFound();
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
-        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o]));
+        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true,
+            'description' => "The status of your T'TO pickup order."]));
         $res->headers['Cache-Control'] = 'no-store, private'; // personal: never kept by a browser or proxy cache
         return $res;
     }

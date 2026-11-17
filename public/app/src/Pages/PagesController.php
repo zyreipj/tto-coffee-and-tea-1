@@ -32,6 +32,8 @@ final class PagesController
         return Response::html(View::render('pages/home', [
             'title' => 'Home',
             'active' => 'home',
+            'canonical' => '/',
+            'description' => "T'TO Coffee and Tea: coffee, tea and pastries in Santa Rosa, Laguna since 2021. See today's menu, order ahead for pickup and pay at the counter.",
             'favourites' => $pick(self::FAVOURITES),
             'takeHome' => $pick(self::TAKE_HOME),
             'ordering' => Ordering::state(\Tto\Clock::now()),
@@ -40,13 +42,28 @@ final class PagesController
         ]));
     }
 
+    /** The public pages for search engines. Order links and team screens are never listed. */
+    public const SITEMAP = ['/', '/menu', '/order', '/about', '/visit'];
+
+    public static function sitemap(Request $req): Response
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (self::SITEMAP as $path) {
+            $xml .= '  <url><loc>' . e(absolute_url($path)) . '</loc></url>' . "\n";
+        }
+        $xml .= '</urlset>' . "\n";
+        return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
+    }
+
     public static function about(Request $req): Response
     {
-        return Response::html(View::render('pages/about', ['title' => 'About', 'active' => 'about']));
+        return Response::html(View::render('pages/about', ['title' => 'About', 'active' => 'about', 'canonical' => '/about',
+            'description' => "Meet T'TO, a neighbourhood café in Santa Rosa, Laguna since 2021, serving espresso drinks, matcha, tea and freshly baked pastries. Say hi to Tito."]));
     }
 
     public static function visit(Request $req): Response
     {
-        return Response::html(View::render('pages/visit', ['title' => 'Visit us', 'active' => 'visit', 'week' => Hours::week()]));
+        return Response::html(View::render('pages/visit', ['title' => 'Visit us', 'active' => 'visit', 'week' => Hours::week(), 'canonical' => '/visit',
+            'description' => "Find T'TO Coffee and Tea in Santa Rosa, Laguna: address, phone, opening hours, the last online order time and a link to the map."]));
     }
 }

@@ -15,6 +15,16 @@ function url(string $path = '/'): string
     return '/' . ltrim($path, '/');
 }
 
+/**
+ * Full URL for links that leave the site (sharing tags, sitemap). Uses APP_URL from the config;
+ * never the request's Host header, which a visitor controls.
+ */
+function absolute_url(string $path = '/'): string
+{
+    $base = rtrim((string) \Tto\Config::get('APP_URL', 'https://tto-coffee-and-tea-1.dev.constntdev.com'), '/');
+    return $base . url($path);
+}
+
 /** URL of a file in public/assets with a cache-busting version from its modified time. */
 function asset(string $path): string
 {
