@@ -818,3 +818,4 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Findings, local only: the built-in PHP server answers one request at a time, so with two polling tabs a stylesheet once took 19 s. The pane's screenshots were scaled until the size was reapplied before loading the page.
 - **Staging:** after ordering closed, the picked-up (TTO-0001) and cancelled (TTO-0002) pages and their status checks were right and never cached. All guessed and changed links gave 404, and no surname, phone or note appeared. The live status change was timed locally.
 - **Evidence:** `evidence/order-page/README.md` and five phone screenshots.
+- **On the task:** two links, the test log and staging check (`evidence/order-page/README.md` at `6fde390`) and the screenshots of each status. All 3 criteria ticked. **Sent for review** on 17 Nov 2026 at 8:47 PM, with a note.
