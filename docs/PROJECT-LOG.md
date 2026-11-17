@@ -896,3 +896,14 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Staging:** every public page has its title and sharing tags with absolute staging URLs. The image is 200, the sitemap is 200 as XML, staging robots still `Disallow: /`, and the order page is noindex.
 - **For launch:** `APP_URL` must be the live address in the production config.
 - **Evidence:** `evidence/search/README.md`, `link-preview-simulated.jpg` and `sharing-image.jpg`.
+- **On the task:**
+  - A scope note (the Owner's decision, citing the signed site map and P6, listing the four form criteria word for word). Then the four form criteria were removed, because ConstntDev has no "not applicable" state; the task history records each removal.
+  - Evidence by requirement:
+    - link preview (simulated, labelled);
+    - "test submission": a not-applicable note;
+    - browser check: the README;
+    - the README and the sharing image as other evidence.
+  - The 3 search criteria are ticked. **Sent for review** on 17 Nov 2026 at 9:38 PM, with a note.
+  - ConstntDev findings:
+    - there's no "not applicable" option for criteria or evidence requirements;
+    - evidence requirements stay mandatory after their criteria are removed, so "test submission" needed a not-applicable note before the task could be sent.
