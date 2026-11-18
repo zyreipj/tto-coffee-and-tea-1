@@ -99,6 +99,15 @@ final class Config
         return self::env() === 'production';
     }
 
+    /**
+     * Search engines may index the site only in production with SEARCH_INDEXING=on. Off by default:
+     * T'TO is a fictional café, so the live site stays out of search (Owner decision, 19 Nov 2026).
+     */
+    public static function allowsIndexing(): bool
+    {
+        return self::isProduction() && strtolower((string) self::get('SEARCH_INDEXING', 'off')) === 'on';
+    }
+
     public static function isLocal(): bool
     {
         return self::env() === 'local';

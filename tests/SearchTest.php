@@ -17,15 +17,19 @@ function meta(string $html, string $attr, string $name): ?string
 /** Runs $fn as if on the live site at $url, then restores the settings. */
 function asProduction(string $url, callable $fn): void
 {
+    // Indexing switched on, to test what search engines would see; T'TO's own production keeps it off.
     $env = Config::get('APP_ENV', 'local');
     $old = Config::get('APP_URL', '');
+    $idx = Config::get('SEARCH_INDEXING', 'off');
     Config::set('APP_ENV', 'production');
     Config::set('APP_URL', $url);
+    Config::set('SEARCH_INDEXING', 'on');
     try {
         $fn();
     } finally {
         Config::set('APP_ENV', (string) $env);
         Config::set('APP_URL', (string) $old);
+        Config::set('SEARCH_INDEXING', (string) $idx);
     }
 }
 

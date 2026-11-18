@@ -39,7 +39,7 @@ final class Security
             'X-Frame-Options' => 'DENY',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
         ];
-        if (!Config::isProduction()) {
+        if (!Config::allowsIndexing()) {
             $h['X-Robots-Tag'] = 'noindex, nofollow';
         }
         if (!Config::isLocal()) {

@@ -17,7 +17,7 @@ $pageTitle = ($title !== '' && $title !== 'Home') ? $title . " | T'TO Coffee and
 // Search and sharing (Build the form and the search basics): every page has its own description;
 // private pages (order links, not found) are never indexed, even in production.
 $description = $description ?? "T'TO Coffee and Tea: coffee, tea and pastries in Santa Rosa, Laguna since 2021. See the menu and order ahead for pickup.";
-$noindex = ($noindex ?? false) || !Config::isProduction();
+$noindex = ($noindex ?? false) || !Config::allowsIndexing();
 $canonical = $canonical ?? null; // site path, e.g. '/menu'; set only on public pages
 $shareImage = absolute_url('assets/img/share/tto-share.jpg');
 ?><!doctype html>

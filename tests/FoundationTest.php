@@ -67,7 +67,7 @@ check('the only inline script is the js flag allowed by its CSP hash', function 
     truthy(str_contains($csp, "frame-ancestors 'none'"), 'frame-ancestors');
 });
 
-check('security headers are set; staging/local is noindex, production is not', function () {
+check('security headers are set; staging/local is noindex, production too unless SEARCH_INDEXING=on', function () {
     $orig = Config::get('APP_ENV');
     $h = Security::headers();
     foreach (['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'] as $k) {
@@ -77,7 +77,11 @@ check('security headers are set; staging/local is noindex, production is not', f
     $tmp = tempnam(sys_get_temp_dir(), 'tto');
     file_put_contents($tmp, "APP_ENV=production\n");
     Config::load('', $tmp);
-    truthy(!isset(Security::headers()['X-Robots-Tag']), 'production must be indexable');
+    same('noindex, nofollow', Security::headers()['X-Robots-Tag'] ?? '', 'production stays out of search by default (Owner decision 19 Nov 2026)');
+    same("User-agent: *\nDisallow: /\n", App::handle('GET', '/robots.txt')->body, 'production robots blocks crawlers by default');
+    file_put_contents($tmp, "APP_ENV=production\nSEARCH_INDEXING=on\n");
+    Config::load('', $tmp);
+    truthy(!isset(Security::headers()['X-Robots-Tag']), 'production with SEARCH_INDEXING=on is indexable');
     $robots = App::handle('GET', '/robots.txt')->body;
     truthy(str_starts_with($robots, "User-agent: *\nAllow: /\n"), 'production robots allows the public pages');
     foreach (['Disallow: /order/', 'Disallow: /team/', 'Disallow: /staff', 'Disallow: /admin/', 'Sitemap: '] as $line) {
