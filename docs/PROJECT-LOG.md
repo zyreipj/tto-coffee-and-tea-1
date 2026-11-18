@@ -943,7 +943,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** "Test the site", "Client review on staging" and "Test ordering end to end" (Quality and client review).
 
-## Stage 29 — Quality and client review: Test the site (2026-11-18) — SENT FOR REVIEW
+## Stage 29 — Quality and client review: Test the site (2026-11-18) — APPROVED
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -970,4 +970,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Evidence: the auto-added "Test run 1, completed" link (Test results), plus links to the report and to the screenshots folder at `2af3a11`.
   - A summary note for the reviewer.
 - **ConstntDev finding:** the task was unassigned. Until it was assigned (Edit task → assignee → Save task), criteria ticks didn't persist and the evidence form didn't show the URL field. ConstntDev gave no message explaining either.
-- **Next:** the Owner approves "Test the site".
+- **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 18 Nov 2026, 11:29 PM (self-approval; the task shows "Done (approved)").
+- **Next:** "Client review on staging" and "Test ordering end to end" (Quality and client review).

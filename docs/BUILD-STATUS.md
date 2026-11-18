@@ -84,7 +84,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Test the site** (release `staging-20261118-1330`, commit 1fc01f6; sent for review 18 Nov 2026): report in `evidence/testing/README.md`.
+- **Test the site** (release `staging-20261118-1330`, commit 1fc01f6; approved 18 Nov 2026): report in `evidence/testing/README.md`.
   - **Checked:** a link crawl (159 links and files, all OK); a real order on staging at phone size, start to finish; earlier criteria rechecked; Chrome and Edge at 375, 768 and 1280 px (no sideways scroll); Lighthouse accessibility 100 on every page; keyboard sweeps with the skip link first and visible focus everywhere; Lighthouse performance 80–99.
   - **Fixed:** smaller image copies for phones (thumbnails, hero, section photos, badge, favicon); footer heading order; focus outline on the time and date pickers; checkout errors brought into view.
   - ConstntDev Testing tab: test run 1 against the recorded staging release.
