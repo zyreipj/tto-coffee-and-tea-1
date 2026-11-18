@@ -1020,5 +1020,15 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - then approve for launch or list corrections (new requests become change requests).
 
   ConstntDev emails her a notice (not checked in her mailbox this time).
-- **Correction (Claude Code):** earlier that night, asked for Mika's ConstntDev password, Claude Code wrongly said it had none. The Owner-authorized test password for her staging client account has existed since 13 Nov, at `%USERPROFILE%\.constntdev-secrets\tto-mika-staging-client-password` (Stage 9). It was never shown in chat.
+- **Correction (Claude Code):** earlier that night, asked for Mika's ConstntDev password, Claude Code wrongly said it had none. The Owner-authorized test password for her staging client account has existed since 13 Nov, at `%USERPROFILE%\.constntdev-secrets\tto-mika-staging-client-password` (Stage 5b). It was never shown in chat.
 - **Next:** Mika reviews and answers in her client area. Then corrections, if any, and the Owner marks the task done.
+
+**Incident (Claude Code, 19 Nov):** a log commit was made with `git commit -a`, which also took `scripts/config.example.php` from the working copy. That file then held the real staging database password and setup key, and it was pushed to the private GitHub repository.
+- **Kept safe:** the working-copy file with the values was saved to the Owner's secrets folder (outside every repo).
+- **Removed:** the blank example was restored at once. Then, with the Owner's approval ("Yes, rewrite history"), the last three commits were rebuilt without the values and force-pushed, so no commit on `main` contains them.
+- **Still to do (Owner):**
+  - change the staging database password in hPanel, and update the server `config.php`;
+  - remove `SETUP_KEY` from the server config.
+
+  GitHub may keep the old commit reachable by its ID for a while, so changing the password is what closes it.
+- **Rule for Claude Code from now on:** never `git commit -a`; stage named files only.
