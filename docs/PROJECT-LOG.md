@@ -1032,3 +1032,13 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
   GitHub may keep the old commit reachable by its ID for a while, so changing the password is what closes it.
 - **Rule for Claude Code from now on:** never `git commit -a`; stage named files only.
+- **Owner rotation (19 Nov, about 12:45 AM):**
+  - The Owner changed the staging database password in hPanel and removed `SETUP_KEY` from the server `config.php`.
+  - At first the new password in `config.php` didn't match. Home, Menu and Order returned 500, while the hours fell back to their built-in defaults, which hid the problem in the header.
+  - Once the Owner corrected it, staging was rechecked read-only:
+    - all pages 200 (not-found 404, setup page 404);
+    - 25 menu items at the approved prices;
+    - owner and staff sign-in work; staff refused on owner pages;
+    - CSRF on all 31 forms; security headers present;
+    - the 19 Nov summary still shows ₱950, 3 orders and 2 cancelled.
+- **Note for later:** when the database is unreachable, the opening hours quietly show their defaults. Worth considering a visible "closed" state instead, as a change request if wanted; it's not in the approved scope.
