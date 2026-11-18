@@ -9,7 +9,13 @@ Checklist: `docs/SECURITY.md`. Reviewed at commit `7dd7d1c` on staging (tag `sta
 | Every response sent `X-Powered-By: PHP/8.3.36` | Advertises the exact PHP version to anyone | `header_remove('X-Powered-By')` in `App::run()`. On staging, `/`, `/menu`, `/team/login` and the status endpoint now send no such header |
 | A new password set by the owner didn't end the staff member's existing sessions | A sign-in made with an old or leaked password stayed active after a reset | The session keeps a fingerprint of the password hash (`Users::passwordFingerprint()`), checked on every request. A changed password, like a turned-off account, signs older sessions out. Test: new password, then the old session gets 303 |
 
+| Hostinger's placeholder `/default.php` ("Coming soon") was served on staging (200) | A stray public page; it must never reach production | Deleted on 18 Nov 2026 with the Owner's approval, through Hostinger's file browser (DELETE 204). Staging `/default.php` is now 404, and `/` is still 200 |
+
 Effect of the second fix: on deploy, everyone signed in was asked to sign in once more, because existing sessions had no fingerprint yet. Owner and staff sign-in were rechecked on staging afterwards: 303, then 200 on `/admin/summary` and `/staff`.
+
+## ConstntDev Security tab
+
+**Security review 1** was completed on the project's Security tab on 18 Nov 2026 at 12:07 PM: 18 areas, 16 passed, and 3 findings (all fixed: sessions, the PHP version header, `default.php`), with the summary above.
 
 ## 1. Forms check input on the server
 
@@ -106,7 +112,7 @@ Sources: [PHP 8.3.36 release announcement](https://www.php.net/releases/8_3_36.p
 
 ## Known limitations (for the pre-launch check and handover)
 
-- **`/default.php` on staging returns Hostinger's "Coming soon" placeholder** (200). It's harmless static HTML, left in place because nothing has been deleted from the staging folder. It should be removed with the Owner's approval, and must not be copied to production.
+- **A static `robots.txt` (26 bytes) from the placeholder stage** sits in the staging folder. It blocks all crawlers, the same as the app on staging, but the web server serves it before the app's own `/robots.txt`. It must not be in the production folder, where the app's live-site rules should apply.
 - **`/design/`, the design review copy, is on staging by design.** It must not be on the production site (`docs/SECURITY.md`, Before launch).
 - **HSTS** is one year, without `includeSubDomains`, because the site is one subfolder of the shared `dev.constntdev.com` hub. Set it for the live domain at launch.
 - **Polling limits are per session.** The order-page status check can't be limited by session when the visitor has none; it's a small read-only reply. Order placement is still limited by address.

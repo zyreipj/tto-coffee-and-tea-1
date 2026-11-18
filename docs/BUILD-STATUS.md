@@ -81,7 +81,8 @@ Before the build (Planning and Design, for reference):
 - **Security review** (commit 7dd7d1c; staging tag `staging-20261117-2146`; sent for review 17 Nov 2026): the checklist in `docs/SECURITY.md` was gone through item by item; report in `evidence/security/README.md`.
   - **Fixed:** the PHP version header is removed; a new password set by the owner now ends the staff member's existing sessions (password fingerprint in the session).
   - Security tests now run across all routes: CSRF on all 16 POST routes, role checks on all 16 team routes, sessions ending, and no secrets tracked.
-  - **Known limitations:** `/default.php` placeholder on staging; `/design/` stays off production; HSTS to set for the live domain; pre-launch items listed in the report.
+  - Hostinger's `/default.php` placeholder was deleted from staging with the Owner's approval (18 Nov 2026). ConstntDev Security tab: review 1 completed (16 passed, 3 findings, all fixed).
+  - **Known limitations:** `/design/` stays off production; a static `robots.txt` in the staging folder must not reach production; HSTS to set for the live domain; pre-launch items listed in the report.
 
 ## Known limitations
 

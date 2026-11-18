@@ -931,3 +931,9 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Tests:** 76 passed (4 new, run across all routes): CSRF on every POST, role on every team route, sessions ending on sign-out, account off and new password, and no secrets tracked.
 - **Known limitations:** Hostinger's `/default.php` placeholder on staging (to remove with the Owner's approval, never in production); `/design/` must not reach production; HSTS for the live domain; the pre-launch checks are listed in the report.
 - **Evidence:** `evidence/security/README.md`.
+- **18 Nov 2026:**
+  - ConstntDev wouldn't send the task until a review was completed on the project's **Security tab**. Its 18 areas were filled in from the report (16 passed; Sessions and Production configuration with findings), and three findings were recorded.
+  - The two code fixes were marked fixed with how they were fixed. For the third, `/default.php`, the Owner chose **"Delete it"**: it was deleted through Hostinger's file browser (DELETE 204), staging `/default.php` is now 404 and `/` is still 200, and the finding was marked fixed.
+  - Security review 1 completed at 12:07 PM (16 passed, 3 findings, all fixed).
+  - New note for launch: a static `robots.txt` from the placeholder stage is in the staging folder and must not reach production.
+  - ConstntDev finding: the "Security review" task depends on the Security tab review, but the task page doesn't say so until "Send for review" is pressed.
