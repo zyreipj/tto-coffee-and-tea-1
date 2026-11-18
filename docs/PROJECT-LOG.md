@@ -1042,3 +1042,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
     - CSRF on all 31 forms; security headers present;
     - the 19 Nov summary still shows ₱950, 3 orders and 2 cancelled.
 - **Note for later:** when the database is unreachable, the opening hours quietly show their defaults. Worth considering a visible "closed" state instead, as a change request if wanted; it's not in the approved scope.
+- **ConstntDev outage during the rotation (19 Nov):**
+  - ConstntDev's own database password was also changed, and every `/app` page showed "Something went wrong".
+  - The Owner fixed it.
+  - Rechecked: the project shows 23 of 32 tasks done, with Quality and client review at 3 of 4. "Client review on staging" still shows the shared release (done) and Mika's request "Review the website on staging" as Waiting for client. Nothing else changed.
