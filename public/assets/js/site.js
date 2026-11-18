@@ -135,8 +135,14 @@
     // messages were a long scroll below the top of the page).
     var firstBad = checkout.querySelector('[aria-invalid="true"]');
     var formError = checkout.parentNode.querySelector('.notice.error');
-    if (firstBad) { firstBad.scrollIntoView({ block: 'center' }); firstBad.focus({ preventScroll: true }); }
-    else if (formError) { formError.setAttribute('tabindex', '-1'); formError.scrollIntoView({ block: 'center' }); formError.focus({ preventScroll: true }); }
+    var target = firstBad || formError;
+    if (target) {
+      if (!firstBad) target.setAttribute('tabindex', '-1');
+      // After load: the browser restores the scroll position of a re-shown form, which would undo an earlier scroll.
+      var bring = function () { target.scrollIntoView({ block: 'center' }); target.focus({ preventScroll: true }); };
+      if (document.readyState === 'complete') setTimeout(bring, 50);
+      else window.addEventListener('load', function () { setTimeout(bring, 50); });
+    }
     checkout.addEventListener('submit', function () {
       var b = checkout.querySelector('[data-send]');
       if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Sending…'; }
