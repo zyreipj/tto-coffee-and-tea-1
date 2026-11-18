@@ -993,3 +993,8 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Found, not mine:** `scripts/config.example.php` had real staging values (database password and setup key) in the working copy, edited at 11:45 PM on 18 Nov. The "no secrets in the repository" test caught it. They are not in git history and were not committed. The Owner is asked to clear them from the example file. Because the password appeared in a local test log, rotating it is recommended.
 - **ConstntDev:** the Owner signed in as Mika in the browser pane to look at her client area themselves; Claude Code filled in only her email address and handled no password.
 - **Evidence:** `evidence/ordering-e2e/` (README test record, results.txt, the script, 4 phone screenshots).
+- **Sent for review** (ConstntDev, 19 Nov):
+  - All 3 criteria ticked.
+  - Evidence: 3 links at `4977b91`, namely the test record, the evidence folder and the fix commit.
+  - A summary note for the reviewer.
+- **Next:** the Owner approves "Test ordering end to end". Then "Client review on staging" can start.
