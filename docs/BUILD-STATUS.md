@@ -84,7 +84,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Test ordering end to end** (on staging; sent for review 19 Nov 2026): test record in `evidence/ordering-e2e/README.md`.
+- **Test ordering end to end** (on staging; approved 19 Nov 2026): test record in `evidence/ordering-e2e/README.md`.
   - 31 recorded cases, all passing:
     - **Customer:** closed and paused ordering, menu, options, server-side totals, form errors, sending twice, sold out, the status page.
     - **Staff:** the status flow and cancelling.

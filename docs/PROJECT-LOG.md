@@ -973,7 +973,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 18 Nov 2026, 11:29 PM (self-approval; the task shows "Done (approved)").
 - **Next:** "Client review on staging" and "Test ordering end to end" (Quality and client review).
 
-## Stage 30 — Quality and client review: Test ordering end to end (2026-11-18/19) — SENT FOR REVIEW
+## Stage 30 — Quality and client review: Test ordering end to end (2026-11-18/19) — APPROVED
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -997,4 +997,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - All 3 criteria ticked.
   - Evidence: 3 links at `4977b91`, namely the test record, the evidence folder and the fix commit.
   - A summary note for the reviewer.
-- **Next:** the Owner approves "Test ordering end to end". Then "Client review on staging" can start.
+- **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 12:25 AM (self-approval; "Done (approved)").
+- **Next:** "Client review on staging" (now unblocked).
