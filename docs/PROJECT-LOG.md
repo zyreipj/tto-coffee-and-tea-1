@@ -912,7 +912,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 
 **Next:** Quality and client review: "Security review", "Test the site", "Client review on staging" and "Test ordering end to end".
 
-## Stage 28 — Quality and client review: Security review (2026-11-17) — SENT FOR REVIEW
+## Stage 28 — Quality and client review: Security review (2026-11-17) — DONE (approved)
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -938,3 +938,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - New note for launch: a static `robots.txt` from the placeholder stage is in the staging folder and must not reach production.
   - ConstntDev finding: the "Security review" task depends on the Security tab review, but the task page doesn't say so until "Send for review" is pressed.
 - **On the task:** the report (security checklist), the fix commit and the security tests as evidence. All 4 criteria ticked. **Sent for review** on 18 Nov 2026 at 12:08 PM, with a note.
+
+**Approved by the Owner** (chat; confirmed in the app on 18 Nov 2026 at 12:10 PM, recorded as "approved their own work"; the Owner completed the confirmation in the browser pane). Status: Done (approved), 21 of 32 tasks.
+
+**Next:** "Test the site", "Client review on staging" and "Test ordering end to end" (Quality and client review).

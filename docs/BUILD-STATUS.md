@@ -71,6 +71,12 @@ Kept up to date by the developer as work is done.
   - **No contact form** (Owner decision, 17 Nov 2026): it isn't in the signed site map and P6 says no email; the form criteria are marked not applicable on the task.
   - **For launch:** set `APP_URL` to the live address in the production `config.php`.
 
+- **Security review** (commit 7dd7d1c; staging tag `staging-20261117-2146`; approved 18 Nov 2026): the checklist in `docs/SECURITY.md` was gone through item by item; report in `evidence/security/README.md`.
+  - **Fixed:** the PHP version header is removed; a new password set by the owner now ends the staff member's existing sessions (password fingerprint in the session).
+  - Security tests now run across all routes: CSRF on all 16 POST routes, role checks on all 16 team routes, sessions ending, and no secrets tracked.
+  - Hostinger's `/default.php` placeholder was deleted from staging with the Owner's approval (18 Nov 2026). ConstntDev Security tab: review 1 completed (16 passed, 3 findings, all fixed).
+  - **Known limitations:** `/design/` stays off production; a static `robots.txt` in the staging folder must not reach production; HSTS to set for the live domain; pre-launch items listed in the report.
+
 Before the build (Planning and Design, for reference):
 
 - Staging site and database created; robots.txt Disallow all; placeholder page.
@@ -78,11 +84,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Security review** (commit 7dd7d1c; staging tag `staging-20261117-2146`; sent for review 17 Nov 2026): the checklist in `docs/SECURITY.md` was gone through item by item; report in `evidence/security/README.md`.
-  - **Fixed:** the PHP version header is removed; a new password set by the owner now ends the staff member's existing sessions (password fingerprint in the session).
-  - Security tests now run across all routes: CSRF on all 16 POST routes, role checks on all 16 team routes, sessions ending, and no secrets tracked.
-  - Hostinger's `/default.php` placeholder was deleted from staging with the Owner's approval (18 Nov 2026). ConstntDev Security tab: review 1 completed (16 passed, 3 findings, all fixed).
-  - **Known limitations:** `/design/` stays off production; a static `robots.txt` in the staging folder must not reach production; HSTS to set for the live domain; pre-launch items listed in the report.
+Nothing yet. Development is done; Quality and client review continues with "Test the site".
 
 ## Known limitations
 
