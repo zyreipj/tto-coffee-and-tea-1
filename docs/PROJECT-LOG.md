@@ -1074,3 +1074,17 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - passing Mika her café-owner sign-in safely;
   - the domain (Mika asked for help choosing one closer to launch).
 - **Next:** Launch stage. "Pre-launch security check" and "Prepare production and re-check the hosting" can start.
+
+## Stage 32 — Launch: Pre-launch security check (2026-11-19) — IN PROGRESS
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Task assigned** to PAUL JAMES CONSTANTINO.
+- **Check:** ConstntDev's five-check prompt (Security tab), run read-only on the release on staging: `4977b91`, tag `staging-20261119-0015`. Later commits change docs only. It was checked out in a temporary folder, removed afterwards.
+  - Live requests to staging: `/uploads/`, `/app/*`, `/.htaccess` and `/migrations/*.sql` all return 403.
+  - History scan: 99 commits, only made-up values in tests.
+- **Results** (uploaded as run 1, 1:14 AM; `security-check-results.json` is kept out of git):
+  - Pass: database access rules, file storage, server login checks, secrets.
+  - **Fail: rate limits.** `/cart/add`, `/cart/update` and `/order/{token}/status.json` (for a visitor without a session) have no limit. Low severity; recommendation: fix before launch.
+  - Score: 4 of 5 (80%).
+- **Next:** the Owner decides the rate-limit finding (approve the fix, or accept an exception). Then fix, re-check and upload again.
