@@ -131,6 +131,12 @@
   // Send order: one press only (the server also refuses a second order for the same form).
   var checkout = document.querySelector('form[data-checkout]');
   if (checkout) {
+    // After a refused send, take the person to the first problem (Test the site: on phones the
+    // messages were a long scroll below the top of the page).
+    var firstBad = checkout.querySelector('[aria-invalid="true"]');
+    var formError = checkout.parentNode.querySelector('.notice.error');
+    if (firstBad) { firstBad.scrollIntoView({ block: 'center' }); firstBad.focus({ preventScroll: true }); }
+    else if (formError) { formError.setAttribute('tabindex', '-1'); formError.scrollIntoView({ block: 'center' }); formError.focus({ preventScroll: true }); }
     checkout.addEventListener('submit', function () {
       var b = checkout.querySelector('[data-send]');
       if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Sending…'; }

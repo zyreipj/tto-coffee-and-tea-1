@@ -97,7 +97,8 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 
 /* Opening hours (admin-hours design) and the staff pause switch */
 .time-in{width:130px;min-height:44px;padding:10px;border:1.5px solid #D9C4A3;border-radius:12px;font:inherit;color:var(--ink);background:var(--white)}
-.time-in:focus-visible{outline:3px solid var(--leaf-dark);outline-offset:2px}
+/* Time and date pickers: browsers don't apply :focus-visible to them when tabbing in, so :focus (Test the site, keyboard check) */
+.time-in:focus,.time-in:focus-visible,.time-in:focus-within,.day-form input:focus,.day-form input:focus-within{outline:3px solid var(--leaf-dark);outline-offset:2px}
 .hours-table th[scope="row"]{text-align:left;font-weight:400;background:var(--white);color:var(--ink);font-size:var(--fs-base)}
 .hours-table tr:last-child th[scope="row"]{border-bottom:0}
 @media (max-width:640px){
