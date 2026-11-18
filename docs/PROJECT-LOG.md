@@ -1000,7 +1000,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 12:25 AM (self-approval; "Done (approved)").
 - **Next:** "Client review on staging" (now unblocked).
 
-## Stage 31 — Quality and client review: Client review on staging (2026-11-19) — WAITING FOR THE CLIENT
+## Stage 31 — Quality and client review: Client review on staging (2026-11-19) — DONE (approved by the client) · QUALITY AND CLIENT REVIEW COMPLETE
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -1055,3 +1055,22 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - The shared release does show correctly under "Preview your website".
   - Earlier approval requests did reach her (Stages 13 and 16, through the emailed notice).
   - Mika was signed out without answering. Nothing was submitted for her.
+- **Resolved: no ConstntDev bug.**
+  - **Investigation:** the Owner exported ConstntDev's staging database (backup of 12:49 AM, restored into a throwaway local database and deleted afterwards). In it the request was OPEN and the stage not complete.
+  - **What actually happened:** the Owner, acting as the customer, had **signed the approval as Mika at 12:58 AM** from her side. What Claude Code saw a few minutes later (no request waiting, 3 signed approvals, Quality complete) was that sign-off. The ConstntDev repository was not changed.
+- **Client sign-off (Owner as Mika):** "Review the website on staging" approved by Mika Santos on 19 Nov 2026, 12:58 AM, with no comment.
+  - Signed name: "MIKA".
+  - Statement: "I have reviewed the details above and approve them on behalf of T'TO Coffee and Tea."
+- **Task result:** "Client review on staging" is **Done (approved)**.
+  - All 3 criteria were ticked by Mika Santos.
+  - The evidence "The client's answer to the client action, approved" was added automatically.
+  - The project is at 24 of 32 tasks. **Quality and client review is complete**, and Launch is the current stage.
+- **ConstntDev observations (not blocking):**
+  - Signing ticked all three criteria in the client's name, including "Corrections made", although no corrections were asked for.
+  - The task went straight to Done (approved), while the task says "then the Project Lead marks it done".
+  - The automatic evidence note is dated 2026-11-18 (UTC), while the sign-off shows 19 Nov (Manila).
+- **Still open before launch:**
+  - the café's real address, phone and map (the site shows samples);
+  - passing Mika her café-owner sign-in safely;
+  - the domain (Mika asked for help choosing one closer to launch).
+- **Next:** Launch stage. "Pre-launch security check" and "Prepare production and re-check the hosting" can start.
