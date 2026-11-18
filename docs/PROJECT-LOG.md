@@ -972,3 +972,24 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **ConstntDev finding:** the task was unassigned. Until it was assigned (Edit task → assignee → Save task), criteria ticks didn't persist and the evidence form didn't show the URL field. ConstntDev gave no message explaining either.
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 18 Nov 2026, 11:29 PM (self-approval; the task shows "Done (approved)").
 - **Next:** "Client review on staging" and "Test ordering end to end" (Quality and client review).
+
+## Stage 30 — Quality and client review: Test ordering end to end (2026-11-18/19) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Order of tasks:** the Owner asked to start "Client review on staging", but ConstntDev has it waiting for "Test ordering end to end", so that task ran first, with the Owner's OK.
+- **Method:**
+  - A script (`evidence/ordering-e2e/e2e-staging.ps1`) drove staging as a customer, the example staff account and the owner, and recorded expected and actual results for 31 cases.
+  - Two orders were placed by hand in the built-in browser: phone size (TTO-0007) and computer size (TTO-0008).
+- **Opening hours:**
+  - The closed cases ran at 11:30 PM, while staging was really closed.
+  - Pickup times can't cross midnight, so the rest ran after 12:00 AM with Thursday opened from 12:00 AM to 11:59 PM through the owner screen. The sample hours were restored and checked afterwards.
+  - The Butter Croissant price/hide test and the sold-out and pause tests were all undone.
+- **Results:** 31/31 pass. Customer pages followed staff changes in 5–8 s and stopped checking after Picked up. The daily summary matched the orders exactly (₱950, 3 orders, 2 cancelled with reasons).
+- **Defect found and fixed:** after a refused checkout the focused field had the cursor at the start, so typed text went in front of the kept number.
+  - Fixed in `public/assets/js/site.js`; tested locally, deployed to staging (file checksum matches) and re-tested there at phone size.
+  - Staging tag `staging-20261119-0015`.
+- **Test-script faults:** the first run stopped on three script errors (a PowerShell alias clash, a total regex, console encoding). It was fixed and run again. Its order TTO-0004 was cancelled with that reason.
+- **Found, not mine:** `scripts/config.example.php` had real staging values (database password and setup key) in the working copy, edited at 11:45 PM on 18 Nov. The "no secrets in the repository" test caught it. They are not in git history and were not committed. The Owner is asked to clear them from the example file. Because the password appeared in a local test log, rotating it is recommended.
+- **ConstntDev:** the Owner signed in as Mika in the browser pane to look at her client area themselves; Claude Code filled in only her email address and handled no password.
+- **Evidence:** `evidence/ordering-e2e/` (README test record, results.txt, the script, 4 phone screenshots).

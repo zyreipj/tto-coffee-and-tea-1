@@ -1,0 +1,31 @@
+CASE|CL-1|Outside opening hours, the menu is visible but ordering is off|menu shows 25 items, Add buttons off, closed message with reopening time|items 25; Add off 25/25; chip 'Closed, opens 7:00 AM'; notice 'Online ordering is closed right now. We open again tomorrow at 7:00 AM. You can still browse the menu.'|PASS
+CASE|CL-2|Outside opening hours, adding to the order is refused by the server|refused with the closed message|{"ok":false,"error":"Online ordering is closed right now. We open again tomorrow at 7:00 AM. You can still browse the menu."}|PASS
+CASE|CL-3|Outside opening hours, a forged checkout is refused by the server|422, no order|POST /order -> 422|PASS
+CASE|O-1|Options: hot or iced where offered, with the two extras|Spanish Latte offers hot/iced, oat milk +30 and extra shot +40|temperatures hot/iced; extras +30 +40|PASS
+CASE|O-2|Options: cold brew is iced only, frappe is blended only|pages show 'Iced only' and 'Blended'; hot cold brew and iced frappe refused by the server|cold brew chip True; frappe chip True; hot cold brew ok=False; iced frappe ok=False|PASS
+CASE|T-1|Order totals are worked out by the server from menu prices|Caramel Macchiato iced + oat + shot x2 and a croissant = P565, even with a forged price=1|total P565; note kept: True|PASS
+CASE|T-2|Changing a quantity updates the total|macchiato down to 1 -> P330|total P330|PASS
+CASE|V-1|Checkout refuses a missing name and a wrong mobile number|422, a message beside each field, the cart and typed number kept|422; name message True; phone message True; number kept True; cart kept True|PASS
+CASE|V-2|Checkout refuses a pickup time that is not offered|422 with a pickup-time message|422; pickup message True|PASS
+CASE|V-3|Checkout refuses a note over 200 characters|422 with a note message|422; note message True|PASS
+CASE|D-1|Sending the same checkout twice makes one order|both sends go to the same order page; one order on the staff screen|1st 303 https://tto-coffee-and-tea-1.dev.constntdev.com/order/<link>; 2nd 303 https://tto-coffee-and-tea-1.dev.constntdev.com/order/<link>; same link True; 'E2E test A' on the staff screen 1 time(s)|PASS
+CASE|P-1|Placing an order gives an order number and a link straight away|redirect to the order page with a TTO number, total and pickup time, pay at pickup|TTO-0005; thanks True; total P330; pickup 2026-11-19 00:45; pay at pickup True|PASS
+CASE|P-2|After ordering, the cart is empty|the order page shows no checkout form|empty True|PASS
+CASE|S-1|Customer order page: private link, no extra personal data|link is 64 random characters; a made-up link is 404; no-store and noindex; phone number not shown|link length 64; made-up link 404; no-store True; noindex True; phone shown False|PASS
+CASE|F-1|The new order is on the staff screen with every detail|number, name, pickup time, items with options, extras, item note and order note, total|found True; macchiato True; iced True; oat True; shot True; item note True; order note True; croissant True|PASS
+CASE|F-2|Staff cannot skip steps or act on an out-of-date screen|new -> picked up refused; a change from the wrong current status refused|skip: {"ok":false,"message":"That change isn't allowed. Orders go new, being prepared, ready, picked up, or are cancelled."}|409; stale: {"ok":false,"message":"TTO-0005 was already changed to \"New\" on another screen."}|409|PASS
+CASE|F-3|Staff move the order new > being prepared > ready > picked up; the customer page follows|each change accepted and shown on the customer status endpoint; the page ends on Picked up and stops checking|preparing: ok=True, customer sees preparing; ready: ok=True, customer sees ready; picked_up: ok=True, customer sees picked_up; page final True|PASS
+CASE|SO-1|Staff mark an item sold out; it cannot be ordered|menu shows Almond Danish sold out with no Add; adding refused|sold out label True; add: {"ok":false,"error":"Almond Danish is sold out today."}|PASS
+CASE|SO-2|An item that sells out while it is in the cart is refused at checkout|422 naming the item|422; names it True|PASS
+CASE|SO-3|Staff make the item available again|Almond Danish can be added again|Add shown True|PASS
+CASE|PA-1|Staff pause ordering with one switch; the menu stays visible|chip 'Ordering paused', paused message, add and checkout refused|chip 'Ordering paused'; notice 'We're busy right now and have paused online orders for a few minutes. Please check back shortly.'; add ok=False; checkout 422|PASS
+CASE|PA-2|Staff resume ordering|adding works again|chip 'Open until 11:59 PM'; add ok=True|PASS
+CASE|C-1|Staff cancel an order only with a reason; the customer sees it|cancel without a reason refused; with a reason accepted; customer page says cancelled|TTO-0006; no reason ok=False; with reason ok=True; customer page cancelled True|PASS
+CASE|E-1|Owner changes a price and description; the menu and new orders use it|Butter Croissant P95 -> P100 shown on the menu with the new description; a new cart is priced P100|save 303; menu P100; description True; cart P100|PASS
+CASE|E-2|Owner hides an item; it leaves the menu and cannot be ordered|not on the public menu; adding refused|save 303; on menu False; add ok=False|PASS
+CASE|E-3|Owner puts the item back as it was|Butter Croissant shown at P95 with the original description|save 303; menu P95; test text gone True|PASS
+CASE|H-1|Owner edits opening hours; wrong hours are refused; the site shows the new hours|closing before opening refused; day 7 set to 8:00 AM-8:00 PM shows on Visit|refused 422 (True); saved 303; Visit shows 8:00 AM True; 8:00 PM True|PASS
+CASE|R-1|Staff cannot use owner pages or change prices and hours|owner pages 403; price and hours changes 403|pages 403,403,403,403; price change 403; hours change 403|PASS
+CASE|R-2|Customers (signed out) cannot reach the staff screen or change orders|staff screen sends to sign in; status and sold-out changes refused|staff screen 303; status change 303; sold out 303; Danish still available True|PASS
+CASE|R-3|Staff can mark sold out and pause, the owner can do everything|shown by SO-1 to SO-3 and PA-1 to PA-2 (staff) and E-1 to H-1 (owner)|see those cases|PASS
+CASE|M-1|Browse the menu: every approved item with its price and photo|25 items, 4 groups, 0 price differences, a photo and an Add button on every item|items 25; groups 4; price differences 0 ; photos 25; Add buttons 25|PASS

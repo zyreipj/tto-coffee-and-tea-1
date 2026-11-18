@@ -84,6 +84,17 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
+- **Test ordering end to end** (on staging; sent for review 19 Nov 2026): test record in `evidence/ordering-e2e/README.md`.
+  - 31 recorded cases, all passing:
+    - **Customer:** closed and paused ordering, menu, options, server-side totals, form errors, sending twice, sold out, the status page.
+    - **Staff:** the status flow and cancelling.
+    - **Owner:** menu, price and hours edits.
+    - **Daily summary and permissions.**
+  - Orders placed by hand at phone size (TTO-0007) and computer size (TTO-0008).
+  - **Fixed:** after a refused checkout, the cursor now goes after the kept text in the field (`site.js`, deployed to staging and re-tested).
+
+## Done in Quality and client review
+
 - **Test the site** (release `staging-20261118-1330`, commit 1fc01f6; approved 18 Nov 2026): report in `evidence/testing/README.md`.
   - **Checked:** a link crawl (159 links and files, all OK); a real order on staging at phone size, start to finish; earlier criteria rechecked; Chrome and Edge at 375, 768 and 1280 px (no sideways scroll); Lighthouse accessibility 100 on every page; keyboard sweeps with the skip link first and visible focus everywhere; Lighthouse performance 80–99.
   - **Fixed:** smaller image copies for phones (thumbnails, hero, section photos, badge, favicon); footer heading order; focus outline on the time and date pickers; checkout errors brought into view.

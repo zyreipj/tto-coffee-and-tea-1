@@ -139,7 +139,15 @@
     if (target) {
       if (!firstBad) target.setAttribute('tabindex', '-1');
       // After load: the browser restores the scroll position of a re-shown form, which would undo an earlier scroll.
-      var bring = function () { target.scrollIntoView({ block: 'center' }); target.focus({ preventScroll: true }); };
+      var bring = function () {
+        target.scrollIntoView({ block: 'center' });
+        target.focus({ preventScroll: true });
+        // Put the cursor after what was typed, so fixing a number adds to it (Test ordering end to end:
+        // typing went in front of the kept text).
+        if (typeof target.setSelectionRange === 'function') {
+          try { var n = target.value.length; target.setSelectionRange(n, n); } catch (e) {} // some input types don't allow it
+        }
+      };
       if (document.readyState === 'complete') setTimeout(bring, 50);
       else window.addEventListener('load', function () { setTimeout(bring, 50); });
     }
