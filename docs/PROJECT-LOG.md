@@ -999,3 +999,26 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - A summary note for the reviewer.
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 12:25 AM (self-approval; "Done (approved)").
 - **Next:** "Client review on staging" (now unblocked).
+
+## Stage 31 — Quality and client review: Client review on staging (2026-11-19) — WAITING FOR THE CLIENT
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Task assigned** to PAUL JAMES CONSTANTINO first, because ticks and evidence don't save on an unassigned task (see Stage 29).
+- **Staging release recorded:** "Ready for client review (staging-20261119-0015)", commit `4977b91`, with notes on what changed. With the Owner's approval in chat ("Approve and send"), it was **shared with the client**. The task's evidence check "A staging release is shared with the client" now shows done.
+- **Request sent** (Owner approved the exact text in chat). Sent through Client actions → Ask the client for something:
+  - type: Ask for approval;
+  - title: "Review the website on staging";
+  - linked to "Client review on staging";
+  - needed by 26 Nov 2026;
+  - status: Waiting for client.
+
+  The details ask Mika to:
+  - go through every page on a phone and a computer, including ordering and the order page;
+  - optionally sign in to the owner screens with her café owner account (the sign-in is passed on separately, never by message);
+  - note that the café details are samples and that "E2E test" orders are test orders;
+  - then approve for launch or list corrections (new requests become change requests).
+
+  ConstntDev emails her a notice (not checked in her mailbox this time).
+- **Correction (Claude Code):** earlier that night, asked for Mika's ConstntDev password, Claude Code wrongly said it had none. The Owner-authorized test password for her staging client account has existed since 13 Nov, at `%USERPROFILE%\.constntdev-secrets\tto-mika-staging-client-password` (Stage 9). It was never shown in chat.
+- **Next:** Mika reviews and answers in her client area. Then corrections, if any, and the Owner marks the task done.
