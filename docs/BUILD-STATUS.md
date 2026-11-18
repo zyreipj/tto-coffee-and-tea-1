@@ -84,7 +84,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Pre-launch security check** (sent for review 19 Nov 2026):
+- **Pre-launch security check** (approved 19 Nov 2026):
   - Run 1 on the client-approved release `4977b91` scored 4 of 5. Rate limits failed.
   - The fix, approved by the Owner: 10 requests a second per visitor address on the cart and order status routes (`RateLimit.php`, staging tag `staging-20261119-0117`).
   - Run 2 on `e583989` scored 5 of 5.

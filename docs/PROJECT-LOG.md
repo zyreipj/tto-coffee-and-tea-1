@@ -1075,7 +1075,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - the domain (Mika asked for help choosing one closer to launch).
 - **Next:** Launch stage. "Pre-launch security check" and "Prepare production and re-check the hosting" can start.
 
-## Stage 32 — Launch: Pre-launch security check (2026-11-19) — SENT FOR REVIEW
+## Stage 32 — Launch: Pre-launch security check (2026-11-19) — APPROVED
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -1101,3 +1101,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Re-check (run 2, release `e583989`):** 5 of 5 (100%). ConstntDev: "Ready. Every check passes". The security pack for run 2 was added to the task automatically.
 - **Sent for review:** 5 criteria ticked (no exceptions were needed). Status: In review, for the Owner.
 - **For production:** confirm the database user's privileges, and that the rate-limit folder can be created next to the production config.
+- **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 1:29 AM (self-approval; "Done (approved)"). The project is at 25 of 32 tasks.
+- **Next:** "Prepare production and re-check the hosting". It needs Owner decisions on the domain, the production hosting setup, and the café's real details before go-live.
