@@ -937,3 +937,4 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Security review 1 completed at 12:07 PM (16 passed, 3 findings, all fixed).
   - New note for launch: a static `robots.txt` from the placeholder stage is in the staging folder and must not reach production.
   - ConstntDev finding: the "Security review" task depends on the Security tab review, but the task page doesn't say so until "Send for review" is pressed.
+- **On the task:** the report (security checklist), the fix commit and the security tests as evidence. All 4 criteria ticked. **Sent for review** on 18 Nov 2026 at 12:08 PM, with a note.
