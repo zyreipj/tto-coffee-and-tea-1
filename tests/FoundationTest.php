@@ -180,3 +180,10 @@ check('migrations apply once, in order, on a test database', function () {
     same('Sample St., Brgy. Sample, Santa Rosa, Laguna', $pdo->query("SELECT value FROM settings WHERE name='cafe_address'")->fetchColumn());
     same('utf8mb4_unicode_ci', $pdo->query("SELECT TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='settings'")->fetchColumn());
 });
+
+check('server config is found next to public_html on staging (site in a subfolder) and production (site is public_html)', function () {
+    same('/home/u786398934/domains/dev.constntdev.com', Config::domainDir('/home/u786398934/domains/dev.constntdev.com/public_html/tto-coffee-and-tea-1'), 'staging');
+    same('/home/u786398934/domains/ttocoffeeandtea.constntdev.com', Config::domainDir('/home/u786398934/domains/ttocoffeeandtea.constntdev.com/public_html'), 'production');
+    same(dirname('/work/tto/public', 2), Config::domainDir('/work/tto/public'), 'local: two levels up, as before');
+    echo "          staging -> domains/dev.constntdev.com/private/...; production -> domains/ttocoffeeandtea.constntdev.com/private/...\n";
+});

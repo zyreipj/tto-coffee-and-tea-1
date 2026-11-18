@@ -42,9 +42,25 @@ final class Config
 
     public static function defaultServerFile(): string
     {
-        // public_html/tto-coffee-and-tea-1 -> <domain folder>/private/tto-coffee-and-tea-1/config.php
-        $domainDir = dirname(TTO_PUBLIC, 2);
-        return $domainDir . '/private/tto-coffee-and-tea-1/config.php';
+        return self::domainDir(TTO_PUBLIC) . '/private/tto-coffee-and-tea-1/config.php';
+    }
+
+    /**
+     * The domain folder above public_html, whether the site is public_html itself (production:
+     * domains/ttocoffeeandtea.constntdev.com/public_html) or a folder inside it (staging:
+     * domains/dev.constntdev.com/public_html/tto-coffee-and-tea-1). Locally there's no public_html:
+     * two levels up, as before.
+     */
+    public static function domainDir(string $publicDir): string
+    {
+        $p = rtrim(str_replace('\\', '/', $publicDir), '/');
+        for ($i = 0; $i < 3 && $p !== '' && $p !== dirname($p); $i++) {
+            if (basename($p) === 'public_html') {
+                return dirname($p);
+            }
+            $p = dirname($p);
+        }
+        return dirname($publicDir, 2);
     }
 
     /** @return array<string, string> */
