@@ -5,6 +5,7 @@ namespace Tto\Order;
 
 use Tto\Auth\Session;
 use Tto\Cafe\Ordering;
+use Tto\Http\RateLimit;
 use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\View\View;
@@ -49,6 +50,9 @@ final class OrderController
 
     public static function add(Request $req): Response
     {
+        if (!RateLimit::allow('cart', $req->ip)) {
+            return RateLimit::tooMany(($req->post['_ajax'] ?? '') === '1');
+        }
         $pid = (int) $req->input('product_id');
         // Checked on the server: while closed or paused the Add buttons are off, and a post is refused too.
         $state = Ordering::state(\Tto\Clock::now());
@@ -75,6 +79,9 @@ final class OrderController
 
     public static function update(Request $req): Response
     {
+        if (!RateLimit::allow('cart', $req->ip)) {
+            return RateLimit::tooMany(false);
+        }
         Cart::setQuantity($req->input('key'), (int) $req->input('quantity'));
         return Response::redirect(url('/order'));
     }
@@ -138,6 +145,10 @@ final class OrderController
      */
     public static function statusJson(Request $req, array $params): Response
     {
+        // Per visitor address, with or without a session (pre-launch security check), before any database read.
+        if (!RateLimit::allow('status', $req->ip)) {
+            return RateLimit::tooMany(true);
+        }
         $o = Orders::findByToken((string) ($params['token'] ?? ''));
         if ($o === null) {
             return Response::json(['error' => 'Not found'], 404);

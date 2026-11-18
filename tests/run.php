@@ -9,6 +9,9 @@ declare(strict_types=1);
 define('TTO_PUBLIC', dirname(__DIR__) . '/public');
 require TTO_PUBLIC . '/app/bootstrap.php';
 
+// Many test requests share one address and come faster than any person; the limit's own test turns it on.
+\Tto\Http\RateLimit::$enabled = false;
+
 $passed = 0;
 $failed = [];
 $skipped = [];

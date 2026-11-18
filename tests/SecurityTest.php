@@ -107,3 +107,43 @@ check('NO SECRETS IN THE REPOSITORY: config and .env are ignored, only examples 
     truthy(str_contains($cfg, "'DB_PASS' => '',") && str_contains($cfg, "'SETUP_KEY' => '',"), 'config.example.php has blank DB_PASS and SETUP_KEY');
     echo '          ' . count($tracked) . " tracked files: no .env, config.php or key files; .gitignore covers .env, /config.php and private/; examples have blank DB_PASS and SETUP_KEY\n";
 });
+
+check('RATE LIMITS on public routes: cart and the order status check allow 10 a second per visitor address, with or without a session', function () {
+    if (!useTestDatabase()) {
+        return 'skip'; // the requests let through read the database
+    }
+    \Tto\Http\RateLimit::$enabled = true;
+    try {
+        $ip = '2001:db8::' . bin2hex(random_bytes(4)); // a fresh address each run
+        $other = '2001:db8::' . bin2hex(random_bytes(4));
+        $token = str_repeat('0', 64);
+        $start = time();
+        while (time() === $start) {
+            usleep(5000); // start at the beginning of a second, so all requests fall in the same one
+        }
+        $codes = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $codes[] = App::handle(new Request('GET', '/order/' . $token . '/status.json', [], [], $ip))->status;
+        }
+        same(array_fill(0, 10, 404), array_slice($codes, 0, 10), 'the first 10 status checks in a second go through (made-up link: 404)');
+        $limited = App::handle(new Request('GET', '/order/' . $token . '/status.json', [], [], $ip));
+        same(429, $codes[10], 'the 11th is refused');
+        same(429, $limited->status, 'and so is the next');
+        same('1', $limited->headers['Retry-After'] ?? '', 'with Retry-After: 1');
+        same(404, App::handle(new Request('GET', '/order/' . $token . '/status.json', [], [], $other))->status, 'another visitor is not affected');
+
+        $tok = \Tto\Auth\Csrf::token();
+        $cart = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $path = $i % 2 ? '/cart/add' : '/cart/update';
+            $cart[] = App::handle(new Request('POST', $path, [\Tto\Auth\Csrf::FIELD => $tok, 'product_id' => '1', 'key' => 'x', 'quantity' => '1', '_ajax' => '1'], [], $ip))->status;
+        }
+        truthy(!in_array(429, array_slice($cart, 0, 10), true), 'the first 10 cart requests go through');
+        same(429, $cart[10], 'the 11th cart request is refused (add and update share the limit)');
+        sleep(1);
+        truthy(App::handle(new Request('GET', '/order/' . $token . '/status.json', [], [], $ip))->status !== 429, 'a second later it works again');
+        echo '          status check: ' . implode(',', $codes) . '; cart: ' . implode(',', $cart) . "; other address 404; after 1 s allowed again\n";
+    } finally {
+        \Tto\Http\RateLimit::$enabled = false;
+    }
+});
