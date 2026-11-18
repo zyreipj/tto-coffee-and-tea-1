@@ -1053,5 +1053,5 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Her project page says "What we need from you: Nothing right now", even after a reload, and the overview has no request either. So she can't answer "Review the website on staging", which the team side shows as Waiting for client, needed by 26 Nov.
   - The same page shows "Quality and client review: complete" and "Stage 5 of 6: Launch", although "Client review on staging" isn't done (team side: 3 of 4).
   - The shared release does show correctly under "Preview your website".
-  - Earlier approval requests did reach her (Stages 15 and 21, through the emailed notice).
+  - Earlier approval requests did reach her (Stages 13 and 16, through the emailed notice).
   - Mika was signed out without answering. Nothing was submitted for her.
