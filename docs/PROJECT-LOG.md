@@ -965,3 +965,9 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **ConstntDev:** a staging release was recorded ("Build complete, ready for testing", `1fc01f6`, team only), and test run 1 was completed against it.
 - **Launch notes:** check that the CDN bot check doesn't block PageSpeed, search engines or link previews on the live domain. Hostinger re-encodes JPEGs (files intact).
 - **Evidence:** `evidence/testing/README.md`, `lighthouse-summary.txt`, and phone screenshots from the real order, Chrome and Edge.
+- **Sent for review** (ConstntDev, 18 Nov):
+  - All 5 criteria ticked.
+  - Evidence: the auto-added "Test run 1, completed" link (Test results), plus links to the report and to the screenshots folder at `2af3a11`.
+  - A summary note for the reviewer.
+- **ConstntDev finding:** the task was unassigned. Until it was assigned (Edit task → assignee → Save task), criteria ticks didn't persist and the evidence form didn't show the URL field. ConstntDev gave no message explaining either.
+- **Next:** the Owner approves "Test the site".
