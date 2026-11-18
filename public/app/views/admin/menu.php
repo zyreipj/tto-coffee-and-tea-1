@@ -21,7 +21,7 @@ $count = array_sum(array_map(static fn ($g) => count($g['items']), $groups));
 <tbody>
 <?php foreach ($g['items'] as $p): $sold = (int) $p['is_sold_out'] === 1; $shown = (int) $p['is_active'] === 1; ?>
 <tr<?= $shown ? '' : ' class="row-off"' ?>>
-<td><?php if ($p['photo_path']): ?><img class="thumb-s<?= $p['photo_crop'] === 'bottom' ? ' crop-bottom' : '' ?>" src="<?= e(url($p['photo_path'])) ?>" alt="" loading="lazy"><?php endif; ?></td>
+<td><?php if ($p['photo_path']): ?><img class="thumb-s<?= $p['photo_crop'] === 'bottom' ? ' crop-bottom' : '' ?>" src="<?= e(thumb_url((string) $p['photo_path'])) ?>" alt="" loading="lazy"><?php endif; ?></td>
 <td><b><?= e($p['name']) ?></b><?php if (!$shown): ?> <span class="tag-off">Hidden</span><?php endif; ?></td>
 <td class="num"><?= e(peso((int) $p['price'])) ?></td>
 <td><form method="post" action="<?= e(url('/admin/menu/' . (int) $p['id'] . '/sold-out')) ?>"><?= Csrf::field() ?><input type="hidden" name="sold_out" value="<?= $sold ? '0' : '1' ?>">

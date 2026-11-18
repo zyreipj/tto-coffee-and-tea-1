@@ -4,9 +4,9 @@ $addr = Details::addressLines(); ?>
 <footer class="site-footer"><div class="wrap">
 <p class="big">See you at the counter.</p>
 <div class="cols">
-<div><h4>T'TO Coffee and Tea</h4><p class="small">Your neighbourhood café in Santa Rosa, Laguna since 2021. Order ahead for pickup and pay when you collect.</p></div>
-<div><h4>Visit</h4><p class="small"><?= e($addr[0]) ?><?php if (isset($addr[1])): ?><br><?= e($addr[1]) ?><?php endif; ?><?php if (Details::areSamples()): ?> <span class="sample">Sample</span><?php endif; ?><br><?= e(Details::hoursLine()) ?></p></div>
-<div><h4>Explore</h4><p class="small"><a href="<?= e(url('/menu')) ?>">Menu</a><br><a href="<?= e(url('/order')) ?>">Order for pickup</a><br><a href="<?= e(url('/about')) ?>">About</a><br><a href="<?= e(url('/visit')) ?>">Visit us</a></p></div>
+<div><h2 class="foot-h">T'TO Coffee and Tea</h2><p class="small">Your neighbourhood café in Santa Rosa, Laguna since 2021. Order ahead for pickup and pay when you collect.</p></div>
+<div><h2 class="foot-h">Visit</h2><p class="small"><?= e($addr[0]) ?><?php if (isset($addr[1])): ?><br><?= e($addr[1]) ?><?php endif; ?><?php if (Details::areSamples()): ?> <span class="sample">Sample</span><?php endif; ?><br><?= e(Details::hoursLine()) ?></p></div>
+<div><h2 class="foot-h">Explore</h2><p class="small"><a href="<?= e(url('/menu')) ?>">Menu</a><br><a href="<?= e(url('/order')) ?>">Order for pickup</a><br><a href="<?= e(url('/about')) ?>">About</a><br><a href="<?= e(url('/visit')) ?>">Visit us</a></p></div>
 </div>
 <div class="fine">© <?= e(date('Y')) ?> T'TO Coffee and Tea. Concept project / demonstration business. Café details shown are samples.</div>
 </div></footer>

@@ -31,8 +31,8 @@ $photo = static fn (array $p): string => $p['photo_path'] ? url((string) $p['pho
 <div class="actions d4" data-in><a class="btn light" href="<?= e(url('/order')) ?>"><?= icon('bag') ?>Order for pickup</a><a class="btn outline" href="<?= e(url('/menu')) ?>">See the menu</a></div>
 <div class="facts d5" data-in><div><b><?= e($hoursFact[0]) ?></b><?= e($hoursFact[1]) ?></div><div><b><?= (int) $lead ?> minutes</b>Earliest pickup</div><div><b>Cash or GCash</b>Pay at the counter</div></div>
 </div>
-<div class="arch d2" data-in><img src="<?= e(asset('img/hero/golden-light-coffee-shop.jpg')) ?>" alt="Inside the café: sunlit tables and the coffee counter" width="460" height="575">
-<div class="badge"><img src="<?= e(asset('img/logo/french-style-coffee-uncle-cafe-badge.png')) ?>" alt="">Say hi to Tito</div></div>
+<div class="arch d2" data-in><img src="<?= e(asset('img/hero/golden-light-coffee-shop-920.jpg')) ?>" srcset="<?= e(asset('img/hero/golden-light-coffee-shop-920.jpg')) ?> 920w, <?= e(asset('img/hero/golden-light-coffee-shop.jpg')) ?> 1400w" sizes="(min-width: 1100px) 460px, 90vw" alt="Inside the café: sunlit tables and the coffee counter" width="460" height="575" fetchpriority="high">
+<div class="badge"><img src="<?= e(asset('img/logo/badge-96.png')) ?>" alt="" width="48" height="56">Say hi to Tito</div></div>
 </div></section>
 
 <?php if (!empty($flash)): ?><div class="wrap"><div class="notice ok mt" role="status" id="added"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div></div><?php endif; ?>
@@ -64,10 +64,10 @@ $photo = static fn (array $p): string => $p['photo_path'] ? url((string) $p['pho
 <?php if ($takeHome !== []): ?>
 <section class="section"><div class="wrap split even align-start">
 <div><h2>Take T'TO home</h2><p class="lede">Three coffee roasts in 250 g bags, and four teas in boxes of ten bags.</p>
-<div class="arch square-arch"><img src="<?= e(asset('img/hero/artisanal-coffee-trio-with-pouring-espresso.jpg')) ?>" alt="Espresso pouring into a cup beside iced coffees" loading="lazy"></div></div>
+<div class="arch square-arch"><img src="<?= e(asset('img/hero/artisanal-coffee-trio-with-pouring-espresso-800.jpg')) ?>" alt="Espresso pouring into a cup beside iced coffees" loading="lazy"></div></div>
 <ul class="board">
 <?php foreach ($takeHome as $p): ?>
-<li class="item<?= (int) $p['is_sold_out'] === 1 ? ' soldout' : '' ?>"><div class="thumb"><?php if ($photo($p) !== ''): ?><img src="<?= e($photo($p)) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
+<li class="item<?= (int) $p['is_sold_out'] === 1 ? ' soldout' : '' ?>"><div class="thumb"><?php if ($p['photo_path']): ?><img src="<?= e(thumb_url((string) $p['photo_path'])) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
 <div><div class="top"><h3><?= e($p['name']) ?></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?= View::partial('partials/add-button', ['p' => $p, 'ordering' => $ordering, 'tone' => 'primary', 'back' => 'home']) ?></div></div></li>
@@ -81,5 +81,5 @@ $photo = static fn (array $p): string => $p['photo_path'] ? url((string) $p['pho
 <p class="lede"><?= e(Details::address()) ?><?php if (Details::areSamples()): ?> <span class="sample">Sample address</span><?php endif; ?></p>
 <p><?= e(Details::sameEveryDay($week) ? 'Open daily, ' . Hours::label(reset($week)['opens_at']) . ' to ' . Hours::label(reset($week)['closes_at']) . '.' : Details::hoursLine($week) . '.') ?> Last online order <?= e(Details::lastOnlineOrder($week)) ?>.</p>
 <a class="btn primary" href="<?= e(url('/visit')) ?>"><?= icon('pin') ?>Directions and hours</a></div>
-<div class="tile lifted"><div class="ph wide"><img src="<?= e(asset('img/hero/cozy-cafe-drinks-in-sunlight.jpg')) ?>" alt="Coffee drinks on a sunlit café table" loading="lazy"></div></div>
+<div class="tile lifted"><div class="ph wide"><img src="<?= e(asset('img/hero/cozy-cafe-drinks-in-sunlight-800.jpg')) ?>" alt="Coffee drinks on a sunlit café table" loading="lazy"></div></div>
 </div></section>

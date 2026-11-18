@@ -18,7 +18,7 @@ $tabs = [['orders', '/staff', 'Orders', ['owner', 'staff']], ['menu', '/admin/me
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($title) ?> | T'TO café team</title>
 <meta name="theme-color" content="#2E1708">
-<link rel="icon" type="image/png" href="<?= e(asset('img/logo/french-style-coffee-uncle-cafe-badge.png')) ?>">
+<link rel="icon" type="image/png" href="<?= e(asset('img/logo/favicon-64.png')) ?>">
 <link rel="preload" href="<?= e(url('assets/fonts/source-sans-3-normal-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/tto.css')) ?>">

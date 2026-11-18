@@ -34,6 +34,17 @@ function asset(string $path): string
     return url('assets/' . $path) . '?v=' . $v;
 }
 
+/**
+ * The small copy of a menu photo for the round thumbnails (320 px wide; Test the site, speed fix).
+ * Seed photos have theirs in assets/img/menu/thumb/, uploads in uploads/menu/thumb/. Falls back to
+ * the full photo when no thumbnail exists.
+ */
+function thumb_url(string $photoPath): string
+{
+    $thumb = preg_replace('#^(assets/img/menu|uploads/menu)/([^/]+)$#', '$1/thumb/$2', $photoPath);
+    return url(is_string($thumb) && $thumb !== $photoPath && is_file(TTO_PUBLIC . '/' . $thumb) ? $thumb : $photoPath);
+}
+
 /** Peso amount, whole pesos: 1234 -> ₱1,234 */
 function peso(int $amount): string
 {

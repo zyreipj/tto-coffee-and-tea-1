@@ -19,7 +19,7 @@ $extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name'])
 <?php if ($c['slug'] === 'drinks'): ?><p class="muted small">One size. Hot or iced at the same price.<?= $extraText !== '' ? ' Extras for coffee and matcha drinks: ' . e($extraText) . '.' : '' ?></p><?php endif; ?>
 <ul class="board two">
 <?php foreach ($g['items'] as $p): $sold = (int) $p['is_sold_out'] === 1; ?>
-<li class="item<?= $sold ? ' soldout' : '' ?>"><div class="thumb<?= $p['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($p['photo_path']): ?><img src="<?= e(url($p['photo_path'])) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
+<li class="item<?= $sold ? ' soldout' : '' ?>"><div class="thumb<?= $p['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($p['photo_path']): ?><img src="<?= e(thumb_url((string) $p['photo_path'])) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
 <div><div class="top"><h3><?= e($p['name']) ?></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?php $chips = Menu::chips($p); if ($chips): ?><div class="chips"><?php foreach ($chips as $ch): ?><span class="chip"><?= e($ch) ?></span><?php endforeach; ?></div><?php endif; ?>

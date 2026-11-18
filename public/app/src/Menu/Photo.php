@@ -14,6 +14,7 @@ final class Photo
 {
     public const MAX_BYTES = 8 * 1024 * 1024;
     public const MAX_SIDE = 900;
+    public const THUMB_WIDTH = 320;
     private const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     /**
@@ -69,6 +70,15 @@ final class Photo
         }
         $name = bin2hex(random_bytes(12)) . '.jpg';
         $ok = imagejpeg($dst, $dir . '/' . $name, 82);
+        // Small copy for the round thumbnails on the menu and editor (keeps phones fast).
+        $tw = min(self::THUMB_WIDTH, $nw);
+        $th = max(1, (int) round($nh * $tw / $nw));
+        $thumb = imagecreatetruecolor($tw, $th);
+        imagecopyresampled($thumb, $dst, 0, 0, 0, 0, $tw, $th, $nw, $nh);
+        if ($ok && (is_dir($dir . '/thumb') || mkdir($dir . '/thumb', 0755, true))) {
+            imagejpeg($thumb, $dir . '/thumb/' . $name, 78);
+        }
+        imagedestroy($thumb);
         imagedestroy($src);
         imagedestroy($dst);
         if (!$ok) {
@@ -82,6 +92,7 @@ final class Photo
     {
         if ($path !== null && preg_match('#^uploads/menu/[0-9a-f]{24}\.jpg$#', $path)) {
             @unlink(TTO_PUBLIC . '/' . $path);
+            @unlink(TTO_PUBLIC . '/uploads/menu/thumb/' . basename($path));
         }
     }
 }

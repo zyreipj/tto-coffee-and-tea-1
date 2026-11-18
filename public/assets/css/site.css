@@ -194,4 +194,7 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .map-box{aspect-ratio:4/3;border-radius:var(--r-md);background:radial-gradient(circle at 50% 45%,#F3E3C6 0 18%,transparent 19%),repeating-linear-gradient(0deg,#F6ECDB 0 38px,#EFE2CB 38px 40px),repeating-linear-gradient(90deg,transparent 0 38px,#EFE2CB 38px 40px);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--coffee);font-weight:600;flex-direction:column;gap:6px;padding:var(--s4)}
 .hours-list td.num{white-space:nowrap}
 
+/* Footer column titles are h2 for heading order (Test the site); same look as the approved h4 */
+.site-footer h2.foot-h{color:var(--crema);font-size:var(--fs-md)}
+
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}.ocard.just-in{animation:none;box-shadow:0 0 0 3px var(--brass-soft),var(--e1)}}

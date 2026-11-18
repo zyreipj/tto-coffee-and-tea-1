@@ -41,7 +41,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 <div class="split mt-lg">
 <?php if ($item !== null): ?>
 <div class="panel">
-<div class="item-head"><div class="thumb<?= $item['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($item['photo_path']): ?><img src="<?= e(url($item['photo_path'])) ?>" alt=""><?php endif; ?></div>
+<div class="item-head"><div class="thumb<?= $item['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($item['photo_path']): ?><img src="<?= e(thumb_url((string) $item['photo_path'])) ?>" alt="" width="88" height="106"><?php endif; ?></div>
 <div class="item-head-text"><h2 class="h-md"><?= e($item['name']) ?></h2><p class="muted small no-mb"><?= e($item['description']) ?></p><span class="price"><?= e(peso((int) $item['price'])) ?></span></div></div>
 <hr class="rule">
 <?php if ($itemError): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($itemError) ?></span></div><?php endif; ?>
