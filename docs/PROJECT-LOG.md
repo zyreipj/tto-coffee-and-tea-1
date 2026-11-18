@@ -1103,3 +1103,32 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **For production:** confirm the database user's privileges, and that the rate-limit folder can be created next to the production config.
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 1:29 AM (self-approval; "Done (approved)"). The project is at 25 of 32 tasks.
 - **Next:** "Prepare production and re-check the hosting". It needs Owner decisions on the domain, the production hosting setup, and the café's real details before go-live.
+
+## Stage 33 — Launch: Prepare production and re-check the hosting (2026-11-19) — IN PROGRESS
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Task assigned** to PAUL JAMES CONSTANTINO.
+- **Hosting re-check** (read-only Hostinger API): CONSTNTDEV's order 200307507 is still `hostinger_business`, active, the same plan confirmed on 13 Nov. Nothing to buy. The staging database uses 2 MB of 3 GB; database users have Hostinger's default full rights on their own database only.
+- **Owner decisions (chat):**
+  - live address **ttocoffeeandtea.constntdev.com**;
+  - **kept out of search** (fictional café);
+  - **the marked sample café details stay**;
+  - Claude Code creates the website, and the Owner creates the database and writes the config.
+
+  Recorded in `docs/DECISIONS.md` and `docs/ARCHITECTURE.md`.
+- **Website created** (`hosting_websites_create`, setup completed in 8 s): `ttocoffeeandtea.constntdev.com`.
+  - Its own addon website, folder `/home/u786398934/domains/ttocoffeeandtea.constntdev.com/public_html`.
+  - DNS resolves; HTTP redirects with 301 to HTTPS; Hostinger's placeholder is served.
+  - Certificate for the name, valid to 16 Feb 2027.
+  - Not created by Claude Code: the database, because the API needs the password in the request, and Claude Code doesn't handle production passwords.
+- **Code for production** (`2316058`, `fd8e6f0`, deployed to staging, tag `staging-20261119-0133`; 78/78 tests):
+  - Indexing now needs `APP_ENV=production` **and** `SEARCH_INDEXING=on`. Off by default, so production sends noindex, `X-Robots-Tag` and robots `Disallow: /` like staging.
+  - The server config is found next to `public_html` whether the site is a folder inside it (staging) or `public_html` itself (production) (`Config::domainDir`).
+  - `scripts/config.production.example.php` has the production settings with blank database values.
+  - Staging rechecked: pages 200, 25 menu items, noindex and Disallow as before.
+- **Backups:** Hostinger's daily backups cover `public_html` (code and menu photos in `uploads/`) and the databases. The `private/` folder (config, rate-limit counters) isn't covered; the config is rebuilt from the example plus the password the Owner holds.
+- **Next (Owner):**
+  - create the production database in hPanel;
+  - write the server config from the example, with a `SETUP_KEY` for the first setup.
+- **Then (Claude Code):** deploy the release to production (needs the Owner's approval as a production deploy), run setup, and check.

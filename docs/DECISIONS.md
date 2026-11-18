@@ -22,7 +22,8 @@ Decisions recorded during Planning and Design, all within the approved plan:
 | 13 Nov 2026 | Design direction, then page designs v2 (modern and warm, purposeful motion) | Owner; client sign-off | `docs/DESIGN.md` | **[Confirmed / Approved]** |
 | 13 Nov 2026 | Page text approved as written | Client | Design review sign-off | **[Confirmed / Approved]** |
 | 13 Nov 2026 | Technical details P1–P9 for the build: P1 code layout, P2 request flow and polling (5 s order screen, 10 s order page), P3 tables, P4 customer details removed 30 days after pickup or cancellation, P5 routes, P6 no email (owner resets staff passwords; CONSTNTDEV resets the owner's), P7 order limits, P8 file upload deploys with git-tagged rollback, P9 web copies of photos and fonts in the repository | Owner as Project Lead (chat, during the package task) | ARCHITECTURE, DATABASE, API, SECURITY, DEPLOYMENT, CONTENT, DEVELOPMENT-RULES | **[Confirmed / Approved]** |
+| 19 Nov 2026 | Launch setup: live address https://ttocoffeeandtea.constntdev.com (its own website on CONSTNTDEV's Hostinger Business plan, no purchase); production kept out of search (noindex and robots Disallow, switch SEARCH_INDEXING off) because T'TO is a fictional café; the marked sample café details stay; Claude Code creates the website, the Owner creates the production database and writes the server config | Owner (chat, "Prepare production and re-check the hosting") | ARCHITECTURE, DEPLOYMENT, ENVIRONMENT, SECURITY | **[Confirmed / Approved]** |
 
 ## Still to decide
 
-- **[Pending Decision]** The exact production web address (on a CONSTNTDEV address). Needed at Launch ("Prepare production and re-check the hosting"); it doesn't affect the build.
+- None for the launch setup (the live address was decided on 19 Nov 2026).
