@@ -1075,7 +1075,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - the domain (Mika asked for help choosing one closer to launch).
 - **Next:** Launch stage. "Pre-launch security check" and "Prepare production and re-check the hosting" can start.
 
-## Stage 32 — Launch: Pre-launch security check (2026-11-19) — IN PROGRESS
+## Stage 32 — Launch: Pre-launch security check (2026-11-19) — SENT FOR REVIEW
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -1087,4 +1087,17 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - Pass: database access rules, file storage, server login checks, secrets.
   - **Fail: rate limits.** `/cart/add`, `/cart/update` and `/order/{token}/status.json` (for a visitor without a session) have no limit. Low severity; recommendation: fix before launch.
   - Score: 4 of 5 (80%).
-- **Next:** the Owner decides the rate-limit finding (approve the fix, or accept an exception). Then fix, re-check and upload again.
+- **Owner decision:** "Approve the fix" (chat). Recorded on the Security tab as "Fix approved", with a note.
+- **Checked first:** Hostinger's CDN passes the visitor's own address in `REMOTE_ADDR`, so per-visitor limits work (including the existing order limit).
+  - How: a throwaway page with a random name showed only the caller's own headers, read once and deleted (204, then 404).
+- **Fix** (`c978469`, `e583989`):
+  - New `Tto\Http\RateLimit`: 10 requests a second per visitor address for `/cart/add` and `/cart/update` (shared) and `/order/{token}/status.json`, with or without a session, before any database read. Refusals get 429 with `Retry-After: 1`.
+  - Counters are small files in `private/tto-coffee-and-tea-1/rate-limit` next to `config.php`. The first deploy used the shared temporary folder, which isn't writable on Hostinger; the limiter stayed open by design, and it now logs when that happens.
+  - Test: `SecurityTest` "RATE LIMITS on public routes". 77/77 pass.
+- **Staging:** deployed and tagged `staging-20261119-0117`. Recorded in ConstntDev as the team-only release "Pre-launch security fix".
+  - 30 simultaneous status checks: 20 through, 10 refused with 429, allowed again after 2 s.
+  - 20 cart posts with a real session: 10 through, 10 refused.
+  - Identical simultaneous requests are merged by the CDN, so the bursts used distinct query strings.
+- **Re-check (run 2, release `e583989`):** 5 of 5 (100%). ConstntDev: "Ready. Every check passes". The security pack for run 2 was added to the task automatically.
+- **Sent for review:** 5 criteria ticked (no exceptions were needed). Status: In review, for the Owner.
+- **For production:** confirm the database user's privileges, and that the rate-limit folder can be created next to the production config.
