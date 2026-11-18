@@ -1046,3 +1046,12 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - ConstntDev's own database password was also changed, and every `/app` page showed "Something went wrong".
   - The Owner fixed it.
   - Rechecked: the project shows 23 of 32 tasks done, with Quality and client review at 3 of 4. "Client review on staging" still shows the shared release (done) and Mika's request "Review the website on staging" as Waiting for client. Nothing else changed.
+- **Customer role (Owner: "You answer as Mika"), 19 Nov:**
+  - **Review:** Claude Code first reviewed the staging site as the customer. No content or price errors; About matches the menu. Open points already on record: the café details are samples, and Mika's café-owner sign-in hasn't been passed to her.
+  - **Sign-in:** the Owner's session was signed out, and Mika's client area was signed in with her stored staging test password (Stage 5b).
+- **ConstntDev finding (blocks this task):** Mika's client area doesn't show the request.
+  - Her project page says "What we need from you: Nothing right now", even after a reload, and the overview has no request either. So she can't answer "Review the website on staging", which the team side shows as Waiting for client, needed by 26 Nov.
+  - The same page shows "Quality and client review: complete" and "Stage 5 of 6: Launch", although "Client review on staging" isn't done (team side: 3 of 4).
+  - The shared release does show correctly under "Preview your website".
+  - Earlier approval requests did reach her (Stages 15 and 21, through the emailed notice).
+  - Mika was signed out without answering. Nothing was submitted for her.
