@@ -68,9 +68,19 @@ final class RateLimit
     {
         $dir = (string) Config::get('RATE_LIMIT_DIR', '');
         if ($dir === '') {
-            $dir = rtrim(sys_get_temp_dir(), '/\\') . '/tto-rate-limit';
+            // On the server: next to config.php, outside public_html (Hostinger doesn't let the site
+            // write to the shared temporary folder). Locally: the system's temporary folder.
+            $server = Config::defaultServerFile();
+            $dir = is_file($server)
+                ? dirname($server) . '/rate-limit'
+                : rtrim(sys_get_temp_dir(), '/\\') . '/tto-rate-limit';
         }
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            error_log('[tto] rate limit off: cannot create ' . $dir);
+            return null;
+        }
+        if (!is_writable($dir)) {
+            error_log('[tto] rate limit off: cannot write to ' . $dir);
             return null;
         }
         return $dir;
