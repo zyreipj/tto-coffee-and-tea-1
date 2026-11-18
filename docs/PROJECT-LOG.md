@@ -942,3 +942,26 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 **Approved by the Owner** (chat; confirmed in the app on 18 Nov 2026 at 12:10 PM, recorded as "approved their own work"; the Owner completed the confirmation in the browser pane). Status: Done (approved), 21 of 32 tasks.
 
 **Next:** "Test the site", "Client review on staging" and "Test ordering end to end" (Quality and client review).
+
+## Stage 29 — Quality and client review: Test the site (2026-11-18) — SENT FOR REVIEW
+
+**Role:** Constant Development (developer, Claude Code).
+
+- **Tools:**
+  - With the Owner's approval, Lighthouse 12.8.2 was downloaded from npm into a temporary folder.
+  - Chrome 157 and Edge 157 were driven over the DevTools protocol by a small Node script.
+  - Hostinger's CDN shows automated browsers a "Checking your browser" page on staging, so the Lighthouse and two-browser runs used the local build (same code). Staging was tested with curl scripts and the built-in browser.
+- **Results:**
+  - A link crawl found 159 links and files, all OK.
+  - A real order on staging (TTO-0003, phone size, real clicks): checkout errors shown, then staff moved it through every status, and the customer page followed in 1.3–4.4 s.
+  - Earlier acceptance criteria were rechecked for all 11 completed tasks (76 tests, plus a read-only staging recheck on the release).
+  - Chrome and Edge: 14 pages at 375, 768 and 1280 px with no sideways scroll; keyboard sweeps with the skip link first on 28/28 and visible focus at every stop.
+  - Lighthouse: accessibility 100 on every page, best practices 100, performance 80–99.
+- **Fixed** (`ebf3d7e`, `87f930c`, `1fc01f6`):
+  - Images: smaller copies of the approved images (320 px thumbnails, also for owner uploads; 920 px hero; 800 px section photos; small badge and favicon). Page weight halved, and performance rose from 73–89 to 80–99.
+  - Footer heading order.
+  - Focus outline on the time and date pickers.
+  - Checkout errors brought into view. The first version was undone by the browser's scroll restoration; it now runs after load.
+- **ConstntDev:** a staging release was recorded ("Build complete, ready for testing", `1fc01f6`, team only), and test run 1 was completed against it.
+- **Launch notes:** check that the CDN bot check doesn't block PageSpeed, search engines or link previews on the live domain. Hostinger re-encodes JPEGs (files intact).
+- **Evidence:** `evidence/testing/README.md`, `lighthouse-summary.txt`, and phone screenshots from the real order, Chrome and Edge.

@@ -1,0 +1,13 @@
+Lighthouse 12.8.2, mobile (simulated slow 4G, 4x CPU), local build = same code as staging release staging-20261118-1330 (staging blocks automated browsers; the local server has no compression or caching, so these are pessimistic).
+home: a11y 100, perf 80, best practices 100, LCP 4.9 s, 913 KiB
+menu: a11y 100, perf 93, best practices 100, LCP 3.0 s, 815 KiB
+order: a11y 100, perf 98, best practices 100, LCP 2.4 s, 240 KiB
+about: a11y 100, perf 92, best practices 100, LCP 3.2 s, 650 KiB
+visit: a11y 100, perf 98, best practices 100, LCP 2.4 s, 241 KiB
+order-page: a11y 100, perf 97, best practices 100, LCP 2.4 s, 299 KiB
+team-login: a11y 100, perf 99, best practices 100, LCP 2.0 s, 228 KiB
+staff-orders: a11y 100, perf 96, best practices 100, LCP 2.3 s, 234 KiB
+admin-menu: a11y 100, perf 90, best practices 100, LCP 3.3 s, 894 KiB
+admin-hours: a11y 100, perf 99, best practices 100, LCP 1.8 s, 156 KiB
+admin-summary: a11y 100, perf 98, best practices 100, LCP 2.1 s, 211 KiB
+admin-team: a11y 100, perf 99, best practices 100, LCP 1.8 s, 154 KiB
