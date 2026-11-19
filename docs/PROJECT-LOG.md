@@ -1193,3 +1193,15 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Checked live:** `/team/forgot` 200, the sign-in page links to it, the made-up-address reply is neutral, an unknown token answers 410 with `no-store`, and code and SQL files answer 403. The `.htaccess` `Referrer-Policy` takes precedence over the page's `no-referrer`. That's fine: the site-wide policy never sends the path to other sites.
 - **Mail settings:** the first reset email didn't go out because `config.php` still had the example values for `MAIL_USER`, `MAIL_PASS` and `MAIL_FROM` (Hostinger's outbound log was empty). The Owner corrected them and signed in as the owner.
 - **Change request in ConstntDev: not possible.** The project is Completed, and its Changes tab is read-only ("No change requests", with no form). **Finding (ConstntDev):** there's no way to record a change requested after completion, such as a care or maintenance change, on a completed project. Recorded here and in DECISIONS.md instead.
+
+---
+
+## CONSTNTDEV case study published (20 Nov 2026)
+
+The Owner asked for this project to become the first public case study on the CONSTNTDEV website, on staging and production. The site itself stays where it is.
+
+- **Plan:** approved by the Owner. The plan and copy are in the session notes; the copy is in the ConstntDev editor.
+- **ConstntDev change:** case studies can now show screenshots (Decision 112, PR #92). It's live on both sites; the Owner applied the migration on each database.
+- **Screenshots:** 13 taken on the live site and 12 used, plus the cover (`evidence/case-study/`). Sample order TTO-0011 was placed and moved to Picked up for them.
+- **Published by the Owner** on staging (linked to TTO-COFFEE-AND-TEA-1) and on production: https://app.constntdev.com/case-studies/tto-coffee-and-tea. It's labelled Demonstration, with a note that the café and its people are samples. Mika isn't named or quoted, and there are no business results, only the checks recorded here.
+- **Checked** on both sites at desktop width and 375 px.

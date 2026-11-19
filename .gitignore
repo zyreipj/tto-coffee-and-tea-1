@@ -22,3 +22,7 @@ __pycache__/
 # Photos uploaded by the owner on a server or locally (not part of the code)
 public/uploads/menu/*
 !public/uploads/menu/.gitkeep
+
+# Case study: uncleaned captures and upload copies stay local
+evidence/case-study/raw/
+evidence/case-study/upload/
