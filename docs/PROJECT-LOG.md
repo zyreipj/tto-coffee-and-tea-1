@@ -1104,7 +1104,7 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Approved** by PAUL JAMES CONSTANTINO in ConstntDev on 19 Nov 2026, 1:29 AM (self-approval; "Done (approved)"). The project is at 25 of 32 tasks.
 - **Next:** "Prepare production and re-check the hosting". It needs Owner decisions on the domain, the production hosting setup, and the café's real details before go-live.
 
-## Stage 33 — Launch: Prepare production and re-check the hosting (2026-11-19) — IN PROGRESS
+## Stage 33 — Launch: Prepare production and re-check the hosting (2026-11-19) — DONE (approved) · PLAN CHANGED
 
 **Role:** Constant Development (developer, Claude Code).
 
@@ -1128,7 +1128,35 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - `scripts/config.production.example.php` has the production settings with blank database values.
   - Staging rechecked: pages 200, 25 menu items, noindex and Disallow as before.
 - **Backups:** Hostinger's daily backups cover `public_html` (code and menu photos in `uploads/`) and the databases. The `private/` folder (config, rate-limit counters) isn't covered; the config is rebuilt from the example plus the password the Owner holds.
-- **Next (Owner):**
-  - create the production database in hPanel;
-  - write the server config from the example, with a `SETUP_KEY` for the first setup.
-- **Then (Claude Code):** deploy the release to production (needs the Owner's approval as a production deploy), run setup, and check.
+- **Plan changed (Owner, 19 Nov, before any database or deploy):** "let us actually not proceed with setting up ttocoffeeandtea.constntdev.com, just treat the current development as the final website since the purpose is for case study and portfolio for constntdev. but mark the remaining tasks and just add notes of this decision so we still follow the playbook". So no production database, config or deploy was made (see Stage 34).
+
+## Stage 34 — Launch and Handover closed under the Owner's decision: the current site is the final website (2026-11-19)
+
+**Role:** Constant Development (developer, Claude Code). **Owner decision (chat, 19 Nov):** treat the current site, https://tto-coffee-and-tea-1.dev.constntdev.com, as the final website for the case study, and close the remaining tasks with notes so the playbook record stays complete.
+
+- **Recorded in ConstntDev:** decision "The current site is the final website; no separate production launch" (Risks, issues, decisions; team only; affects Launch and Handover). Also recorded in `docs/DECISIONS.md` and `docs/ARCHITECTURE.md`.
+- **Handover choice:** asked how to close the Handover tasks, which ConstntDev only sends to review once real items exist, the Owner chose **"Short real versions"**.
+- **How each task was closed.** Approvals were made by the Owner's account (self-approval), as the Owner asked.
+  - **Prepare production and re-check the hosting** (approved 6:27 PM):
+    - "Re-checked before launch" recorded on the Hosting tab (2:07 AM).
+    - All 6 criteria are true for the current site, two of them worded "any…" (no existing site to back up, no client package).
+    - Deployment-checklist note added.
+    - The live address on the Launch tab = the current site. ConstntDev requires it before review, and it's accurate under the decision. A first note saying the Launch tab was unused was withdrawn and replaced.
+  - **Go live and check the live site** (approved 6:36 PM):
+    - Launch tab 4 of 4: launch approved (the Owner's decision, with the checks before it); deployment recorded as code `fd8e6f0`, tag `staging-20261119-0133`.
+    - Production check 1 completed: 12 areas passed, integrations not applicable. Checked live for it on 19 Nov:
+      - link crawl: 14 pages, 159 links, all 200;
+      - read-only recheck;
+      - the full ordering test (29/29; new test orders TTO-0009 picked up and TTO-0010 cancelled, hours restored);
+      - the main pages at 375 px (no sideways scroll or broken images);
+      - HTTPS, certificate to 10 Feb 2027, HSTS.
+    - "Staging protected or removed" was replaced with "No separate staging to protect: the current site is the live site".
+  - **Write the client guide** (approved): a short guide written and shared with Mika on the Handover tab. It covers signing in, the menu, opening hours, orders, sold out, pause, the daily summary, team accounts and help (inquire@constntdev.com). No passwords. Labels checked against the screens.
+  - **Write the technical notes** (approved): team-only notes on the Handover tab, covering the site and code, hosting and folders, the config path (secrets named only), the database, deploy and rollback, migrations, backups and maintenance.
+  - **Hand over access** (approved):
+    - Handover confirmed on the Handover tab with all three checklist items "Not applicable" and explained (CONSTNTDEV keeps hosting and access; nothing transferred; no team to train), and support details shared.
+    - Three criteria about transferring access were replaced by one recording this.
+  - **Walk the client through the site** (approved 6:49 PM): no session held (no real café team). Its two criteria were replaced by one recording this, and a session-notes note points to the client guide.
+  - Project at **31 of 32 tasks**.
+- **Not used:** the website `ttocoffeeandtea.constntdev.com`, created on 19 Nov (empty, Hostinger placeholder, certificate issued), is still on the Hostinger account. Removing it needs the Owner's OK.
+- **Remaining:** "Final confirmation" needs Mika's approved answer to a client request.
