@@ -1166,7 +1166,17 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Result: 32 of 32 tasks done.**
   - Handover tab at 3 of 5. Step 4, "Client's confirmation", is separate from the tasks; ConstntDev says it's needed for referral commission only.
   - Step 5, "Complete the project", has every check met. Completing makes the project read-only and tells the client.
-- **Owner decisions still open:**
-  - whether to complete the project in ConstntDev;
-  - whether to remove the unused `ttocoffeeandtea.constntdev.com` website from Hostinger;
-  - updating the stored test password for Mika's client area.
+- **Owner decisions (chat): "Complete it" and "Remove it".**
+  - **Unused website removed:** first checked that it held only Hostinger's `public_html/default.php` and that no database was assigned to it. Then `hosting_websites_delete` on `ttocoffeeandtea.constntdev.com` (accepted). It's gone from the account's website list and the address no longer answers; the final site still returns 200 on Home, Menu, Order and sign-in.
+  - **Project completed in ConstntDev** (19 Nov), with team-only lessons learned:
+    - tests and staging rechecks worked;
+    - the `commit -a` secrets incident;
+    - rotating two database passwords at once took both staging sites down;
+    - Hostinger's temp folder and CDN merging hid the rate-limit fix;
+    - unassigned tasks fail silently;
+    - suggestion: a case-study path in the playbook.
+
+    Status: **Completed**. Handover tab 4 of 5; step 4, "Client's confirmation", is left open (referral commission only).
+- **Still to tidy (Owner):** the stored test password for Mika's client area (`tto-mika-staging-client-password`) is outdated since the reset on 19 Nov.
+
+**PROJECT COMPLETE (19 Nov 2026).** Final website: https://tto-coffee-and-tea-1.dev.constntdev.com (code `fd8e6f0`), a CONSTNTDEV case study.

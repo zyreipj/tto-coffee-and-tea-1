@@ -84,7 +84,7 @@ Before the build (Planning and Design, for reference):
 
 ## In progress
 
-- **Final website (Owner decision, 19 Nov 2026):** the current site, https://tto-coffee-and-tea-1.dev.constntdev.com (code `fd8e6f0`), is the final website for the case study. There's no separate production launch. Launch tasks closed; Handover closed with short real versions (client guide, technical notes, handover marked not applicable). All 32 tasks done (Final confirmation approved by the client, 19 Nov). Completing the project in ConstntDev is the Owner's call.
+- **Final website (Owner decision, 19 Nov 2026):** the current site, https://tto-coffee-and-tea-1.dev.constntdev.com (code `fd8e6f0`), is the final website for the case study. There's no separate production launch. Launch tasks closed; Handover closed with short real versions (client guide, technical notes, handover marked not applicable). All 32 tasks done (Final confirmation approved by the client, 19 Nov). Project completed in ConstntDev on 19 Nov 2026; the unused ttocoffeeandtea.constntdev.com website was removed.
 
 - **Pre-launch security check** (approved 19 Nov 2026):
   - Run 1 on the client-approved release `4977b91` scored 4 of 5. Rate limits failed.
