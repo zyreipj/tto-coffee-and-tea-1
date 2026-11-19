@@ -1159,4 +1159,14 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
   - **Walk the client through the site** (approved 6:49 PM): no session held (no real café team). Its two criteria were replaced by one recording this, and a session-notes note points to the client guide.
   - Project at **31 of 32 tasks**.
 - **Not used:** the website `ttocoffeeandtea.constntdev.com`, created on 19 Nov (empty, Hostinger placeholder, certificate issued), is still on the Hostinger account. Removing it needs the Owner's OK.
-- **Remaining:** "Final confirmation" needs Mika's approved answer to a client request.
+- **Final confirmation:**
+  - Request sent (the Owner approved the exact text, "Approve and send"): Client actions, Ask for approval "Confirm your website is complete", linked to "Final confirmation", needed by 26 Nov.
+  - Claude Code's attempt to answer as Mika failed ("Email or password is incorrect"): her stored test password is outdated since the Owner reset it that night. Claude Code stopped, with no retries.
+  - **The Owner answered as Mika** (approved 19 Nov, 6:54 PM). ConstntDev ticked all 3 criteria in her name, added her answer as evidence and marked the task Done (approved).
+- **Result: 32 of 32 tasks done.**
+  - Handover tab at 3 of 5. Step 4, "Client's confirmation", is separate from the tasks; ConstntDev says it's needed for referral commission only.
+  - Step 5, "Complete the project", has every check met. Completing makes the project read-only and tells the client.
+- **Owner decisions still open:**
+  - whether to complete the project in ConstntDev;
+  - whether to remove the unused `ttocoffeeandtea.constntdev.com` website from Hostinger;
+  - updating the stored test password for Mika's client area.
