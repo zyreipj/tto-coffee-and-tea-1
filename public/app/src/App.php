@@ -69,6 +69,10 @@ final class App
         http_response_code($res->status);
         header_remove('X-Powered-By'); // don't advertise the PHP version
         $headers = Security::headers() + $res->headers;
+        // A page may only tighten the referrer policy (the password reset page sends none).
+        if (($res->headers['Referrer-Policy'] ?? '') === 'no-referrer') {
+            $headers['Referrer-Policy'] = 'no-referrer';
+        }
         if (session_status() === PHP_SESSION_ACTIVE) {
             $headers['Cache-Control'] = 'no-store';
         }

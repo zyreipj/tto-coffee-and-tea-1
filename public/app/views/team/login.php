@@ -17,6 +17,6 @@ use Tto\Auth\Csrf;
 <div class="field"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div>
 <button class="btn primary block" type="submit">Sign in</button>
 </form>
-<p class="hint mt">Forgot your password? Ask the café owner to set a new one. Owner: contact CONSTNTDEV.</p>
+<p class="hint mt"><a href="<?= e(url('/team/forgot')) ?>">Forgot your password?</a> Staff: ask the café owner to set a new one.</p>
 </div>
 </div>

@@ -22,6 +22,8 @@ The project's routes and endpoints.
 | GET `/order/{token}` | Holder of the link | — | Order page with status |
 | GET `/order/{token}/status.json` | Holder of the link | — | `{status, updated_at}` only |
 | GET/POST `/team/login`, POST `/team/logout` | Team | email, password | Session; rate-limited |
+| GET/POST `/team/forgot` | Owner (no sign-in) | email | Same reply for every address; emails a reset link to an active owner only; 3 an hour per email, 10 per address (change request, 19 Nov 2026) |
+| GET/POST `/team/reset/{token}` | Owner (from the email) | password, password_confirm | Single-use, 30 minutes; signs out other sessions; `no-store`, `no-referrer` |
 | GET `/staff` | Staff, owner | — | Order screen |
 | GET `/staff/orders.json` | Staff, owner | `since` (optional) | New and active orders for the board |
 | POST `/staff/orders/{id}/status` | Staff, owner | to_status, reason (for cancel) | Allowed transitions only; recorded in history |

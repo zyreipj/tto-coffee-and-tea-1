@@ -14,7 +14,7 @@ How the project reaches staging and the live site.
 
 Settings and secrets are set on the hosting, never in the repository. List each setting by name here.
 
-- **[Confirmed / Approved]** `config.php` outside `public_html` (`/home/u786398934/domains/dev.constntdev.com/private/tto-coffee-and-tea-1/config.php`), written by the Owner. Settings by name: `DB_HOST` (127.0.0.1), `DB_PORT` (3306), `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_ENV` (staging or production), `APP_URL`, `APP_TIMEZONE` (Asia/Manila), `SESSION_NAME`. Local development uses a git-ignored `.env`; `.env.example` lists the names with no values.
+- **[Confirmed / Approved]** `config.php` outside `public_html` (`/home/u786398934/domains/dev.constntdev.com/private/tto-coffee-and-tea-1/config.php`), written by the Owner. Settings by name: `DB_HOST` (127.0.0.1), `DB_PORT` (3306), `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_ENV` (staging or production), `APP_URL`, `APP_TIMEZONE` (Asia/Manila), `SESSION_NAME`, and for the owner's password reset email `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM` (change request, 19 Nov 2026). Local development uses a git-ignored `.env`; `.env.example` lists the names with no values.
 
 ## Rolling back
 

@@ -14,6 +14,7 @@ The data the project stores, and the rules around it.
 |---|---|---|
 | `users` | id, name, email (unique), password_hash, role ENUM('owner','staff'), is_active, created_at, last_login_at | Owner adds and disables staff |
 | `login_attempts` | id, email, ip, attempted_at, succeeded | For the login rate limit |
+| `password_resets` | id, email, ip, user_id, token_hash, created_at, expires_at, used_at | The owner's reset requests (migration 0007, change request 19 Nov 2026): the limits, and a SHA-256 hash of the emailed token, never the token. Rows older than a day are removed |
 | `categories` | id, slug, name, note, sort_order | drinks, beans ("250 g bags"), tea ("10 tea bags"), pastries |
 | `products` | id, category_id, name, description, price, photo_path, photo_crop ENUM('center','bottom'), allows_hot, allows_iced, allows_blended, is_active (shown on the menu), is_sold_out, sort_order, updated_at | Cold brew iced only; frappe blended only |
 | `extras` | id, name, price, is_active | Oat milk 30, Extra shot 40 |

@@ -44,6 +44,11 @@ return static function (Router $r): void {
     $r->get('/team/login', [Team::class, 'loginForm']);
     $r->post('/team/login', [Team::class, 'login']);
     $r->post('/team/logout', [Team::class, 'logout']);
+    // The owner's forgotten password, by email (change request, 19 Nov 2026)
+    $r->get('/team/forgot', [Team::class, 'forgotForm']);
+    $r->post('/team/forgot', [Team::class, 'forgot']);
+    $r->get('/team/reset/{token}', [Team::class, 'resetForm']);
+    $r->post('/team/reset/{token}', [Team::class, 'reset']);
 
     // One-time setup (404 unless config.php has SETUP_KEY; Owner decision 15 Nov 2026)
     $r->get('/team/setup', [\Tto\Team\SetupController::class, 'form']);

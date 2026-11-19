@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tto\Team;
 
 use Tto\Auth\Auth;
+use Tto\Auth\PasswordReset;
 use Tto\Auth\Session;
 use Tto\Auth\Users;
 use Tto\Http\Request;
@@ -12,7 +13,7 @@ use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
 
-/** Team sign-in, the order screen shell and team accounts (owner only). */
+/** Team sign-in, the owner's password reset, the order screen shell and team accounts (owner only). */
 final class TeamController
 {
     public static function loginForm(Request $req): Response
@@ -47,6 +48,74 @@ final class TeamController
         Auth::logout();
         Session::flash("You're signed out.");
         return Response::redirect(url('/team/login'));
+    }
+
+    /** "Forgot your password?" (change request, 19 Nov 2026): the owner gets a reset link by email. */
+    public static function forgotForm(Request $req): Response
+    {
+        return self::forgotPage('', false);
+    }
+
+    public static function forgot(Request $req): Response
+    {
+        $email = $req->input('email');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return self::forgotPage($email, false, 'Enter your email address, like name@example.com.', 422);
+        }
+        PasswordReset::request($email, $req->ip);
+        // The same reply for every address, so the form doesn't reveal who has an account.
+        return self::forgotPage($email, true);
+    }
+
+    public static function resetForm(Request $req, array $params): Response
+    {
+        $token = (string) ($params['token'] ?? '');
+        return self::resetPage($token, PasswordReset::userFor($token) !== null);
+    }
+
+    public static function reset(Request $req, array $params): Response
+    {
+        $token = (string) ($params['token'] ?? '');
+        if (PasswordReset::userFor($token) === null) {
+            return self::resetPage($token, false, '', 410);
+        }
+        $password = (string) ($req->post['password'] ?? '');
+        $confirm = (string) ($req->post['password_confirm'] ?? '');
+        $problem = Users::passwordProblem($password) ?? ($password !== $confirm ? "The two passwords don't match. Type the same password in both boxes." : null);
+        if ($problem !== null) {
+            return self::resetPage($token, true, $problem, 422);
+        }
+        if (!PasswordReset::complete($token, $password)) {
+            return self::resetPage($token, false, '', 410);
+        }
+        Auth::logout();
+        Session::flash('Your new password is saved. Sign in with it.');
+        return Response::redirect(url('/team/login'));
+    }
+
+    private static function forgotPage(string $email, bool $sent, string $error = '', int $status = 200): Response
+    {
+        return Response::html(View::render('team/forgot', [
+            'title' => 'Forgot your password?',
+            'email' => $email,
+            'sent' => $sent,
+            'error' => $error,
+            'minutes' => PasswordReset::VALID_MINUTES,
+        ], 'layouts/app'), $status);
+    }
+
+    private static function resetPage(string $token, bool $valid, string $error = '', int $status = 200): Response
+    {
+        $res = Response::html(View::render('team/reset', [
+            'title' => 'Choose a new password',
+            'token' => $valid ? $token : '',
+            'valid' => $valid,
+            'error' => $error,
+            'min' => Users::MIN_PASSWORD,
+        ], 'layouts/app'), $valid || $status !== 200 ? $status : 410);
+        $res->headers['Cache-Control'] = 'no-store';
+        $res->headers['Referrer-Policy'] = 'no-referrer'; // the link's token never leaves in a Referer header
+        return $res;
     }
 
     public static function team(Request $req, array $errors = [], array $old = [], int $status = 200): Response

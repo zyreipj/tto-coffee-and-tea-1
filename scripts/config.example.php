@@ -15,5 +15,11 @@ return [
     'DB_NAME' => 'u786398934_ttostg',
     'DB_USER' => 'u786398934_ttostg',
     'DB_PASS' => '',      // the password you set when you created the staging database in hPanel
+    // Email for the owner's password reset link (change request, 19 Nov 2026). Hostinger mailbox:
+    'MAIL_HOST' => 'smtp.hostinger.com',
+    'MAIL_PORT' => '465',
+    'MAIL_USER' => '',    // the mailbox address that sends the link
+    'MAIL_PASS' => '',    // that mailbox's password
+    'MAIL_FROM' => '',    // usually the same address as MAIL_USER
     'SETUP_KEY' => '',    // a random key of at least 32 characters (see docs/DEPLOYMENT.md); delete this line after setup
 ];

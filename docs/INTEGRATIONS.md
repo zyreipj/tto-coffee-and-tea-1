@@ -16,4 +16,5 @@ Outside services the project connects to.
 
 - **[Confirmed / Approved]** Hostinger (hosting, MariaDB database, SSL): see ARCHITECTURE.md and DEPLOYMENT.md. Account: CONSTNTDEV's Hostinger Business plan (`u786398934`). Settings by name only: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`.
 - **[Confirmed / Approved]** Maps: a plain link to Google Maps search for "Santa Rosa, Laguna" (no API key, no embedded map script).
-- **[Not Applicable]** Payment gateway, GCash, SMS, email sending, analytics or tracking scripts.
+- **[Not Applicable]** Payment gateway, GCash, SMS, analytics or tracking scripts.
+- **[Confirmed / Approved]** Email sending, for the owner's password reset link only (change request, 19 Nov 2026): Hostinger SMTP over TLS (port 465), with no library (`app/src/Mail/Mailer.php`). Settings by name: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`. Without them nothing is sent.
