@@ -1180,3 +1180,15 @@ Also: Client review on staging ← Test ordering end to end; Security review ←
 - **Still to tidy (Owner):** the stored test password for Mika's client area (`tto-mika-staging-client-password`) is outdated since the reset on 19 Nov.
 
 **PROJECT COMPLETE (19 Nov 2026).** Final website: https://tto-coffee-and-tea-1.dev.constntdev.com (code `fd8e6f0`), a CONSTNTDEV case study.
+
+---
+
+## Change request after completion — the owner resets her own password (20 Nov 2026)
+
+**Request (Owner, chat):** the Owner forgot the T'TO owner password and asked for a feature where the owner can change a forgotten password herself, instead of a database reset. Owner's choices: an **email reset link** (over recovery codes or a server key) and **record it as a change request** in ConstntDev. No charge (demonstration project).
+
+- **Built** (`fe84ddb`, docs fix `e0583ff`; staging tag `staging-20261120-0109`): "Forgot your password?" on the team sign-in page. An active owner gets a single-use, 30-minute link by email (Hostinger SMTP, `MAIL_*` settings). The reply is the same for any address. Only a SHA-256 hash of the token is stored. Limits: 3 an hour per email, 10 per address. The new password signs out other sessions and clears failed sign-ins. Staff still get a new password from the owner. P6 in `docs/SECURITY.md` is updated.
+- **Tests:** `tests/PasswordResetTest.php` (7 checks); all 85 pass.
+- **Deployed by the Owner:** the Hostinger API no longer offers the file-upload credentials P8 used, so the Owner uploaded a zip of the 9 changed files with File Manager and extracted it into `public_html/tto-coffee-and-tea-1/`. The first extraction went elsewhere; the second landed correctly, checked through the API's file listing. The Owner created `password_resets` (migration 0007) in phpMyAdmin and added the `MAIL_*` settings to `config.php`.
+- **Checked live:** `/team/forgot` 200, the sign-in page links to it, the made-up-address reply is neutral, an unknown token answers 410 with `no-store`, and code and SQL files answer 403. The `.htaccess` `Referrer-Policy` takes precedence over the page's `no-referrer`. That's fine: the site-wide policy never sends the path to other sites.
+- **Still to do:** the Owner resets Mika's password with the real link; record the change request on TTO-COFFEE-AND-TEA-1 in ConstntDev.
