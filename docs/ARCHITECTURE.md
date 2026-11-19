@@ -41,7 +41,7 @@ Source: `docs/ENVIRONMENT.md`, approved by the Owner on 13 Nov 2026 ("Approve PH
 - **[Confirmed / Approved]** Repository: https://github.com/zyreipj/tto-coffee-and-tea-1
 - **[Confirmed / Approved]** Staging: https://tto-coffee-and-tea-1.dev.constntdev.com (a subdomain of the `dev.constntdev.com` hub website; folder `/home/u786398934/domains/dev.constntdev.com/public_html/tto-coffee-and-tea-1`; robots.txt Disallow all; noindex). The design review copy lives at `/design/` and is removed or kept out of the app's routes when the app is deployed.
 - **[Confirmed / Approved]** Staging database: `u786398934_ttostg` (user `u786398934_ttostg`), created by the Owner; the password is only on the server.
-- **[Confirmed / Approved]** Live: https://ttocoffeeandtea.constntdev.com (Owner, 19 Nov 2026): its own website on CONSTNTDEV's Hostinger Business plan, folder `/home/u786398934/domains/ttocoffeeandtea.constntdev.com/public_html`, config in `domains/ttocoffeeandtea.constntdev.com/private/tto-coffee-and-tea-1/config.php`. Kept out of search (noindex everywhere; `SEARCH_INDEXING` off).
+- **[Confirmed / Approved]** Live (Owner, 19 Nov 2026): the current site, https://tto-coffee-and-tea-1.dev.constntdev.com, is the final website for the case study, kept out of search. There's no separate production launch; ttocoffeeandtea.constntdev.com, planned earlier the same day, isn't used.
 
 ## Major parts
 
