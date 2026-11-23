@@ -13,9 +13,9 @@ Built from `docs/PROCESS-REVIEW.md` (findings A1–A19, P1–P10, F1–F8, T1–
 
 ## Status (24 Nov 2026)
 
-- **Live on staging and production:** batches 1, 2, 3, 4, 6, 7, 8 and 9 (ConstntDev PRs #96–#107, Decisions 114–122) and the Next.js 16.4.6 security upgrade (#103). Production moved to `cdb919e` after the Owner applied migration `20261123100000_hosting_approved_setup`.
-- **Batch 5 (contact options):** Messenger link received (`m.me/constntdev`); still to decide whether phone/Viber and hours are included.
-- **Waiting on the Owner:** the two Knowledge Base starter articles need a staging sign-in; revoke the old "TTO dogfood" Mail API token.
+- **Live on staging and production:** batches 1, 2, 3, 4, 6, 7, 8 and 9 (ConstntDev PRs #96–#107, Decisions 114–122) and the Next.js 16.4.6 security upgrade (#103). Production is at `cdb919e`.
+- **Batch 5, contact options (Decision 123, #108):** merged and live on staging after the Owner applied migration `20261124100000_contact_options`. Production waits for the Owner: apply that migration on production, then move `production` to `main`. Only CONSTNTDEV's Messenger (`m.me/constntdev`) is shown; phone, Viber, Facebook page and hours are added when given.
+- **Knowledge Base:** the two out-of-date starter articles are updated on staging and production.
 - **Not possible on the current GitHub plan:** required CI checks on `main` (branch protection needs GitHub Pro for a private repository). Merges wait for both CI jobs to exist and pass instead.
 
 ## Batches at a glance
