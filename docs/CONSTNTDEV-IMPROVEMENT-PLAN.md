@@ -11,12 +11,11 @@ Built from `docs/PROCESS-REVIEW.md` (findings A1–A19, P1–P10, F1–F8, T1–
 - **Commits:** named files only, never `commit -a`; nothing secret in code, tests or commands.
 - **Before starting:** PRs #91 (internal topics hidden from the portal) and #92 (case-study screenshots, Decision 112) are open. Merge or close them first so the batches build on them.
 
-## Status (23 Nov 2026, evening)
+## Status (24 Nov 2026)
 
-- **Live on staging and production:** batches 1, 2, 3, 6, 7 and 8 (ConstntDev PRs #96–#101, Decisions 114–119).
-- **Merged to `main`, on staging, waiting for the production release:** batch 4 (#104, Decision 120), batch 9 part 2 "view as client" (#106 + fix #107, Decision 122), and the Next.js 16.4.6 security upgrade (#103).
-- **In review:** batch 9 part 1, briefs from the approved setup (#105, Decision 121), with migration `20261123100000_hosting_approved_setup` for the Owner to apply on staging, then production.
-- **Waiting on the Owner:** batch 5 needs CONSTNTDEV's real Messenger link, Facebook page, phone/Viber and hours; the two Knowledge Base starter articles need a staging sign-in.
+- **Live on staging and production:** batches 1, 2, 3, 4, 6, 7, 8 and 9 (ConstntDev PRs #96–#107, Decisions 114–122) and the Next.js 16.4.6 security upgrade (#103). Production moved to `cdb919e` after the Owner applied migration `20261123100000_hosting_approved_setup`.
+- **Batch 5 (contact options):** Messenger link received (`m.me/constntdev`); still to decide whether phone/Viber and hours are included.
+- **Waiting on the Owner:** the two Knowledge Base starter articles need a staging sign-in; revoke the old "TTO dogfood" Mail API token.
 - **Not possible on the current GitHub plan:** required CI checks on `main` (branch protection needs GitHub Pro for a private repository). Merges wait for both CI jobs to exist and pass instead.
 
 ## Batches at a glance
