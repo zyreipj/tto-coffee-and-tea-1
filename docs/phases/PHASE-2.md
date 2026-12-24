@@ -73,3 +73,26 @@ PIN sign-in, customer QR code, POS selling, points, the activity search screen, 
 1. **Member details (D7), before Part B.** Proposal: keep them while the account is open; the customer can delete it at any time; close it after 24 months without a sign-in, with an email 30 days before. Order totals stay without the name or phone. This is not legal advice.
 2. **Hosting method (D5).** It was due before Phase 2. Proposal: move it to before anything is put online, because this phase is built locally.
 3. **Permissions table above**, as starting defaults.
+
+## Result, 24 Dec 2026
+
+Built and committed on `dineflow`. **[Awaiting Approval]**
+
+- Full suite: 107 passed, 0 failed, 0 skipped (91 before, 16 new). It covers every protected route against all four roles.
+- Upgrade, undo (`scripts/undo/`, newest first) and upgrade again: tested on a copy of the earlier database with existing accounts and an order.
+- Browser, local: register a customer through the emailed link, edit page, delete account, register and revoke a device.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **Registering takes only an email first.** Name and password are entered after opening the emailed link, so nobody can prepare an account on someone else's address.
+- **One browser can be both a POS and a kitchen device**, each registered and revoked on its own.
+- **Customers can't change their email address yet.** It wasn't in the plan.
+- **Inactive accounts** are checked when a team member signs in, at most two notice emails each time. An account never closes unless its notice was sent.
+- **Local emails** are written to the git-ignored `.local-mail` folder when no mail server is set.
+
+### Not checked
+
+- Real email delivery (V8), a real phone or tablet, a screen reader, and Hostinger.
+- Sign-in limits count the visitor's address. If Hostinger passes the CDN's address instead (V4), many people would share one limit. Check this before launch.
+- The privacy page is a marked draft; the Owner still has to approve its wording.

@@ -4,6 +4,8 @@
 
 Sign-in, permissions and keeping data safe.
 
+> **DineFlow, from 24 Dec 2026:** four team roles with permissions, registered devices, activity records and optional customer accounts replace "two roles" and "customers never need an account" below as the current design. See [phases/PHASE-2.md](phases/PHASE-2.md).
+
 ## Who uses it
 
 See "Who will use it" in PRODUCT.md. Record here only the roles that sign in and what each may do.
