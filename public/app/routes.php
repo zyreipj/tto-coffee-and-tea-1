@@ -98,6 +98,8 @@ return static function (Router $r): void {
     $r->get('/pos/orders.json', [Pos::class, 'poll'], 'pos.use', 'pos');
     $r->get('/pos/orders/{id}', [Pos::class, 'order'], 'pos.use', 'pos');
     $r->post('/pos/orders/{id}/pay', [Pos::class, 'payOrder'], 'pos.use', 'pos');
+    $r->post('/pos/orders/{id}/correct', [Pos::class, 'correct'], 'pos.use', 'pos');
+    $r->post('/pos/orders/{id}/ask', [Pos::class, 'ask'], 'pos.use', 'pos');
     $r->get('/pos/orders/{id}/receipt', [Pos::class, 'receipt'], 'pos.use', 'pos');
     $r->get('/pos/payments', [Pos::class, 'payments'], 'pos.use', 'pos');
     $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], 'kds.use', 'kds');
@@ -122,6 +124,9 @@ return static function (Router $r): void {
     $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], 'reports.view');
     $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
     $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
+    $r->post('/admin/payments/{id}/refund', [\Tto\Payment\PaymentController::class, 'refund'], 'payments.refund');
+    $r->post('/admin/payments/{id}/decline', [\Tto\Payment\PaymentController::class, 'decline'], 'payments.refund');
+    $r->post('/admin/payments/{id}/void', [\Tto\Payment\PaymentController::class, 'void'], 'payments.void');
     $r->get('/admin/payments/{id}/receipt', [\Tto\Payment\PaymentController::class, 'receipt'], 'payments.view');
     $r->get('/admin/devices', [\Tto\Devices\DeviceController::class, 'index'], 'devices.manage');
     $r->post('/admin/devices', [\Tto\Devices\DeviceController::class, 'register'], 'devices.manage');

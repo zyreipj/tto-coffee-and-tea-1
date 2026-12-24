@@ -19,16 +19,19 @@ final class Reconciliation
         $from = $day->format('Y-m-d 00:00:00');
         $to = $day->modify('+1 day')->format('Y-m-d 00:00:00');
         $s = Db::pdo()->prepare(
-            "SELECT o.id, o.order_number, o.status, o.total, o.payment_status, p.id AS payment_id, p.amount_centavos, p.status AS state
+            "SELECT o.id, o.order_number, o.status, o.total, o.payment_status, p.id AS payment_id, p.amount_centavos, p.status AS state,
+                (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded
              FROM orders o LEFT JOIN payments p ON p.live_order_id = o.id
              WHERE o.payment_status IS NOT NULL
-               AND ((o.created_at >= ? AND o.created_at < ?) OR o.id IN (SELECT order_id FROM payments WHERE paid_at >= ? AND paid_at < ?))
+               AND ((o.created_at >= ? AND o.created_at < ?) OR o.id IN (SELECT order_id FROM payments WHERE paid_at >= ? AND paid_at < ?)
+                 OR o.id IN (SELECT p2.order_id FROM payments p2 JOIN refunds r2 ON r2.payment_id = p2.id WHERE r2.refunded_at >= ? AND r2.refunded_at < ?))
              ORDER BY o.id"
         );
-        $s->execute([$from, $to, $from, $to]);
+        $s->execute([$from, $to, $from, $to, $from, $to]);
         $out = [];
         foreach ($s->fetchAll() as $o) {
             $paid = $o['payment_id'] !== null && $o['state'] === 'paid';
+            $left = (int) $o['amount_centavos'] - (int) $o['refunded'];
             $say = static function (string $text) use (&$out, $o): void {
                 $out[] = ['number' => (string) $o['order_number'], 'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'], 'text' => $text];
             };
@@ -38,10 +41,14 @@ final class Reconciliation
             if (!$paid && $o['status'] === 'picked_up') {
                 $say('Picked up, but no payment is recorded.');
             }
-            if ($paid && $o['status'] === 'cancelled') {
+            if ($paid && $left < 0) {
+                $say('Refunds add up to ' . Money::format((int) $o['refunded']) . ', more than the payment.');
+            }
+            if ($paid && $left > 0 && $o['status'] === 'cancelled') {
                 $say('Cancelled, but still paid.');
             }
-            if ($paid !== in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true)) {
+            $should = !$paid ? PaymentService::PAYABLE : [(int) $o['refunded'] === 0 ? 'paid' : ($left > 0 ? 'partially_refunded' : 'refunded')];
+            if (!in_array($o['payment_status'], $should, true)) {
                 $say('The order says "' . Payments::label((string) $o['payment_status']) . '", but its payment record says otherwise.');
             }
         }

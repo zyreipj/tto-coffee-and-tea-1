@@ -32,6 +32,19 @@ final class Status
         'no_show' => 'Not picked up',
     ];
 
+    /** Shown instead of a typed reason that isn't for customers. */
+    public const CANCELLED_BY_CAFE = 'Cancelled by the café';
+
+    /** What stays of a typed reason after 30 days. */
+    public const REASON_REMOVED = 'Other';
+
+    /** Every cancel reason that nobody typed. @return list<string> */
+    public static function chosenReasons(): array
+    {
+        return array_values(array_unique([...array_values(self::CANCEL_REASONS), ...array_values(\Tto\Payment\PaymentService::REFUND_REASONS), ...array_values(\Tto\Payment\PaymentService::VOID_REASONS),
+            self::CANCELLED_BY_CAFE, OrderService::CANCELLED_ONLINE, self::REASON_REMOVED]));
+    }
+
     /** @param ?string $by from Orders::cancelledBy() */
     public static function forCustomer(string $status, ?string $by): string
     {

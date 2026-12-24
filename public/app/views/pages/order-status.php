@@ -18,6 +18,8 @@ $pickupWhen = ($pickup->format('Y-m-d') === $today ? 'today at ' : $pickup->form
 $tempLabel = ['hot' => 'Hot', 'iced' => 'Iced', 'blended' => 'Blended'];
 $status = (string) $order['status'];
 $isPaid = in_array($order['payment_status'] ?? null, \Tto\Payment\PaymentService::HOLDS_MONEY, true);
+$refunded = ($order['payment_status'] ?? null) === 'refunded';
+$reason = (string) ($order['cancelled_reason'] ?? '');
 $steps = ['new' => 0, 'preparing' => 1, 'ready' => 2, 'picked_up' => 3];
 $step = $steps[$status] ?? 0;
 $final = in_array($status, ['picked_up', 'cancelled'], true);
@@ -31,7 +33,7 @@ $headline = match ($status) {
 $sub = match ($status) {
     'ready' => 'Come to the counter and give your order number.' . ($isPaid ? ' It\'s already paid.' : ' Pay when you pick up: cash or GCash.'),
     'picked_up' => 'Thanks for ordering from T\'TO. See you again soon.',
-    'cancelled' => 'You don\'t need to pay anything. If you have questions, call the café.',
+    'cancelled' => ($refunded ? 'Your payment was given back.' : 'You don\'t need to pay anything.') . ' If you have questions, call the café.',
     default => (($order['channel'] ?? 'website') === 'pos' ? 'Ordered at the counter' : 'Pickup ' . $pickupWhen) . '. Keep this page open; it updates by itself.',
 };
 $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$step];
@@ -43,7 +45,7 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <p class="small muted-on-dark">Order <?= e((string) $order['order_number']) ?></p>
 <h1><?= e($headline) ?></h1>
 <p class="on-dark-text no-mb"><?= e($sub) ?></p>
-<?php if ($status === 'cancelled' && ($order['cancelled_by'] ?? '') !== 'customer' && (string) ($order['cancelled_reason'] ?? '') !== ''): ?><p class="on-dark-text mt no-mb">Reason: <?= e((string) $order['cancelled_reason']) ?></p><?php endif; ?>
+<?php if ($status === 'cancelled' && ($order['cancelled_by'] ?? '') !== 'customer' && !in_array($reason, ['', \Tto\Order\Status::REASON_REMOVED, \Tto\Order\Status::CANCELLED_BY_CAFE], true)): ?><p class="on-dark-text mt no-mb">Reason: <?= e($reason) ?></p><?php endif; ?>
 </div>
 <?php if ($status !== 'cancelled'): ?>
 <div class="progress" role="img" aria-label="<?= $status === 'picked_up' ? 'All steps done: picked up' : 'Step ' . ($step + 1) . ' of 3: ' . e($stepLabel) ?>">
@@ -58,7 +60,8 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <?php $bits = []; if ($it['temperature']) { $bits[] = $tempLabel[$it['temperature']]; } foreach ($it['extras'] as $x) { $bits[] = mb_strtolower($x['extra_name']); } $d = $bits ? ucfirst(implode(', ', $bits)) : ''; if ($it['note'] !== '') { $d .= ($d !== '' ? '. ' : '') . 'Note: “' . $it['note'] . '”'; } ?>
 <div class="line"><div><b><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></b><?php if ($d !== ''): ?><div class="muted xs"><?= e($d) ?></div><?php endif; ?></div><span><?= e(peso((int) $it['line_total'])) ?></span></div>
 <?php endforeach; ?>
-<div class="total"><span><?= $status === 'cancelled' ? 'Total (not charged)' : ($isPaid ? 'Paid' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup')) ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
+<div class="total"><span><?= $refunded ? 'Refunded' : ($status === 'cancelled' ? 'Total (not charged)' : ($isPaid ? 'Paid' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup'))) ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
+<?php if (($order['payment_status'] ?? null) === 'partially_refunded'): ?><p class="muted small">Part of this payment was given back.</p><?php endif; ?>
 <?php if (!$final && !$isPaid): ?><p class="muted xs mt cash-line"><?= icon('cash') ?>Cash or GCash at the counter.</p><?php endif; ?>
 <?php if ($final && ($order['channel'] ?? 'website') !== 'pos'): ?><p class="muted xs no-mb">Pickup was <?= e($pickupWhen) ?>.</p><?php endif; ?>
 </div>

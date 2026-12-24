@@ -16,8 +16,10 @@ use Tto\Menu\Menu;
 use Tto\Order\Cart;
 use Tto\Order\Orders;
 use Tto\Order\OrderService;
+use Tto\Payment\Money;
 use Tto\Payment\Payments;
 use Tto\Payment\PaymentService;
+use Tto\Payment\Requests;
 use Tto\Staff\Board;
 use Tto\View\View;
 
@@ -148,8 +150,7 @@ final class PosController
             }
             Session::flash('No open order has that number, and none was paid today.', 'error');
         }
-        $orders = array_merge(...array_values(Board::active()));
-        return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'orders' => $orders, 'cursor' => Board::cursor()]);
+        return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'orders' => self::openOrders(), 'cursor' => Board::cursor()]);
     }
 
     /** GET /pos/orders.json?since=<cursor> */
@@ -164,7 +165,14 @@ final class PosController
         if (hash_equals($cursor, (string) ($req->query['since'] ?? ''))) {
             return Response::json(['changed' => false, 'cursor' => $cursor]);
         }
-        return Response::json(['changed' => true, 'cursor' => $cursor, 'html' => View::partial('ops/pos-order-list', ['orders' => array_merge(...array_values(Board::active()))])]);
+        return Response::json(['changed' => true, 'cursor' => $cursor, 'html' => View::partial('ops/pos-order-list', ['orders' => self::openOrders()])]);
+    }
+
+    /** Orders that still need something: first the ones handed over whose payment was voided. @return list<array<string,mixed>> */
+    private static function openOrders(): array
+    {
+        $owed = Db::pdo()->query("SELECT * FROM orders WHERE status = 'picked_up' AND payment_status = 'voided' ORDER BY id")->fetchAll();
+        return array_merge(array_map(static fn (array $o): array => $o + ['items' => Orders::items((int) $o['id'])], $owed), ...array_values(Board::active()));
     }
 
     /** GET /pos/orders/{id}: open orders, and orders paid today. */
@@ -193,6 +201,36 @@ final class PosController
         return Response::redirect(url('/pos/orders/' . (int) $o['id']));
     }
 
+    /** POST /pos/orders/{id}/correct: Cash and GCash swapped, by the person who took the payment. */
+    public static function correct(Request $req, array $params): Response
+    {
+        return self::fix($req, $params, static fn (int $payment, int $user, int $device): array => PaymentService::correctMethod($payment, $req->input('method'), $req->input('confirmed') === '1', $user, $device));
+    }
+
+    /** POST /pos/orders/{id}/ask: a refund or void, for a manager to decide. */
+    public static function ask(Request $req, array $params): Response
+    {
+        [$kind, $reason] = explode(':', $req->input('what') . ':');
+        $typed = trim($req->input('amount'));
+        $amount = $typed === '' ? null : (Money::parse($typed) ?? 0); // 0 is refused
+        return self::fix($req, $params, static fn (int $payment, int $user, int $device): array => Requests::ask($payment, $kind, $reason, $amount, $req->input('note'), $user, $device));
+    }
+
+    /** @param array<string,mixed> $params @param callable(int, int, int): array{ok: bool, message: string} $do */
+    private static function fix(Request $req, array $params, callable $do): Response
+    {
+        $o = self::find((int) ($params['id'] ?? 0));
+        if ($o === null || $o['payment'] === null) {
+            return \Tto\App::notFound();
+        }
+        $r = $do((int) $o['payment']['id'], (int) Auth::user()['id'], (int) Devices::current('pos')['id']);
+        if (!$r['ok']) {
+            return self::orderPage(self::find((int) $o['id']) ?? $o, $r['message'], $req->post);
+        }
+        Session::flash($r['message']);
+        return Response::redirect(url('/pos/orders/' . (int) $o['id']));
+    }
+
     public static function receipt(Request $req, array $params): Response
     {
         $o = self::find((int) ($params['id'] ?? 0));
@@ -209,11 +247,11 @@ final class PosController
     /** @param array<string,mixed> $o from find() @param array<string,mixed> $old */
     private static function orderPage(array $o, ?string $error = null, array $old = []): Response
     {
-        return self::page('ops/pos-order-page', 'orders', ['title' => (string) $o['order_number'], 'order' => $o, 'payment' => $o['payment'], 'error' => $error, 'old' => $old,
+        return self::page('ops/pos-order-page', 'orders', ['title' => (string) $o['order_number'], 'order' => $o, 'payment' => $o['payment'], 'request' => $o['payment'] === null ? null : Requests::latestFor((int) $o['payment']['id']), 'error' => $error, 'old' => $old,
             'key' => bin2hex(random_bytes(16))], $error === null ? 200 : 422);
     }
 
-    /** An order the counter may open: still open, or paid today. @return array<string,mixed>|null */
+    /** An order the counter may open: still open, paid today, or handed over and then voided, so it needs a payment. @return array<string,mixed>|null */
     private static function find(int $id): ?array
     {
         $s = Db::pdo()->prepare('SELECT * FROM orders WHERE id = ? AND branch_id = ?');
@@ -224,7 +262,8 @@ final class PosController
         }
         $payment = Payments::forOrder($id);
         $today = Clock::now()->setTimezone(Hours::tz())->format('Y-m-d');
-        if (!in_array($o['status'], \Tto\Order\Status::ACTIVE, true) && substr((string) ($payment['paid_at'] ?? ''), 0, 10) !== $today) {
+        $owed = $o['status'] === 'picked_up' && $o['payment_status'] === 'voided';
+        if (!$owed && !in_array($o['status'], \Tto\Order\Status::ACTIVE, true) && substr((string) ($payment['paid_at'] ?? ''), 0, 10) !== $today) {
             return null;
         }
         return $o + ['items' => Orders::items($id), 'payment' => $payment];

@@ -14,7 +14,7 @@ use Tto\Order\Status;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The only place that records payments (docs/phases/PHASE-5.md). The amount always comes from the
+ * The only place that records, corrects, voids and refunds payments (docs/phases/PHASE-5.md). The amount always comes from the
  * saved order, never from the browser, and an order has at most one live payment.
  * Nothing here talks to a bank or to GCash: a team member confirms that the money arrived.
  */
@@ -27,6 +27,16 @@ final class PaymentService
 
     /** The café holds money for these. */
     public const HOLDS_MONEY = ['paid', 'partially_refunded'];
+
+    /** Money given back. */
+    public const REFUND_REASONS = ['wrong_item' => 'Wrong item', 'quality' => 'Quality problem', 'unavailable' => 'Item not available', 'cancelled' => 'Order cancelled', 'wrong_charge' => 'Charged wrongly', 'other' => 'Other'];
+
+    /** A payment entered by mistake. */
+    public const VOID_REASONS = ['wrong_method' => 'Wrong payment method', 'wrong_order' => 'Wrong order', 'not_received' => 'Payment not received', 'other' => 'Other'];
+
+    public const REFUND_DAYS = 7;
+    public const CORRECT_MINUTES = 15;
+    public const KEEP_NOTES_DAYS = 30;
 
     /**
      * Reads the payment part of a form.
@@ -103,6 +113,11 @@ final class PaymentService
             if ($o['payment_status'] === null && !in_array($o['status'], Status::ACTIVE, true) || $o['payment_status'] !== null && !in_array($o['payment_status'], self::PAYABLE, true)) {
                 return $no("A payment can't be recorded for $number.");
             }
+            $used = $pdo->prepare('SELECT 1 FROM payments WHERE idempotency_key = ?');
+            $used->execute([$key]);
+            if ($used->fetchColumn()) {
+                return $no("That form was already used, and its payment was voided. Open $number again."); // an old page sent again
+            }
             $amount = (int) $o['total'] * 100;
             if (($problem = self::problem($p, $amount)) !== null) {
                 return $no($problem);
@@ -124,13 +139,222 @@ final class PaymentService
         }
         $cash = $p['method'] === 'cash';
         $pdo->prepare('INSERT INTO payments (branch_id, order_id, live_order_id, method, amount_centavos, cash_given_centavos, change_centavos, reference, status, idempotency_key, taken_by, device_id, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'paid\', ?, ?, ?, ?)')
-            ->execute([Branch::currentId(), $orderId, $orderId, $p['method'], $amount, $cash ? $p['cash_given'] : null, $cash ? $p['cash_given'] - $amount : null, $p['reference'], $key, $userId, $deviceId,
-                Clock::now()->setTimezone(Hours::tz())->format('Y-m-d H:i:s')]);
+            ->execute([Branch::currentId(), $orderId, $orderId, $p['method'], $amount, $cash ? $p['cash_given'] : null, $cash ? $p['cash_given'] - $amount : null, $p['reference'], $key, $userId, $deviceId, self::now()]);
         $id = (int) $pdo->lastInsertId();
         $pdo->prepare("UPDATE orders SET payment_status = 'paid' WHERE id = ?")->execute([$orderId]);
-        $pdo->prepare("INSERT INTO payment_events (payment_id, event, amount_centavos, actor_id, device_id, source) VALUES (?, 'paid', ?, ?, ?, ?)")
-            ->execute([$id, $amount, $userId, $deviceId, $source]);
+        self::event($pdo, $id, 'paid', $amount, $userId, $deviceId, $source);
         Audit::recordAs('team', $userId, 'payment.recorded', 'payment', $id, ['number' => $number, 'centavos' => $amount, 'method' => $p['method'], 'source' => $source]);
         return $id;
+    }
+
+    /**
+     * The cashier who took a payment picked the wrong method: Cash and GCash are swapped. The order
+     * stays paid and the amount can't change. Only by that person, the same day, within CORRECT_MINUTES.
+     * @return array{ok: bool, message: string}
+     */
+    public static function correctMethod(int $paymentId, string $to, bool $confirmed, int $userId, ?int $deviceId): array
+    {
+        return self::change($paymentId, static function (\PDO $pdo, array $p, array $o, int $refunded) use ($to, $confirmed, $userId, $deviceId): string|array {
+            if (!isset(self::METHODS[$to])) {
+                return 'Choose how the customer paid.';
+            }
+            if ($to === $p['method']) {
+                return 'This payment is already ' . self::METHODS[$to] . '.';
+            }
+            if ((int) $p['taken_by'] !== $userId) {
+                return 'Only the person who took this payment can correct it. Ask a manager.';
+            }
+            if ($refunded > 0 || !self::canCorrect($p, $userId)) {
+                return 'It is too late to correct this here. Ask a manager.';
+            }
+            if ($to === 'gcash' && !$confirmed) {
+                return "Check that the money is in the café's GCash, then tick the box.";
+            }
+            $pdo->prepare('UPDATE payments SET method = ?, cash_given_centavos = NULL, change_centavos = NULL, reference = NULL WHERE id = ?')->execute([$to, $p['id']]);
+            self::event($pdo, (int) $p['id'], 'corrected', (int) $p['amount_centavos'], $userId, $deviceId, 'pos', null, self::METHODS[$p['method']] . ' to ' . self::METHODS[$to]);
+            Audit::recordAs('team', $userId, 'payment.corrected', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'from' => $p['method'], 'to' => $to]);
+            return ['ok' => true, 'message' => $o['order_number'] . ' is now paid by ' . self::METHODS[$to] . '.'];
+        });
+    }
+
+    /** Whether this person may still correct the payment's method. @param array<string,mixed> $p */
+    public static function canCorrect(array $p, int $userId): bool
+    {
+        $now = self::now();
+        return $p['status'] === 'paid' && (int) $p['taken_by'] === $userId && substr((string) $p['paid_at'], 0, 10) === substr($now, 0, 10)
+            && strtotime($now) - strtotime((string) $p['paid_at']) <= self::CORRECT_MINUTES * 60;
+    }
+
+    /** Why a payment can't be voided any more, or null. @param array<string,mixed> $p */
+    public static function voidProblem(array $p, int $refunded): ?string
+    {
+        if ($p['status'] !== 'paid') {
+            return 'This payment was already voided.';
+        }
+        if ($refunded > 0) {
+            return "Part of this payment was refunded, so it can't be voided.";
+        }
+        return substr((string) $p['paid_at'], 0, 10) === substr(self::now(), 0, 10) ? null : 'A payment can be voided only on the day it was taken. If money is owed back, refund it.';
+    }
+
+    /** Why nothing more can be refunded, or null. @param array<string,mixed> $p */
+    public static function refundProblem(array $p, int $refunded): ?string
+    {
+        if ($p['status'] !== 'paid') {
+            return "This payment was voided, so it can't be refunded.";
+        }
+        if ($refunded >= (int) $p['amount_centavos']) {
+            return 'This payment was already refunded in full.';
+        }
+        $last = (new \DateTimeImmutable(substr((string) $p['paid_at'], 0, 10)))->modify('+' . self::REFUND_DAYS . ' days')->format('Y-m-d');
+        return substr(self::now(), 0, 10) <= $last ? null : 'Refunds can be made up to ' . self::REFUND_DAYS . ' days after the payment.';
+    }
+
+    /**
+     * The payment was entered by mistake. It stays in the list, marked voided, and doesn't count.
+     * The order needs a new payment, unless it is cancelled in the same step.
+     * @return array{ok: bool, message: string}
+     */
+    public static function void(int $paymentId, string $reason, string $note, bool $cancelOrder, int $userId): array
+    {
+        $note = self::cleanNote($note);
+        return self::change($paymentId, static function (\PDO $pdo, array $p, array $o, int $refunded) use ($reason, $note, $cancelOrder, $userId): string|array {
+            $problem = self::voidProblem($p, $refunded) ?? self::reasonProblem('void', $reason, $note);
+            if ($problem !== null) {
+                return $problem;
+            }
+            $pdo->prepare("UPDATE payments SET status = 'voided', live_order_id = NULL WHERE id = ?")->execute([$p['id']]);
+            $pdo->prepare("UPDATE orders SET payment_status = 'voided' WHERE id = ?")->execute([$o['id']]);
+            self::event($pdo, (int) $p['id'], 'voided', (int) $p['amount_centavos'], $userId, null, 'owner_area', $reason, null, $note);
+            Audit::recordAs('team', $userId, 'payment.voided', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => (int) $p['amount_centavos'], 'method' => $p['method'], 'reason' => $reason]);
+            Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+            if ($cancelOrder) {
+                self::cancelOrder($o, 'void', $reason, $userId);
+            }
+            return ['ok' => true, 'message' => 'The payment is voided. ' . $o['order_number'] . ($cancelOrder ? ' is cancelled.' : ' needs a new payment on the POS.')];
+        });
+    }
+
+    /**
+     * Money given back, all or part, the way it was paid. An order that isn't handed over yet is
+     * cancelled when everything is given back.
+     * @param ?int $amount centavos @param bool $sent GCash: the money was sent back in the app
+     * @return array{ok: bool, message: string}
+     */
+    public static function refund(int $paymentId, ?int $amount, string $reason, string $note, bool $sent, string $key, int $userId): array
+    {
+        $note = self::cleanNote($note);
+        return self::change($paymentId, static function (\PDO $pdo, array $p, array $o, int $refunded) use ($amount, $reason, $note, $sent, $key, $userId): string|array {
+            $same = $pdo->prepare('SELECT 1 FROM refunds WHERE idempotency_key = ? AND payment_id = ?');
+            $same->execute([$key, $p['id']]);
+            if ($same->fetchColumn()) {
+                return ['ok' => true, 'message' => 'The refund is recorded.']; // the same form sent twice
+            }
+            $left = (int) $p['amount_centavos'] - $refunded;
+            $problem = !preg_match('/^[0-9a-f]{32}$/', $key) ? 'Please try again. Nothing was saved.' : self::refundProblem($p, $refunded) ?? self::reasonProblem('refund', $reason, $note);
+            if ($problem !== null) {
+                return $problem;
+            }
+            if ($amount === null || $amount < 1 || $amount > $left) {
+                return 'Enter an amount up to ' . Money::format($left) . '.';
+            }
+            if ($p['method'] === 'gcash' && !$sent) {
+                return 'Send the money back in the GCash app first, then tick the box.';
+            }
+            $all = $amount === $left;
+            $pdo->prepare('INSERT INTO refunds (payment_id, amount_centavos, method, reason, idempotency_key, refunded_by, refunded_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                ->execute([$p['id'], $amount, $p['method'], $reason, $key, $userId, self::now()]);
+            $pdo->prepare('UPDATE orders SET payment_status = ? WHERE id = ?')->execute([$all ? 'refunded' : 'partially_refunded', $o['id']]);
+            self::event($pdo, (int) $p['id'], 'refunded', $amount, $userId, null, 'owner_area', $reason, null, $note);
+            Audit::recordAs('team', $userId, 'payment.refunded', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => $amount, 'method' => $p['method'], 'reason' => $reason]);
+            Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+            $cancel = $all && in_array($o['status'], Status::ACTIVE, true);
+            if ($cancel) {
+                self::cancelOrder($o, 'refund', $reason, $userId);
+            }
+            return ['ok' => true, 'message' => Money::format($amount) . ' is refunded' . ($p['method'] === 'cash' ? '. Give the customer the cash, or tell the cashier to.' : ' by GCash.') . ($cancel ? ' ' . $o['order_number'] . ' is cancelled.' : '')];
+        });
+    }
+
+    /** What was given back so far, read with a lock so it is never out of date. */
+    public static function refunded(\PDO $pdo, int $paymentId): int
+    {
+        $s = $pdo->prepare('SELECT amount_centavos FROM refunds WHERE payment_id = ? FOR UPDATE');
+        $s->execute([$paymentId]);
+        return (int) array_sum($s->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    public static function reasonLabel(string $kind, string $reason): string
+    {
+        return (in_array($kind, ['void', 'voided'], true) ? self::VOID_REASONS : self::REFUND_REASONS)[$reason] ?? $reason;
+    }
+
+    public static function reasonProblem(string $kind, string $reason, ?string $note): ?string
+    {
+        if (!isset(($kind === 'void' ? self::VOID_REASONS : self::REFUND_REASONS)[$reason])) {
+            return 'Choose a reason.';
+        }
+        return $reason === 'other' && mb_strlen((string) $note) < 3 ? 'Write a short note for "Other".' : null;
+    }
+
+    public static function cleanNote(string $note): ?string
+    {
+        $note = mb_substr(trim(preg_replace('/\s+/u', ' ', $note) ?? ''), 0, 200);
+        return $note === '' ? null : $note;
+    }
+
+    /** Typed notes can contain a customer's name, so they go after 30 days. The chosen reason stays. */
+    public static function removeOldNotes(): void
+    {
+        $old = ' < NOW() - INTERVAL ' . self::KEEP_NOTES_DAYS . ' DAY';
+        Db::pdo()->exec('UPDATE payment_events SET note = NULL WHERE note IS NOT NULL AND created_at' . $old);
+        Db::pdo()->exec('UPDATE payment_requests SET note = NULL WHERE note IS NOT NULL AND requested_at' . $old);
+    }
+
+    /** Now in Manila, as stored. */
+    public static function now(): string
+    {
+        return Clock::now()->setTimezone(Hours::tz())->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Locks the order, then its payment, like every other change, and runs $fn. A string means refused.
+     * @param callable(\PDO, array<string,mixed>, array<string,mixed>, int): (string|array{ok: bool, message: string}) $fn
+     * @return array{ok: bool, message: string}
+     */
+    private static function change(int $paymentId, callable $fn): array
+    {
+        $s = Db::pdo()->prepare('SELECT order_id FROM payments WHERE id = ? AND branch_id = ?'); // never changes
+        $s->execute([$paymentId, Branch::currentId()]);
+        $orderId = (int) $s->fetchColumn();
+        if ($orderId === 0) {
+            return ['ok' => false, 'message' => 'That payment does not exist.'];
+        }
+        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($paymentId, $orderId, $fn): array {
+            $o = $pdo->prepare('SELECT id, order_number, status, payment_status FROM orders WHERE id = ? FOR UPDATE');
+            $o->execute([$orderId]);
+            $p = $pdo->prepare('SELECT * FROM payments WHERE id = ? FOR UPDATE');
+            $p->execute([$paymentId]);
+            $r = $fn($pdo, $p->fetch(), $o->fetch(), self::refunded($pdo, $paymentId));
+            return is_string($r) ? ['ok' => false, 'message' => $r] : $r;
+        }));
+    }
+
+    /** Customers see the reason on their order page, so it is the chosen one, never the typed note. @param array<string,mixed> $o */
+    private static function cancelOrder(array $o, string $kind, string $reason, int $userId): void
+    {
+        $text = $reason === 'other' ? Status::CANCELLED_BY_CAFE : self::reasonLabel($kind, $reason);
+        $r = $o['status'] === 'picked_up'
+            ? OrderService::cancelVoided((int) $o['id'], $text, $userId)
+            : OrderService::changeStatus((int) $o['id'], (string) $o['status'], 'cancelled', 'team', $userId, 'owner_area', $text);
+        if (!$r['ok']) {
+            throw new \RuntimeException('The order could not be cancelled: ' . $r['message']); // undoes everything
+        }
+    }
+
+    private static function event(\PDO $pdo, int $paymentId, string $event, int $amount, int $userId, ?int $deviceId, string $source, ?string $reason = null, ?string $detail = null, ?string $note = null): void
+    {
+        $pdo->prepare('INSERT INTO payment_events (payment_id, event, amount_centavos, reason, detail, note, actor_id, device_id, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$paymentId, $event, $amount, $reason, $detail, $note, $userId, $deviceId, $source, self::now()]);
     }
 }

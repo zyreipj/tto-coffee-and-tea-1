@@ -121,6 +121,19 @@ final class Orders
         return count($ids);
     }
 
+    /** The same 30 days for reasons the team typed, on every order. Chosen reasons stay. */
+    public static function removeOldTypedReasons(): void
+    {
+        $chosen = Status::chosenReasons();
+        $in = implode(',', array_fill(0, count($chosen), '?'));
+        $old = 'NOW() - INTERVAL ' . self::KEEP_CUSTOMER_DETAILS_DAYS . ' DAY';
+        Db::tx(static function (\PDO $pdo) use ($chosen, $in, $old): void {
+            $pdo->prepare("UPDATE orders SET cancelled_reason = ? WHERE status = 'cancelled' AND cancelled_reason NOT IN ($in)
+                AND id IN (SELECT order_id FROM order_status_history WHERE to_status = 'cancelled' AND changed_at < $old)")->execute([Status::REASON_REMOVED, ...$chosen]);
+            $pdo->prepare("UPDATE order_status_history SET reason = ? WHERE reason IS NOT NULL AND reason NOT IN ($in) AND changed_at < $old")->execute([Status::REASON_REMOVED, ...$chosen]);
+        });
+    }
+
     /** Who cancelled it: "team", "customer", or null when it isn't cancelled or isn't known. */
     public static function cancelledBy(int $orderId): ?string
     {

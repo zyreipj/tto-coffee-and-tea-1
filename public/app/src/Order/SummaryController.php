@@ -26,6 +26,7 @@ final class SummaryController
             'notice' => $asked !== null && $asked !== $day->format('Y-m-d') ? 'That date isn\'t available, so today is shown. Choose a day up to today.' : null,
             's' => Summary::forDay($day),
             'issues' => \Tto\Payment\Reconciliation::forDay($day),
+            'requests' => $day == $today && \Tto\Auth\Auth::can('payments.view') ? \Tto\Payment\Requests::open() : [],
         ], 'layouts/app'));
     }
 }

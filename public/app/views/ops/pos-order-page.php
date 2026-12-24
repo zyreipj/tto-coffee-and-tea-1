@@ -1,5 +1,5 @@
 <?php
-/** @var array $order @var ?array $payment @var ?string $error @var array $old @var string $key @var string $posTab @var ?array $flash */
+/** @var array $order @var ?array $payment @var ?array $request @var ?string $error @var array $old @var string $key @var string $posTab @var ?array $flash */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Order\Status;
@@ -24,11 +24,14 @@ use Tto\View\View;
 <?php if ($payment['cash_given_centavos'] !== null): ?><p class="pos-change">Change: <?= e(Money::format((int) $payment['change_centavos'])) ?></p><?php endif; ?>
 <p>Paid <?= e(Money::format((int) $payment['amount_centavos'])) ?> by <?= e(PaymentService::METHODS[$payment['method']] ?? $payment['method']) ?><?= $payment['cash_given_centavos'] !== null ? ', from ' . e(Money::format((int) $payment['cash_given_centavos'])) : '' ?><br><span class="muted small"><?= e((new DateTimeImmutable((string) $payment['paid_at']))->format('g:i A')) ?>, taken by <?= e((string) $payment['taken_by_name']) ?><?= $payment['reference'] !== null ? ', reference ' . e($payment['reference']) : '' ?></span></p>
 <div class="actions"><a class="btn primary" href="<?= e(url('/pos')) ?>">New order</a><a class="btn quiet" href="<?= e(url('/pos/orders/' . (int) $order['id'] . '/receipt')) ?>">Order slip</a></div>
+<?php if ((int) $payment['refunded_centavos'] > 0): ?><p class="mt no-mb"><b><?= e(Money::format((int) $payment['refunded_centavos'])) ?> was refunded.</b></p><?php endif; ?>
+<?= View::partial('ops/pos-fix', ['order' => $order, 'payment' => $payment, 'request' => $request, 'old' => $old]) ?>
 <?php else: ?>
+<?php if ($order['payment_status'] === 'voided'): ?><p><b>The earlier payment was voided.</b> Take the right payment now.</p><?php endif; ?>
 <form method="post" action="<?= e(url('/pos/orders/' . (int) $order['id'] . '/pay')) ?>" data-once><?= Csrf::field() ?>
 <input type="hidden" name="key" value="<?= e($key) ?>"><input type="hidden" name="total" value="<?= (int) $order['total'] ?>">
 <?= View::partial('ops/pay-fields', ['total' => (int) $order['total'], 'old' => $old]) ?>
-<?php if ($order['status'] === 'ready'): ?><button class="btn primary pos-pay-btn" type="submit" name="pick_up" value="1"><?= e(peso((int) $order['total'])) ?> received, hand it over</button><?php else: ?><p class="muted small">This order isn't ready yet. You can take the payment now and hand it over later.</p><button class="btn primary pos-pay-btn" type="submit"><?= e(peso((int) $order['total'])) ?> received</button><?php endif; ?>
+<?php if ($order['status'] === 'ready'): ?><button class="btn primary pos-pay-btn" type="submit" name="pick_up" value="1"><?= e(peso((int) $order['total'])) ?> received, hand it over</button><?php else: ?><p class="muted small"><?= $order['status'] === 'picked_up' ? 'This order was already handed over.' : "This order isn't ready yet. You can take the payment now and hand it over later." ?></p><button class="btn primary pos-pay-btn" type="submit"><?= e(peso((int) $order['total'])) ?> received</button><?php endif; ?>
 </form>
 <?php endif; ?>
 </section>

@@ -21,5 +21,6 @@ use Tto\Payment\PaymentService;
 <p class="receipt-row"><span>Cash</span><span><?= e(Money::format((int) $payment['cash_given_centavos'])) ?></span></p>
 <p class="receipt-row"><span>Change</span><span><?= e(Money::format((int) $payment['change_centavos'])) ?></span></p>
 <?php else: ?><p class="receipt-row"><span>Paid by <?= e(PaymentService::METHODS[$payment['method']] ?? $payment['method']) ?></span><span><?= e(Money::format((int) $payment['amount_centavos'])) ?></span></p><?php endif; ?>
+<?php if ((int) $payment['refunded_centavos'] > 0): ?><p class="receipt-row"><span>Refunded</span><span><?= e(Money::format(-(int) $payment['refunded_centavos'])) ?></span></p><?php endif; ?>
 <p>Thank you!</p>
 </article>

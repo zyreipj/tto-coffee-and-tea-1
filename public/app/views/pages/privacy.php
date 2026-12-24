@@ -12,7 +12,7 @@ use Tto\Order\Orders; ?>
 <ul><li><b>Orders without an account:</b> your name, number and notes are removed <?= Orders::KEEP_CUSTOMER_DETAILS_DAYS ?> days after the order is picked up or cancelled.</li>
 <li><b>Accounts:</b> while the account is open. After <?= Customers::CLOSE_AFTER_MONTHS ?> months without a sign-in we close it, and email you <?= Customers::NOTICE_DAYS ?> days before.</li>
 <li><b>After an account is deleted:</b> past orders stay in the café's records without your name, number or notes. An order still being prepared follows the <?= Orders::KEEP_CUSTOMER_DETAILS_DAYS ?>-day rule.</li>
-<li><b>Payments:</b> kept with the café's sales records, without your name.</li></ul>
+<li><b>Payments:</b> kept with the café's sales records, without your name. This includes refunds and the reason we chose for them. Anything the team typed as a note is removed after <?= \Tto\Payment\PaymentService::KEEP_NOTES_DAYS ?> days.</li></ul>
 <h2 class="h-md">Your choices</h2>
 <p>You can change your details, stop news emails or delete your account from <a href="<?= e(url('/account/details')) ?>">Your details</a>.</p>
 </div></section>

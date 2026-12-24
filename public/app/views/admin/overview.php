@@ -15,8 +15,9 @@ $links = [
 ];
 ?>
 <div class="toolbar"><div><h1>Overview</h1><p class="muted small no-mb">Today so far</p></div></div>
+<?php if (\Tto\Auth\Auth::can('payments.view')): ?><?= \Tto\View\View::partial('partials/request-list', ['requests' => \Tto\Payment\Requests::open()]) ?><?php endif; ?>
 <div class="kpis">
-<div class="kpi lead"><span class="small">Sales (paid)</span><b><?= e(\Tto\Payment\Money::format($s['sales'])) ?></b></div>
+<div class="kpi lead"><span class="small"><?= $s['refunds'] > 0 ? 'Sales after refunds' : 'Sales (paid)' ?></span><b><?= e(\Tto\Payment\Money::format($s['net'])) ?></b></div>
 <div class="kpi"><span class="muted small">Orders</span><b><?= (int) $s['placed'] ?></b></div>
 <div class="kpi"><span class="muted small">Still open</span><b><?= (int) $s['open'] ?></b></div>
 <div class="kpi"><span class="muted small">Cancelled</span><b><?= (int) $s['cancelled'] ?></b></div>

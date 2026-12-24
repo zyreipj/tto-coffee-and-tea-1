@@ -12,7 +12,7 @@ defined('TTO_PUBLIC') || exit;
  * The owner's daily summary (docs/DEVELOPMENT-RULES.md): computed only from stored orders and payments for one
  * Manila day (midnight to midnight). Sales are the payments taken that day. Orders finished before
  * payments were recorded (no payment status) still count when picked up, on the day they were made,
- * so earlier days don't change and no order counts twice. Not an accounting record.
+ * so earlier days don't change and no order counts twice. Refunds count on the day they are given. Not an accounting record.
  */
 final class Summary
 {
@@ -36,6 +36,7 @@ final class Summary
      * Amounts are in centavos.
      * @return array{
      *   placed:int, picked_up:int, paid:int, sales:int, average:int, unrecorded:int, cancelled:int, open:int, to_pay:int,
+     *   refunds:int, net:int, refunds_by_method: array<string,int>, voids:int, corrections:int,
      *   by_method: array<string,int>, by_channel: array{pos:int, website:int},
      *   top: list<array{name:string, qty:int, amount:int}>,
      *   cancelled_orders: list<array<string,mixed>>
@@ -74,6 +75,16 @@ final class Summary
             $byMethod[$r['method']] = ($byMethod[$r['method']] ?? 0) + (int) $r['amount'];
             $byChannel[$r['channel']] += (int) $r['amount'];
         }
+        // Refunds count on the day the money went back, whatever day it was paid.
+        $back = array_fill_keys(array_keys(PaymentService::METHODS), 0);
+        $r = $pdo->prepare('SELECT method, SUM(amount_centavos) AS amount FROM refunds WHERE refunded_at >= ? AND refunded_at < ? GROUP BY method');
+        $r->execute([$from, $to]);
+        foreach ($r->fetchAll() as $row) {
+            $back[$row['method']] = (int) $row['amount'];
+        }
+        $e = $pdo->prepare("SELECT COALESCE(SUM(event = 'voided'), 0) AS voids, COALESCE(SUM(event = 'corrected'), 0) AS corrections FROM payment_events WHERE created_at >= ? AND created_at < ?");
+        $e->execute([$from, $to]);
+        $changes = $e->fetch();
         $old = (int) $t['old_total'] * 100;
         $sales = $old + array_sum($byMethod);
         $count = (int) $t['old_sales'] + $paid;
@@ -99,6 +110,11 @@ final class Summary
             'paid' => $count,
             'sales' => $sales,
             'average' => $count > 0 ? (int) round($sales / $count / 100) * 100 : 0,
+            'refunds' => array_sum($back),
+            'net' => $sales - array_sum($back),
+            'refunds_by_method' => $back,
+            'voids' => (int) $changes['voids'],
+            'corrections' => (int) $changes['corrections'],
             'unrecorded' => $old,
             'cancelled' => $cancelled,
             'open' => (int) $t['open_orders'],

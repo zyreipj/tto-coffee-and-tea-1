@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Tto\Payment;
 
+use Tto\Auth\Auth;
+use Tto\Auth\Session;
 use Tto\Clock;
 use Tto\Http\Request;
 use Tto\Http\Response;
@@ -19,16 +21,61 @@ final class PaymentController
         $day = Summary::day($req->query['day'] ?? null, Clock::now());
         $q = mb_substr(trim($req->query['q'] ?? ''), 0, 20);
         $method = $req->query['method'] ?? '';
+        $state = $req->query['state'] ?? '';
         return Response::html(View::render('admin/payments', [
-            'title' => 'Payments', 'tab' => 'payments', 'day' => $day, 'today' => Summary::day(null, Clock::now()), 'q' => $q, 'method' => $method,
-            'payments' => Payments::list($day, $q, $method),
+            'title' => 'Payments', 'tab' => 'payments', 'day' => $day, 'today' => Summary::day(null, Clock::now()), 'q' => $q, 'method' => $method, 'state' => $state,
+            'payments' => Payments::list($day, $q, $method, $state), 'refunds' => $q === '' ? Payments::refundsOn($day) : [], 'requests' => Requests::open(),
         ], 'layouts/app'));
     }
 
     public static function show(Request $req, array $params): Response
     {
-        $p = Payments::find((int) ($params['id'] ?? 0));
-        return $p === null ? \Tto\App::notFound() : Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p], 'layouts/app'));
+        return self::page((int) ($params['id'] ?? 0));
+    }
+
+    public static function refund(Request $req, array $params): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $p = Payments::find($id);
+        if ($p === null) {
+            return \Tto\App::notFound();
+        }
+        $typed = trim($req->input('amount'));
+        $amount = $typed === '' ? (int) $p['amount_centavos'] - (int) $p['refunded_centavos'] : Money::parse($typed);
+        return self::done($req, $id, PaymentService::refund($id, $amount, $req->input('reason'), $req->input('note'), $req->input('sent') === '1', $req->input('key'), (int) Auth::user()['id']));
+    }
+
+    public static function void(Request $req, array $params): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $cancel = $req->input('cancel');
+        return self::done($req, $id, in_array($cancel, ['0', '1'], true)
+            ? PaymentService::void($id, $req->input('reason'), $req->input('note'), $cancel === '1', (int) Auth::user()['id'])
+            : ['ok' => false, 'message' => 'Choose what happens to the order.']);
+    }
+
+    public static function decline(Request $req, array $params): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        return self::done($req, $id, Requests::decline($id, (int) Auth::user()['id']));
+    }
+
+    /** @param array{ok: bool, message: string} $r */
+    private static function done(Request $req, int $id, array $r): Response
+    {
+        if (!$r['ok']) {
+            return self::page($id, $r['message'], $req->post);
+        }
+        Session::flash($r['message']);
+        return Response::redirect(url("/admin/payments/$id"));
+    }
+
+    /** @param array<string,mixed> $old */
+    private static function page(int $id, ?string $error = null, array $old = []): Response
+    {
+        $p = Payments::find($id);
+        return $p === null ? \Tto\App::notFound() : Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'request' => Requests::openFor($id),
+            'error' => $error, 'old' => $old, 'key' => bin2hex(random_bytes(16)), 'flash' => Session::takeFlash(), 'scripts' => ['js/ops.js']], 'layouts/app'), $error === null ? 200 : 422);
     }
 
     public static function receipt(Request $req, array $params): Response

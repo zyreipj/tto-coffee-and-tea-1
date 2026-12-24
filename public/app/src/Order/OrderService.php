@@ -107,7 +107,7 @@ final class OrderService
         $reason = $to === 'cancelled' ? $reason : null;
         $changed = Db::tx(static function (\PDO $pdo) use ($orderId, $from, $to, $actorType, $actorId, $source, $reason, $number): bool {
             // An order is handed over only when it's paid, and a paid one can't be cancelled until the
-            // money is given back (refunds: Phase 5, Part C). Checked on the locked row.
+            // money is given back: PaymentService::refund() and void(). Checked on the locked row.
             $held = "payment_status IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "')";
             $paid = ['cancelled' => " AND (payment_status IS NULL OR NOT $held)", 'picked_up' => " AND $held"][$to] ?? '';
             $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ? WHERE id = ? AND status = ?' . $paid);
@@ -134,6 +134,27 @@ final class OrderService
         }
         $done = ['preparing' => ' is being prepared.', 'ready' => ' is ready for pickup.', 'picked_up' => ' is picked up.', 'cancelled' => ' is cancelled.'];
         return ['ok' => true, 'message' => $number . $done[$to], 'status' => $to];
+    }
+
+    /**
+     * A sale entered by mistake and marked handed over: only when its payment was just voided. This is
+     * the one way out of "picked up"; everything else follows Status::TRANSITIONS.
+     * @return array{ok: bool, message: string}
+     */
+    public static function cancelVoided(int $orderId, string $reason, int $userId): array
+    {
+        return Db::tx(static function (\PDO $pdo) use ($orderId, $reason, $userId): array {
+            $u = $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_reason = ? WHERE id = ? AND status = 'picked_up' AND payment_status = 'voided'");
+            $u->execute([$reason, $orderId]);
+            if ($u->rowCount() !== 1) {
+                return ['ok' => false, 'message' => 'Only a voided order can be cancelled after pickup.'];
+            }
+            self::addHistory($pdo, $orderId, 'picked_up', 'cancelled', 'team', $userId, 'owner_area', $reason);
+            $s = $pdo->prepare('SELECT order_number FROM orders WHERE id = ?');
+            $s->execute([$orderId]);
+            Audit::recordAs('team', $userId, 'order.status_changed', 'order', $orderId, ['number' => $s->fetchColumn(), 'from' => 'picked_up', 'to' => 'cancelled', 'source' => 'owner_area']);
+            return ['ok' => true, 'message' => ''];
+        });
     }
 
     /** Whether the owner lets customers cancel online. Off until the cancellation policy is set. */

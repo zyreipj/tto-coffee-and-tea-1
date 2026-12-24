@@ -61,6 +61,8 @@ final class Auth
         Session::put('_pw', Users::passwordFingerprint((int) $row['id']));
         try {
             \Tto\Order\Orders::removeOldCustomerDetails(); // P4: runs when a team member signs in
+            \Tto\Order\Orders::removeOldTypedReasons();
+            \Tto\Payment\PaymentService::removeOldNotes();
             \Tto\Customer\Customers::closeInactive(); // D7
         } catch (\Throwable $e) {
             error_log('[tto] customer details cleanup failed: ' . $e->getMessage()); // never blocks signing in

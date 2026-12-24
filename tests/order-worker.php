@@ -2,7 +2,7 @@
 /**
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
- * or pay (an order id), payment, key and user. Output (JSON): order, created, error, changes.
+ * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -22,6 +22,10 @@ foreach (['PORT', 'USER', 'PASS'] as $k) {
 $in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
 if (isset($in['pay'])) { // the payment of an order that already exists
     echo json_encode(\Tto\Payment\PaymentService::record($in['pay'], $in['payment'], $in['key'], $in['user'], null, 'pos'), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['refund'])) {
+    echo json_encode(\Tto\Payment\PaymentService::refund($in['refund'], $in['amount'], 'quality', '', true, $in['key'], $in['user']), JSON_THROW_ON_ERROR);
     exit;
 }
 $r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], null, $in['shown'], 'pickup', $in['counter'] ?? null);

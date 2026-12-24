@@ -14,7 +14,7 @@ final class Payments
 {
     public const LIST_LIMIT = 300;
 
-    private const SELECT = 'SELECT p.*, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total
+    private const SELECT = 'SELECT p.*, (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded_centavos, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total
         FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN users u ON u.id = p.taken_by LEFT JOIN devices d ON d.id = p.device_id ';
 
     /** The payment that stands for an order, or null. @return array<string,mixed>|null */
@@ -43,7 +43,7 @@ final class Payments
      * Newest first: one day's payments, or, with an order number, that order's on any day.
      * @return list<array<string,mixed>>
      */
-    public static function list(\DateTimeImmutable $day, string $number = '', string $method = ''): array
+    public static function list(\DateTimeImmutable $day, string $number = '', string $method = '', string $state = ''): array
     {
         $where = ['p.branch_id = ?'];
         $args = [Branch::currentId()];
@@ -58,8 +58,18 @@ final class Payments
             $where[] = 'p.method = ?';
             $args[] = $method;
         }
+        $where[] = ['voided' => "p.status = 'voided'", 'refunded' => 'EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id)', 'paid' => "p.status = 'paid' AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id)"][$state] ?? '1 = 1';
         $s = Db::pdo()->prepare(self::SELECT . 'WHERE ' . implode(' AND ', $where) . ' ORDER BY p.paid_at DESC, p.id DESC LIMIT ' . self::LIST_LIMIT);
         $s->execute($args);
+        return $s->fetchAll();
+    }
+
+    /** Refunds given on a day, for payments of any day. @return list<array<string,mixed>> */
+    public static function refundsOn(\DateTimeImmutable $day): array
+    {
+        $s = Db::pdo()->prepare('SELECT r.*, p.paid_at, o.order_number, u.name AS refunded_by_name FROM refunds r JOIN payments p ON p.id = r.payment_id JOIN orders o ON o.id = p.order_id JOIN users u ON u.id = r.refunded_by
+            WHERE p.branch_id = ? AND r.refunded_at >= ? AND r.refunded_at < ? ORDER BY r.id DESC');
+        $s->execute([Branch::currentId(), $day->format('Y-m-d 00:00:00'), $day->modify('+1 day')->format('Y-m-d 00:00:00')]);
         return $s->fetchAll();
     }
 

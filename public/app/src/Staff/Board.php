@@ -24,7 +24,7 @@ final class Board
     {
         $out = array_fill_keys(Status::ACTIVE, []);
         $rows = Db::pdo()->query(
-            "SELECT o.*, h.changed_at AS last_changed_at, u.name AS last_changed_by
+            "SELECT o.*, (SELECT p.id FROM payments p WHERE p.live_order_id = o.id) AS payment_id, h.changed_at AS last_changed_at, u.name AS last_changed_by
              FROM orders o
              LEFT JOIN order_status_history h ON h.id = (SELECT MAX(id) FROM order_status_history WHERE order_id = o.id)
              LEFT JOIN users u ON u.id = h.changed_by

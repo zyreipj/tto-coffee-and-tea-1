@@ -68,7 +68,8 @@ $next = [
 <label class="sr" for="ro<?= (int) $o['id'] ?>">Other reason</label><input class="reason-other" id="ro<?= (int) $o['id'] ?>" name="reason_other" maxlength="200" placeholder="Other reason">
 </fieldset>
 <button class="btn danger sm" type="submit">Cancel order <?= e($num) ?></button>
-</form></details><?php endif; ?>
+</form></details>
+<?php elseif ($o['payment_id'] !== null): ?><a class="btn quiet sm" href="<?= e(url(\Tto\Auth\Auth::can('payments.refund') ? '/admin/payments/' . (int) $o['payment_id'] : '/pos/orders/' . (int) $o['id'])) ?>">Refund or cancel<span class="sr"> <?= e($num) ?></span></a><?php endif; ?>
 </div>
 </article>
 <?php endforeach; ?>

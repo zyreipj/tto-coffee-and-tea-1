@@ -56,6 +56,12 @@ a.pos-tap:active,button.pos-tap:active{background:var(--crema)}
 .pill.unpaid{background:#FFE9C7;color:var(--roast)}
 .pos-find,.pay-search{display:flex;gap:var(--s3);align-items:flex-end;flex-wrap:wrap;margin-bottom:var(--s4)}
 .pay-search .field{margin:0}
+.pay-change > summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.pay-change > summary::before{content:"+";font-weight:700;width:1em}
+.pay-change[open] > summary::before{content:"−"}
+.pay-change form{margin-top:var(--s3)}
+.pay-change .reason{min-height:44px}
+.pay-request{border-left:4px solid var(--brass)}
 .pay-facts{margin:0;display:grid;gap:var(--s3)}
 .pay-facts dd{margin:0;font-weight:600}
 .pos-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
