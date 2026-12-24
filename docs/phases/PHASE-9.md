@@ -1,0 +1,275 @@
+# Phase 9: Dashboard, reports and activity records
+
+Plan written 25 Dec 2026. **Waiting for the Owner's approval.** Nothing is built. After approval, building starts only when Phase 7 is finished, or when the Owner says otherwise.
+
+## Objective
+
+The owner and manager can see how the café did over any period, with every amount clearly named and matching the recorded payments. The owner can also search who changed what. Everything is read-only: no report can change an order, a payment or a record. Built locally on `dineflow` in five parts, each tested and committed on its own.
+
+## Already done
+
+This is kept, not built again.
+
+| Phase 9 item in the master plan | Today |
+|---|---|
+| Overview for the owner and manager | Done, but only for today |
+| Daily summary: sales, refunds, sales after refunds, cash and GCash, counter and online, top 8 items, cancelled orders | Done, one day at a time |
+| Check that payments and orders match | Done, one day at a time |
+| Payment list with voids and refunds | Done (Phase 5), one day at a time or by order number |
+| Activity records | Written since Phase 2 for sign-in lockouts, accounts, roles, devices, prices, hours, orders and payments. Never changed or deleted |
+| Item preparation times | Recorded since Phase 6 |
+
+## Gaps found
+
+| Gap | What happens today |
+|---|---|
+| Periods | No week, month or chosen dates |
+| Names of amounts | "Sales" and "Sales after refunds" exist. Gross sales, discounts and net sales aren't defined |
+| Groups | No sales by group, and an order line doesn't save which group the item was in. Moving an item to another group would move its past sales too |
+| Renamed items | The top items list goes by saved name, so a renamed item appears twice |
+| Branch | The daily summary and the matching check don't filter by branch. With one branch the figures are right; with two they would be mixed |
+| Preparation times | Recorded, but shown nowhere |
+| Activity records | Can only be read in the database |
+| Exports | None |
+| Overview text | Still says the kitchen screen is "View only for now" |
+
+## What each figure means
+
+These definitions are used on every screen and in every file. All amounts are worked out from saved orders, payments and refunds, never from today's menu prices.
+
+### Money
+
+| Figure | Definition | Counts on |
+|---|---|---|
+| **Gross sales** | Menu price with extras, times quantity, of every item sold, before discounts and refunds | The day the order was paid |
+| **Discounts** | Everything taken off the price before paying. Zero until Phase 7 is built | The day the order was paid |
+| **Sales** | Gross sales minus discounts. Always equal to the payments taken. This is "Sales" on the daily summary today | The day the order was paid |
+| **Refunds** | Money given back, in full or in part | The day it was given back, even if the sale was earlier |
+| **Net sales** | Sales minus refunds. This is "Sales after refunds" today | |
+| **Voided payments** | Payments entered by mistake. Shown as a count and an amount for information, and never part of any figure above | The day the payment was taken; a void is only possible that same day |
+| **Average order** | Sales divided by paid orders, rounded to the nearest peso, as today | |
+
+- **Tax, service charge and fees:** none is recorded, so no line is shown and nothing is said about VAT. If the café adds one, it gets its own line and a new definition. It is never hidden inside sales.
+- **Net sales isn't income or profit.** The screens say so, and that this is not an accounting record.
+- **A day can be negative,** when more was refunded than sold.
+- **An item taken off before payment** was never sold. One taken off after payment is in gross sales, with its refund in refunds.
+- **A cancelled order that had been paid** stays in sales, with its full refund in refunds.
+- **Orders from before payments were recorded** (empty payment status) count when picked up, on the day they were made, as today. They get their own line, "Before payments were recorded", because their payment method isn't known. The empty status is never filled in.
+
+### Orders and customers
+
+| Figure | Definition |
+|---|---|
+| **Orders** | Orders made in the period, without cancelled ones |
+| **Paid orders** | Orders paid in the period, whatever day they were made. A payment voided and taken again counts once |
+| **Cancelled** | Orders made in the period and cancelled since |
+| **Still to be paid** | Orders made in the period, not cancelled and not paid, as of now |
+| **Active members** | Customer accounts with at least one paid order in the period. Guests can't be counted. The number for a past period goes down if an account is deleted |
+
+"Orders" and "Paid orders" can differ, because an order can be paid on another day. The screen says so.
+
+### Items and groups
+
+- **Same rule for what is sold** as gross sales, so the item list and the group list each add up to gross sales exactly.
+- **An item is one row,** even if it was renamed, under the last name it was sold with in the period. An item with no link to the menu goes by its saved name.
+- **Extras** are part of the item they were added to. How often each extra was sold is shown in its own list, and isn't added again.
+- **Refunds** appear beside an item only when the refund was for that item (Phase 6). Other refunds can't be split over items, so the list says that its amounts are before refunds.
+
+### Preparation times
+
+From `order_item_events`, only for items recorded since Phase 6.
+
+| Figure | Definition |
+|---|---|
+| **Time until started** | From when the order was received to the first tap on any of its items |
+| **Time to make an item** | From its first "preparing" to its last "ready". If "ready" was undone, the extra time counts |
+| **Time until the order is ready** (counter orders) | From when it was received to the last time it became ready |
+| **Ready on time** (online orders) | Became ready at or before its pickup time. These orders are often placed hours ahead, so time since ordering says nothing |
+
+- **Shown as** the middle value ("half were faster"), the time 9 out of 10 stayed within, and the number measured. An average would be distorted by one forgotten tap. With fewer than 10 measured, only the number and the middle value are shown.
+- **Counted on** the day the item or order became ready.
+- **Left out, with the number shown:** "Hand over now" orders, items marked ready without being started, items taken off, and everything before Phase 6.
+- **They measure taps, not work.** The screen says so.
+
+### Worked example
+
+This becomes a test, with the amounts typed in by hand.
+
+| Day 1 | Counts as |
+|---|---|
+| Counter order, ₱300 cash | Sale ₱300 |
+| Online order, ₱250 GCash | Sale ₱250 |
+| Order of ₱200; an ₱80 item is taken off before payment; ₱120 cash | Sale ₱120 |
+| Counter order of ₱330 recorded as cash, voided, then paid by GCash | Sale ₱330, one voided payment of ₱330 |
+| Online order of ₱90, cancelled, never paid | Not a sale; 1 cancelled |
+
+| | Gross sales | Discounts | Sales | Refunds | Net sales | Paid orders | Cash, after refunds | GCash |
+|---|---|---|---|---|---|---|---|---|
+| Day 1 | ₱1,000 | ₱0 | ₱1,000 | ₱0 | ₱1,000 | 4 | ₱420 | ₱580 |
+| Day 2: ₱100 of the first order is refunded | ₱0 | ₱0 | ₱0 | ₱100 | −₱100 | 0 | −₱100 | ₱0 |
+| Both days | ₱1,000 | ₱0 | ₱1,000 | ₱100 | ₱900 | 4 | ₱320 | ₱580 |
+
+The average order for both days is ₱250.
+
+## Part A: sales report and overview
+
+- **Period:** Today, Yesterday, Last 7 days, This month, Last month, or two chosen dates, both included. Up to 366 days, never later than today. Midnight to midnight, Manila time. A wrong date gets a clear message and today is shown.
+- **Branch:** every query filters by branch, including the daily summary and the matching check. The branch choice appears only when there are two or more active branches, and lists only those where the person may see reports. Today there is one, so there is nothing to choose.
+- **New Reports page:** the money figures above, each on its own line with its definition; cash and GCash; counter and online; and a row for each day, with a simple bar. The rows add up to the total.
+- **Voids, refunds and corrections:** how many and how much, with refunds and voids by reason and method, and links to the payments for people who may open them.
+- **Overview becomes the dashboard.** It opens on today and can show any period: net sales, sales, refunds, discounts once they exist, paid orders, average order, payment methods and active members. Open cashier requests and mismatches stay on top. Part B adds top items and groups.
+- **Matching check for the whole period.** It also checks that each order's items, minus its discount, add up to its total. It lists the first 50 problems and the full count, and never corrects anything.
+- **The daily summary stays,** for closing the day. It uses the same calculation, so the two can't disagree. The labels change to "Net sales" and so on; the amounts for past days don't.
+
+**If Phase 7 is finished first,** Part A reads one thing from it: the discount amount saved on each order. Without that, gross sales would be wrong. The details of discounts wait for Part E.
+
+## Part B: items, groups and preparation times
+
+- **Top items:** all items sold, sorted by amount or quantity, with group, quantity, amount, share of gross sales, and refunds for that item. The overview shows the top five.
+- **Groups:** quantity, amount and share.
+- **The group is saved with each new order line** (decision 2). Older lines have none, so they are counted in the item's group of today, and the page says so whenever the period includes them.
+- **Preparation times,** as defined above, for counter and online orders, and by group. Counter orders that took longer than the "Late" setting on Opening hours are counted.
+- **No times or sales by person** (question 3).
+
+## Part C: activity records
+
+- **New page "Activity", for the owner** (question 2). Newest first, 50 at a time.
+- **Search by** period, kind of change (sign-in, team, devices, menu and prices, hours and ordering, orders, payments), team member, and order number. An order number also finds the records of its payments.
+- **Each record says in plain words** what happened, who did it, when, on which screen, and the old and new value. For example: "Mika changed the price of Matcha Latte from ₱165 to ₱170."
+- **Records can't be changed or deleted here.** The page has no such button and the code has no such function.
+
+### What is hidden
+
+The records are written without passwords, sign-in links, emails or phone numbers. The page adds a second layer: it shows only details on an approved list for each kind of change. Anything else appears as "Hidden detail".
+
+| Detail | Shown as |
+|---|---|
+| A team member | Their name |
+| A customer | "A customer". No name, email, phone or account number |
+| A guest or the system | "A guest" or "The system" |
+| A sign-in lockout | The team account it was for, or "an unknown account". Never the email that was typed |
+| A new password | That it was changed, and by whom. Never the password |
+| Reasons | The chosen reason. For "Other", only "Other", never the typed note |
+| Café details | Which fields changed, not the text |
+| A kind of change the page doesn't know yet | Its name, with all details hidden |
+
+## Part D: exports
+
+- **Files for a spreadsheet (CSV):** sales by day, items and groups, payments and refunds, and preparation times. Each has the same period and the same totals as the screen.
+- **The payments file has** order number, date and time, counter or online, method, amount, state, refunds and chosen reason. It never has a customer name, phone, email, GCash reference, typed note or team member's name.
+- **The first lines** give the report, period, branch, the time it was made, and "Demonstration business. Not an accounting record."
+- **Opening a file is safe:** text that a spreadsheet could read as a formula is made harmless. Negative amounts stay numbers.
+- **Every download is recorded** in the activity records: who, which report, which period, how many rows. If that record can't be saved, there is no file.
+- **Activity records can't be downloaded.**
+
+## Part E: discounts and loyalty (last, needs Phase 7)
+
+This plan doesn't decide how discounts, points or stickers work. It only shows what Phase 7 saves.
+
+- **Discounts:** number and amount by kind, share of gross sales, and the orders behind them.
+- **Items after discounts,** if Phase 7 saves how a discount is split over the items. Otherwise the item list stays before discounts, and says so.
+- **Points in the period:** earned, used, taken back, expired and adjusted by hand. Also the total customers hold now.
+- **Stickers:** given, cards completed, rewards used.
+- **Added to** the overview, the exports and the activity page's approved list.
+
+### What Part E needs from Phase 7
+
+| # | Needed | Why |
+|---|---|---|
+| 1 | The discount amount saved on the order, with its unit (pesos or centavos), and never worked out again later | Gross sales minus discounts must equal the payment. **Part A needs this too** |
+| 2 | Item prices and line totals stay at the menu price, before the discount. `orders.total` is what the customer pays | Otherwise gross sales can't be known |
+| 3 | The kind and name of each discount, saved as they were that day | Later changes to a promotion must not change old reports |
+| 4 | A free item (a reward) saved at its normal price with a discount of the same amount, not at ₱0 | It counts as an item sold, and the reward's cost is visible |
+| 5 | How an order discount is split over its items, if it is | Item sales after discounts |
+| 6 | What happens to discounts, points and stickers after a void, a refund or an item taken off, saved as new rows. Today, taking an item off a paid order refunds its full menu price | Points must match, and refunds must not pass what was paid |
+| 7 | Points and sticker records that are only added to, each with a kind, amount, time, branch, order, and who made a manual change | Totals per period |
+| 8 | The names of the new activity records | They need plain words and an approved list |
+
+If one of these isn't there when Part E starts, that line is left out and reported to the Owner. It is not guessed.
+
+## Permissions
+
+Two new permissions, checked on the server for every page and file. They are editable demo defaults (questions 1 and 2).
+
+| | Owner | Manager | Cashier | Kitchen |
+|---|---|---|---|---|
+| Overview, reports, daily summary (`reports.view`, exists) | Yes | Yes | No | No |
+| Open the payments behind a figure (`payments.view`, exists) | Yes | Yes | No | No |
+| Download files (`reports.export`, new) | Yes | No | No | No |
+| Activity records (`activity.view`, new) | Yes | No | No | No |
+
+A download also needs `reports.view`, and the payments file needs `payments.view`. A person whose role is changed loses access at their next click.
+
+## Database
+
+New, additive migrations, each with an undo script of the same name in `scripts/undo/`. Phases 7 and 8 may take the next numbers, so these get theirs when they are built.
+
+| Migration | Adds | Undo |
+|---|---|---|
+| `add_report_fields` (Part B) | `order_items.category_id`, empty for existing lines. Indexes for finding item changes, order status changes and payment changes by date | Removes them. No money is lost, only which group an item was in when sold; reports then use today's group |
+| `add_activity_permission` (Part C) | `activity.view`, for the owner | Removes the permission. Activity records stay |
+| `add_export_permission` (Part D) | `reports.export`, for the owner | Same |
+
+- **Part A needs no migration.** Part E adds one only if Phase 7's tables lack an index.
+- **No table of ready-made daily totals.** They would be a second version of the truth. Figures are worked out each time, and speed is measured with a year of generated orders (100 a day). If a year's report takes more than 2 seconds locally, that is reported before anything is added.
+- **Earlier code** ignores the new column.
+
+## Main files
+
+- **New code:** `Report/Period` (dates and branch), `Report/Sales`, `Report/Items`, `Report/PrepTimes`, `Report/Csv`, `Report/ReportController`, `Audit/ActivityLog` (reading), `Audit/ActivityText` (plain words and approved list), `Audit/ActivityController`.
+- **Changed code:** `Order/Summary` (one day becomes a one-day period of the same calculation), `Order/SummaryController`, `Payment/Reconciliation`, `Ops/OpsController`, `routes.php`. Part B: `Order/OrderService`, only to save the group with a new line.
+- **Views:** overview, daily summary, team menu tabs; new reports and activity pages. The bars reuse today's, always with the number in text. No chart library.
+- **New routes:** `GET /admin/reports`, `/admin/reports/items`, `/admin/reports/preparation`, and in Part E `/admin/reports/loyalty` (`reports.view`); `POST /admin/reports/export` (`reports.export`); `GET /admin/activity` (`activity.view`). The export is a POST with the usual form check, so a link from elsewhere can't start one.
+- **Tests:** new `VisitorReportTest.php` and `VisitorActivityTest.php`. `SummaryTest.php`, the access tests and the migration tests change.
+
+**Overlap with Phase 7.** Both phases change `Summary`, `Reconciliation` and `OrderService`. That is the reason to build Phase 9 after Phase 7. Part C touches the least and could go first if the Owner wants to start early.
+
+## How it is checked
+
+- **The worked example,** compared with amounts typed in by hand, not with the code's own calculation.
+- **A larger made-up month** with every kind of case: counter and online, both methods, voids of both kinds, corrections, partial and full refunds, a refund on a later day and in a later month, items taken off before and after payment, cancelled orders, orders from before payments were recorded.
+- **Everything adds up:** gross sales minus discounts equals the payments; the days, methods, channels, items and groups each add up to the same total; the file equals the screen; one day equals the daily summary.
+- **Dates:** a payment at 23:59:59 and one at 00:00:00; month ends; 29 February; one day; 366 and 367 days; dates swapped, in the future or not dates.
+- **Branch:** a second branch made for the test never appears in the first one's figures.
+- **Past days stay the same** as before the change, except for the labels.
+- **Mismatches made on purpose** are each found, including items that don't add up to their order.
+- **Items:** renamed, moved to another group, hidden, and lines without a saved group.
+- **Preparation:** undo and ready again, "Hand over now", "All ready" without a start, an item taken off, an order finished after midnight, no data at all.
+- **Access:** every new route and file for every role, signed out, and after a role change. Nothing is reachable by typing the address.
+- **Activity:** each kind of record is readable; a record with a planted email, phone, password or unknown detail never shows it, in the page or its source; no way to change or delete one. A test fails if the app writes a kind of record that has no plain text.
+- **Exports:** names starting with `=`, `+`, `-` or `@`; the peso sign, accents and commas; an empty period; no personal details; the download is recorded.
+- **Undo and upgrade again.** Full suite before each commit (166 today).
+- **Browser,** on a separate throwaway database: 1280, 768 and 390 px, and by keyboard. The files are opened with a spreadsheet program if one is available here; if not, that is reported as not checked.
+
+## Not in this phase
+
+- Tax reports, official receipts, accounting files, profit, cost of goods and stock.
+- Cash drawer counts and closing a shift.
+- Sales or preparation times by team member.
+- Reports sent by email, scheduled reports, PDF files. The pages can be printed from the browser.
+- Comparing two periods, busiest hours and forecasts.
+- Adding up several branches, or a screen to manage branches.
+- Customer lists or a customer's buying history.
+- Referral and message figures (Phase 8).
+- Changing how discounts, points or stickers work (Phase 7).
+- Any hosting change. The live case-study site stays as it is.
+
+## Decisions on how it works
+
+1. **Refunds count on the day the money goes back.** Proposal: keep this, as the daily summary does today. Finished days never change, and cash and GCash match what happened that day. The alternative, taking a refund off the original day, changes days that were already closed.
+2. **Saving the group with each order line.** Proposal: yes, from Part B on. Moving an item later then doesn't change past reports. The alternative is always using today's group, which needs no database change.
+3. **Overview and daily summary.** Proposal: keep both. The overview is for any period; the daily summary is for closing one day. The alternative is one page for both, which is fuller and slower to read at closing time.
+
+## Business questions
+
+Nothing below is assumed. "Suggested demo setting" is what gets built if you approve the plan without an answer. It is not café policy.
+
+| # | Question | Blocks | Suggested demo setting |
+|---|---|---|---|
+| 1 | **Downloads:** who may download report files? | No | Only the owner. A file can be passed on, so this is the careful choice |
+| 2 | **Activity records:** may managers see them too? | No | Only the owner, because the records include the manager's own changes |
+| 3 | **Figures by team member:** should reports show who sold how much or worked how fast? | No | No. It affects staff, so the café should decide it with them |
+| 4 | **Keeping records:** how long are activity and payment records kept? | Not the build. **Blocks real use,** with the final privacy wording | No automatic deletion, as today |
+| 5 | **Slow orders:** when does a counter order count as slow in the report? | No | The "Late" setting from Opening hours (15 minutes in the demo) |
+
+The questions about VAT, service charge and receipts from Phase 5 are still open. They don't block this phase, but they do block using these figures for a real business.
