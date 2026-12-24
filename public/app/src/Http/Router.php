@@ -26,11 +26,17 @@ final class Router
         $this->add('POST', $pattern, $handler, $permission, $device);
     }
 
-    public function add(string $method, string $pattern, callable $handler, ?string $permission = null, ?string $device = null): void
+    public function add(string $method, string $pattern, callable $handler, ?string $permission = null, ?string $device = null, bool $customer = false): void
     {
         $norm = rtrim($pattern, '/') ?: '/';
         $regex = '#^' . preg_replace('#\\\\\{([a-z_]+)\\\\\}#', '(?P<$1>[^/]+)', preg_quote($norm, '#')) . '$#';
-        $this->routes[] = ['method' => strtoupper($method), 'pattern' => $norm, 'regex' => $regex, 'handler' => $handler, 'permission' => $permission, 'device' => $device];
+        $this->routes[] = ['method' => strtoupper($method), 'pattern' => $norm, 'regex' => $regex, 'handler' => $handler, 'permission' => $permission, 'device' => $device, 'customer' => $customer];
+    }
+
+    /** A page for signed-in customers. */
+    public function customer(string $method, string $pattern, callable $handler): void
+    {
+        $this->add($method, $pattern, $handler, null, null, true);
     }
 
     /**
@@ -52,7 +58,7 @@ final class Router
                     continue;
                 }
                 $params = array_filter($mm, 'is_string', ARRAY_FILTER_USE_KEY);
-                return ['status' => 'found', 'handler' => $r['handler'], 'params' => $params, 'permission' => $r['permission'], 'device' => $r['device']];
+                return ['status' => 'found', 'handler' => $r['handler'], 'params' => $params, 'permission' => $r['permission'], 'device' => $r['device'], 'customer' => $r['customer']];
             }
         }
         return $allowed ? ['status' => 'method_not_allowed', 'allowed' => array_values(array_unique($allowed))] : ['status' => 'not_found'];
@@ -61,7 +67,7 @@ final class Router
     /** @return list<array{method:string, pattern:string, permission:?string, device:?string}> */
     public function routes(): array
     {
-        return array_map(static fn ($r) => ['method' => $r['method'], 'pattern' => $r['pattern'], 'permission' => $r['permission'], 'device' => $r['device']], $this->routes);
+        return array_map(static fn ($r) => ['method' => $r['method'], 'pattern' => $r['pattern'], 'permission' => $r['permission'], 'device' => $r['device'], 'customer' => $r['customer']], $this->routes);
     }
 
     public static function pathFromUri(string $uri): string

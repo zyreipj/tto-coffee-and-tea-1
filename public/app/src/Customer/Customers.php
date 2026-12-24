@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+
+namespace Tto\Customer;
+
+use Tto\Audit\Audit;
+use Tto\Auth\Users;
+use Tto\Db;
+use Tto\Mail\Mailer;
+use Tto\Order\Orders;
+
+defined('TTO_PUBLIC') || exit;
+
+/** Customer accounts (table customers): the profile, order history and closing an account. */
+final class Customers
+{
+    // Decision D7, 24 Dec 2026
+    public const CLOSE_AFTER_MONTHS = 24;
+    public const NOTICE_DAYS = 30;
+
+    /** @return array<string,mixed>|null without the password hash */
+    public static function find(int $id): ?array
+    {
+        $s = Db::pdo()->prepare('SELECT id, name, email, phone, marketing_opt_in, created_at, last_login_at FROM customers WHERE id = ?');
+        $s->execute([$id]);
+        return $s->fetch() ?: null;
+    }
+
+    /** @return array<string,mixed>|null with the password hash */
+    public static function findByEmail(string $email): ?array
+    {
+        $s = Db::pdo()->prepare('SELECT * FROM customers WHERE email = ?');
+        $s->execute([Users::normaliseEmail($email)]);
+        return $s->fetch() ?: null;
+    }
+
+    /** @param array<string,mixed> $in @return array{data: array<string,mixed>, errors: array<string,string>} */
+    public static function validateProfile(array $in): array
+    {
+        $text = static fn (string $k): string => is_string($in[$k] ?? null) ? trim(preg_replace('/\s+/', ' ', $in[$k]) ?? '') : '';
+        $errors = [];
+        $name = $text('name');
+        if ($name === '' || mb_strlen($name) > 60) {
+            $errors['name'] = 'Enter a name of up to 60 characters.';
+        }
+        $raw = $text('phone');
+        $phone = $raw === '' ? null : Orders::normalisePhone($raw);
+        if ($raw !== '' && $phone === null) {
+            $errors['phone'] = 'Enter a full mobile number, like 0917 123 4567, or leave it empty.';
+        }
+        return ['errors' => $errors, 'data' => ['name' => $name, 'phone' => $phone, 'phone_raw' => $raw, 'marketing' => ($in['marketing'] ?? '') === '1']];
+    }
+
+    /** @param array<string,mixed> $d from validateProfile() */
+    public static function create(string $email, array $d, string $password): int
+    {
+        Db::pdo()->prepare('INSERT INTO customers (name, email, phone, password_hash, marketing_opt_in, marketing_changed_at) VALUES (?, ?, ?, ?, ?, NOW())')
+            ->execute([$d['name'], Users::normaliseEmail($email), $d['phone'], password_hash($password, PASSWORD_DEFAULT), $d['marketing'] ? 1 : 0]);
+        return (int) Db::pdo()->lastInsertId();
+    }
+
+    /** @param array<string,mixed> $d from validateProfile() */
+    public static function updateProfile(int $id, array $d): void
+    {
+        $m = $d['marketing'] ? 1 : 0;
+        Db::pdo()->prepare('UPDATE customers SET name = ?, phone = ?, marketing_changed_at = IF(marketing_opt_in = ?, marketing_changed_at, NOW()), marketing_opt_in = ? WHERE id = ?')
+            ->execute([$d['name'], $d['phone'], $m, $m, $id]);
+    }
+
+    /** Every session with the old password is signed out (CustomerAuth checks a fingerprint). */
+    public static function setPassword(int $id, string $password): void
+    {
+        Db::tx(static function (\PDO $pdo) use ($id, $password): void {
+            $pdo->prepare('UPDATE customers SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+            Audit::recordCustomer($id, 'customer.new_password');
+        });
+    }
+
+    /** @return list<array<string,mixed>> newest first, each with 'summary' */
+    public static function orders(int $id, int $limit = 50): array
+    {
+        $s = Db::pdo()->prepare(
+            "SELECT o.order_number, o.public_token, o.status, o.total, o.created_at,
+                    (SELECT GROUP_CONCAT(CONCAT(i.quantity, ' × ', i.product_name) ORDER BY i.id SEPARATOR ', ') FROM order_items i WHERE i.order_id = o.id) AS summary
+             FROM orders o WHERE o.customer_id = ? ORDER BY o.id DESC LIMIT " . $limit
+        );
+        $s->execute([$id]);
+        return $s->fetchAll();
+    }
+
+    /**
+     * Deletes the account and its personal details. Past orders keep their number, items and total
+     * for the café's records, without the name, phone or notes. An order still being made keeps
+     * them until 30 days after it's finished, like a guest order.
+     */
+    public static function delete(int $id, string $reason): void
+    {
+        Db::tx(static function (\PDO $pdo) use ($id, $reason): void {
+            $email = (string) (self::find($id)['email'] ?? '');
+            $pdo->prepare("UPDATE order_items i JOIN orders o ON o.id = i.order_id SET i.note = '' WHERE o.customer_id = ? AND o.status IN ('picked_up', 'cancelled')")->execute([$id]);
+            $pdo->prepare(
+                "UPDATE orders SET customer_name = 'Removed', customer_phone = 'Removed', note = '', personal_data_removed_at = NOW()
+                 WHERE customer_id = ? AND status IN ('picked_up', 'cancelled')"
+            )->execute([$id]);
+            $pdo->prepare('DELETE FROM customer_links WHERE email = ?')->execute([$email]);
+            $pdo->prepare('DELETE FROM customer_attempts WHERE email = ?')->execute([$email]);
+            $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$id]); // orders.customer_id becomes empty
+            Audit::recordCustomer($id, 'customer.deleted', ['reason' => $reason]);
+        });
+    }
+
+    /**
+     * D7: an account without a sign-in for 24 months is closed, after an email 30 days before. Runs
+     * when a team member signs in (no command line on the hosting plan), so only a few emails are
+     * sent each time. An account is never closed without a notice that was sent.
+     * @return array{notified:int, closed:int}
+     */
+    public static function closeInactive(int $maxEmails = 2): array
+    {
+        $pdo = Db::pdo();
+        $last = 'COALESCE(last_login_at, created_at)';
+        $cutoff = 'NOW() - INTERVAL ' . self::CLOSE_AFTER_MONTHS . ' MONTH';
+        $out = ['notified' => 0, 'closed' => 0];
+        $due = $pdo->query("SELECT id FROM customers WHERE closing_notice_at <= NOW() - INTERVAL " . self::NOTICE_DAYS . " DAY AND $last < $cutoff LIMIT 50");
+        foreach ($due->fetchAll(\PDO::FETCH_COLUMN) as $id) {
+            self::delete((int) $id, 'inactive');
+            $out['closed']++;
+        }
+        $soon = $pdo->query("SELECT id, name, email FROM customers WHERE closing_notice_at IS NULL AND $last < $cutoff + INTERVAL " . self::NOTICE_DAYS . ' DAY ORDER BY id LIMIT ' . $maxEmails);
+        foreach ($soon->fetchAll() as $c) {
+            $sent = Mailer::send((string) $c['email'], "Your T'TO account will close in " . self::NOTICE_DAYS . ' days', 'Hi ' . $c['name'] . ",\n\n"
+                . "You haven't signed in to your T'TO account for almost " . self::CLOSE_AFTER_MONTHS . " months. To protect your details, we'll close it and delete them in " . self::NOTICE_DAYS . " days.\n\n"
+                . "To keep it, sign in once:\n\n" . absolute_url('/account/login') . "\n\nT'TO Coffee and Tea\n");
+            if ($sent) {
+                $pdo->prepare('UPDATE customers SET closing_notice_at = NOW() WHERE id = ?')->execute([(int) $c['id']]);
+                $out['notified']++;
+            }
+        }
+        return $out;
+    }
+}

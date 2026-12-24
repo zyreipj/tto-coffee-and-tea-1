@@ -207,3 +207,14 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .link-cards .panel:hover{box-shadow:var(--e2)}
 .account-cards{display:grid;gap:var(--s4);margin-top:var(--s5)}
 @media (min-width:768px){.account-cards{grid-template-columns:1fr 1fr}}
+
+/* DineFlow Phase 2: customer account */
+.account-form{max-width:560px}
+.account-form h1{font-size:var(--fs-xl)}
+.toolbar .actions form{margin:0}
+.order-list{list-style:none;margin:0;padding:0}
+.order-list li{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.order-list a{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:44px;text-decoration:none;color:var(--ink)}
+.order-list a b{color:var(--brass-text);text-decoration:underline;text-underline-offset:3px}
+.field .check{display:flex;gap:var(--s3);align-items:flex-start;font-weight:400;min-height:44px;cursor:pointer}
+.field .check input{width:24px;height:24px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--espresso)}

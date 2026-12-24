@@ -9,7 +9,7 @@ defined('TTO_PUBLIC') || exit;
 
 /**
  * Plain-text email through Hostinger's SMTP server over TLS (port 465), with no library.
- * Used only for the owner's password reset link (change request, 19 Nov 2026).
+ * Used for password reset links, customer account links and account closing notices.
  * Settings by name (config.php on the server): MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASS, MAIL_FROM.
  * Nothing is sent and nothing secret is logged when they're missing.
  */
@@ -39,6 +39,12 @@ final class Mailer
             return true;
         }
         if (!self::configured()) {
+            if (Config::isLocal() && PHP_SAPI !== 'cli') {
+                // Local development only: read the email in this git-ignored folder instead.
+                $dir = dirname(TTO_PUBLIC) . '/.local-mail';
+                is_dir($dir) || mkdir($dir, 0700);
+                return file_put_contents($dir . '/' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.txt', "To: $to\nSubject: $subject\n\n$text") !== false;
+            }
             error_log('[tto] email not sent: MAIL_* settings are missing');
             return false;
         }

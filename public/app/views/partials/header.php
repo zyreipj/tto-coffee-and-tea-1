@@ -5,7 +5,7 @@ defined('TTO_PUBLIC') || exit;
 $status = \Tto\Cafe\Status::now();
 $chipClass = $status['state'] === 'open' ? '' : ' ' . $status['state'];
 $cart = \Tto\Order\Cart::count();
-$links = [['menu', '/menu', 'Menu'], ['about', '/about', 'About'], ['visit', '/visit', 'Visit us']];
+$links = [['menu', '/menu', 'Menu'], ['about', '/about', 'About'], ['visit', '/visit', 'Visit us'], ['account', '/account', 'Account']];
 $chip = '<span class="status-chip' . e($chipClass) . '"><span class="pulse" aria-hidden="true"></span>' . e($status['label']) . '</span>';
 ?>
 <a class="skip" href="#main">Skip to content</a>

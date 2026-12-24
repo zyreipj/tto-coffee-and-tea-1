@@ -19,6 +19,10 @@ final class OrderController
     public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null): Response
     {
         $now = \Tto\Clock::now();
+        $customer = \Tto\Customer\CustomerAuth::user();
+        if ($old === [] && $customer !== null) {
+            $old = ['name' => $customer['name'], 'phone_raw' => (string) $customer['phone']];
+        }
         $item = null;
         if (isset($req->query['item'])) {
             $p = Cart::product((int) $req->query['item']);
@@ -43,6 +47,7 @@ final class OrderController
             'ordering' => Ordering::state($now),
             'errors' => $errors,
             'old' => $old,
+            'signedIn' => $customer !== null,
             'checkoutKey' => (string) Session::get('_checkout_key'),
             'flash' => Session::takeFlash(),
         ]), $status);
@@ -117,7 +122,7 @@ final class OrderController
             return self::show($req, ['form' => 'You have sent several orders in a few minutes. Please wait a little, or call the café.'], $v['data'], 429);
         }
         Orders::recordAttempt($req->ip);
-        $r = Orders::place($priced, $v['data'], $key);
+        $r = Orders::place($priced, $v['data'], $key, \Tto\Customer\CustomerAuth::user()['id'] ?? null);
         Cart::clear();
         Session::forget('_checkout_key');
         return Response::redirect(url('/order/' . $r['order']['public_token']));

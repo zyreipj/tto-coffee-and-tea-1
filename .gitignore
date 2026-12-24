@@ -1,6 +1,8 @@
 # Secrets and local config
 .env
 *.local.php
+# Emails written to files in local development (they hold sign-in links)
+.local-mail/
 # Server config with secrets (lower-case config.php only; the app class public/app/src/Config.php is code and is committed)
 /config.php
 /public/config.php

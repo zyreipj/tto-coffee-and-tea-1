@@ -1,0 +1,17 @@
+<?php defined('TTO_PUBLIC') || exit;
+use Tto\Customer\Customers;
+use Tto\Order\Orders; ?>
+<section class="section"><div class="wrap narrow">
+<h1>Privacy</h1>
+<div class="notice paused mb"><?= icon('note') ?><span><b>Draft.</b> The café owner hasn't approved the final wording. T'TO is a demonstration business.</span></div>
+<h2 class="h-md">What we keep</h2>
+<p>For an order: your name, mobile number, items and any note. For an account: your name, email, a mobile number if you add one, your password in a form we can't read, and whether you want news from us.</p>
+<h2 class="h-md">What we use it for</h2>
+<p>To prepare your order, contact you about it, and show your orders in your account. We send news and offers only if you ask for them. We don't sell your details.</p>
+<h2 class="h-md">How long we keep it</h2>
+<ul><li><b>Orders without an account:</b> your name, number and notes are removed <?= Orders::KEEP_CUSTOMER_DETAILS_DAYS ?> days after the order is picked up or cancelled.</li>
+<li><b>Accounts:</b> while the account is open. After <?= Customers::CLOSE_AFTER_MONTHS ?> months without a sign-in we close it, and email you <?= Customers::NOTICE_DAYS ?> days before.</li>
+<li><b>After an account is deleted:</b> past orders stay in the café's records without your name, number or notes. An order still being prepared follows the <?= Orders::KEEP_CUSTOMER_DETAILS_DAYS ?>-day rule.</li></ul>
+<h2 class="h-md">Your choices</h2>
+<p>You can change your details, stop news emails or delete your account from <a href="<?= e(url('/account/details')) ?>">Your details</a>.</p>
+</div></section>

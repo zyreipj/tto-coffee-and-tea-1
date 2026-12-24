@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use Tto\Account\AccountController as Account;
 use Tto\Config;
 use Tto\Http\Response;
 use Tto\Http\Router;
@@ -28,7 +29,24 @@ return static function (Router $r): void {
     $r->post('/cart/update', [Order::class, 'update']);
     $r->get('/order/{token}', [Order::class, 'page']);
     $r->get('/order/{token}/status.json', [Order::class, 'statusJson']);
-    $r->get('/account', [\Tto\Account\AccountController::class, 'home']);
+    // Customer accounts (docs/phases/PHASE-2.md); customer() routes need a signed-in customer
+    $r->get('/account', [Account::class, 'home']);
+    $r->get('/account/login', [Account::class, 'loginForm']);
+    $r->post('/account/login', [Account::class, 'login']);
+    $r->post('/account/logout', [Account::class, 'logout']);
+    $r->get('/account/register', [Account::class, 'registerForm']);
+    $r->post('/account/register', [Account::class, 'register']);
+    $r->get('/account/finish/{token}', [Account::class, 'finishForm']);
+    $r->post('/account/finish/{token}', [Account::class, 'finish']);
+    $r->get('/account/forgot', [Account::class, 'forgotForm']);
+    $r->post('/account/forgot', [Account::class, 'forgot']);
+    $r->get('/account/reset/{token}', [Account::class, 'resetForm']);
+    $r->post('/account/reset/{token}', [Account::class, 'reset']);
+    $r->customer('GET', '/account/details', [Account::class, 'details']);
+    $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
+    $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
+    $r->customer('POST', '/account/delete', [Account::class, 'delete']);
+    $r->get('/privacy', [Account::class, 'privacy']);
     // App shell (docs/phases/PHASE-1.md)
     $r->get('/{app}.webmanifest', [\Tto\Pwa\PwaController::class, 'manifest']);
     $r->get('/sw.js', [\Tto\Pwa\PwaController::class, 'serviceWorker']);

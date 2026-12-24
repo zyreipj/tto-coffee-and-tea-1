@@ -106,7 +106,8 @@ $describe = static function (array $l) use ($tempLabel): string {
 <?php foreach ($slots as $s): ?><option value="<?= e($s['value']) ?>"<?= ($old['pickup'] ?? '') === $s['value'] ? ' selected' : '' ?>><?= e($s['label']) ?></option><?php endforeach; ?>
 </select><?= $err('pickup') ?></div>
 <div class="field<?= isset($errors['note']) ? ' err' : '' ?>"><label for="on">Note for the café <span class="muted small">(optional)</span></label><textarea id="on" name="note" maxlength="200"<?= $aria('note') ?>><?= e($old['note'] ?? '') ?></textarea><?= $err('note') ?></div>
-<p class="hint">We use your name and phone number only to prepare your order and contact you about it.</p>
+<p class="hint">We use your name and phone number only to prepare your order and contact you about it. <a href="<?= e(url('/privacy')) ?>">Privacy</a></p>
+<p class="hint"><?php if ($signedIn): ?>This order will be saved to your account.<?php else: ?>Have an account? <a href="<?= e(url('/account/login?next=/order')) ?>">Sign in</a> to save this order to it.<?php endif; ?></p>
 <button class="btn primary block" type="submit" data-send>Send order</button>
 </form>
 <?php endif; ?>

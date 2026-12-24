@@ -93,8 +93,8 @@ final class Orders
     public const KEEP_CUSTOMER_DETAILS_DAYS = 30; // P4
 
     /**
-     * P4: customer name, phone and notes are removed 30 days after an order is picked up or
-     * cancelled. Order numbers, items and totals stay for the daily summary. Runs when a team
+     * P4: a guest's name, phone and notes are removed 30 days after an order is picked up or
+     * cancelled. Members' orders keep them while the account is open (D7, Customers::delete()). Order numbers, items and totals stay for the daily summary. Runs when a team
      * member signs in (no cron on shared hosting). @return int orders cleaned
      */
     public static function removeOldCustomerDetails(): int
@@ -102,7 +102,7 @@ final class Orders
         $pdo = Db::pdo();
         $ids = $pdo->query(
             "SELECT o.id FROM orders o
-             WHERE o.status IN ('picked_up', 'cancelled') AND o.personal_data_removed_at IS NULL
+             WHERE o.status IN ('picked_up', 'cancelled') AND o.personal_data_removed_at IS NULL AND o.customer_id IS NULL
                AND (SELECT MAX(h.changed_at) FROM order_status_history h WHERE h.order_id = o.id) < NOW() - INTERVAL " . self::KEEP_CUSTOMER_DETAILS_DAYS . ' DAY'
         )->fetchAll(\PDO::FETCH_COLUMN);
         if ($ids === []) {
@@ -150,7 +150,7 @@ final class Orders
      * @param array<string,string> $c checkout data
      * @return array{order: array<string,mixed>, created: bool}
      */
-    public static function place(array $priced, array $c, string $key): array
+    public static function place(array $priced, array $c, string $key, ?int $customerId = null): array
     {
         $pdo = Db::pdo();
         if ($existing = self::findByKey($key)) {
@@ -159,8 +159,8 @@ final class Orders
         $token = bin2hex(random_bytes(32));
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('INSERT INTO orders (branch_id, public_token, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                ->execute([\Tto\Branch::currentId(), $token, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
+            $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                ->execute([\Tto\Branch::currentId(), $customerId, $token, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
             $id = (int) $pdo->lastInsertId();
             $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
             $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);

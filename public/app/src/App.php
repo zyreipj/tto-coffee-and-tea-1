@@ -58,6 +58,9 @@ final class App
                     return \Tto\Devices\DeviceController::needsDevice($match['device']);
                 }
             }
+            if (($match['customer'] ?? false) && \Tto\Customer\CustomerAuth::user() === null) {
+                return Response::redirect(url('/account/login') . ($req->method === 'GET' ? '?next=' . rawurlencode($req->path) : ''));
+            }
             $res = ($match['handler'])($req, $match['params'] ?? []);
             return $res instanceof Response ? $res : Response::html((string) $res);
         } catch (\Throwable $e) {

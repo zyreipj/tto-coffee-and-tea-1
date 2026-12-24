@@ -7,7 +7,7 @@ use Tto\Auth\Csrf;
 <img class="login-logo" src="<?= e(asset('img/logo/tto-coffee-and-tea-emblem.png')) ?>" alt="T'TO Coffee and Tea" width="168" height="56">
 <div class="panel">
 <h1>Team sign in</h1>
-<p class="muted small">For the café team. Customers don't need an account.</p>
+<p class="muted small">For the café team. Customers: <a href="<?= e(url('/account/login')) ?>">sign in here</a>.</p>
 <?php if (!empty($flash)): ?><div class="notice ok mb" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif; ?>
 <form method="post" action="<?= e(url('/team/login')) ?>" novalidate>
