@@ -306,8 +306,8 @@ check('PAYMENT TABLES: open orders become unpaid, finished ones stay unrecorded,
     $me = posSession();
     $pdo = Db::pdo();
     $undo = static function () use ($pdo): void {
-        foreach (['0021_create_refunds.sql', '0020_add_payment_history_permission.sql', '0019_create_payments.sql', '0018_add_counter_orders.sql'] as $f) {
-            foreach (\Tto\Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$f")) as $sql) {
+        foreach (array_reverse(array_filter(glob(dirname(TTO_PUBLIC) . '/scripts/undo/*.sql'), static fn (string $f): bool => basename($f) >= '0018')) as $f) { // newest first
+            foreach (\Tto\Migrator::split((string) file_get_contents($f)) as $sql) {
                 $pdo->exec($sql);
             }
         }

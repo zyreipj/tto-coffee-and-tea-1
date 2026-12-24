@@ -246,3 +246,12 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .cancel-order > summary{list-style:none;cursor:pointer}
 .cancel-order > summary::-webkit-details-marker{display:none}
 .cancel-order form{margin-top:var(--s3)}
+
+/* Points */
+.points-balance{font-size:var(--fs-md);margin:0 0 var(--s2)}
+.points-balance b{font:700 var(--fs-xl)/1 var(--display);color:var(--espresso);font-variant-numeric:tabular-nums}
+.points-list li > div{min-width:0}
+.points-list a.inline{display:inline;min-height:0;color:var(--brass-text);text-decoration:underline;text-underline-offset:3px}
+.points-list .price{white-space:nowrap;font-variant-numeric:tabular-nums}
+.field .tg{position:relative}
+.field .tg .sr-check{width:1px;height:1px;min-height:0;padding:0;border:0}

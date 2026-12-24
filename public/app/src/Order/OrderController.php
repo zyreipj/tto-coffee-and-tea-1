@@ -50,6 +50,7 @@ final class OrderController
             'errors' => $errors,
             'old' => $old,
             'signedIn' => $customer !== null,
+            'points' => $customer !== null ? \Tto\Loyalty\LoyaltyService::forCart($priced ??= Cart::priced()) : 0,
             'checkoutKey' => (string) Session::get('_checkout_key'),
             'flash' => Session::takeFlash(),
         ]), $status);
@@ -148,7 +149,7 @@ final class OrderController
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
         $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
-        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true,
+        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => \Tto\Loyalty\LoyaltyService::order((int) $o['id']),
             'canCancel' => $o['status'] === 'new' && $o['channel'] === 'website' && !in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) && OrderService::customersCanCancel(),
             'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));

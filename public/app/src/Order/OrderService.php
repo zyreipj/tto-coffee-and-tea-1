@@ -8,6 +8,8 @@ use Tto\Branch;
 use Tto\Cafe\Ordering;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rules;
 use Tto\Payment\PaymentService;
 use Tto\Settings;
 
@@ -22,6 +24,7 @@ final class OrderService
     /** Dine-in and delivery aren't approved, so they are refused here, not only left out of the page. */
     public const ORDER_TYPES = ['pickup'];
     public const COUNTER_CHANGED = 'Nothing was saved, because the order changed. Tell the customer the new total, then take the payment again.';
+    public const ACCOUNT_GONE = 'The customer account on this order was deleted, so nothing was saved. You can send it again without an account.';
     public const CANCELLED_ONLINE = 'Cancelled online by the customer';
 
     /**
@@ -52,6 +55,9 @@ final class OrderService
         }
         $save = static function (\PDO $pdo) use ($lines, $checkout, $key, $customerId, $shown, $type, $counter, $done): array {
             self::lockMenu($pdo, $lines); // before any plain read: see lockMenu()
+            if ($customerId !== null && LoyaltyService::lockAccount($pdo, $customerId) === null) {
+                return $done(null, false, self::ACCOUNT_GONE);
+            }
             $state = Ordering::state(Clock::now());
             if ($counter === null && !$state['accepting']) {
                 return $done(null, false, $state['message']);
@@ -121,6 +127,7 @@ final class OrderService
             if ($u->rowCount() !== 1) {
                 return false;
             }
+            LoyaltyService::lockFor($pdo, $orderId);
             if ($to === 'cancelled') {
                 foreach (self::lockItems($pdo, $orderId) as $it) {
                     if (in_array($it['prep_status'], ['queued', 'preparing', 'ready'], true)) {
@@ -129,6 +136,7 @@ final class OrderService
                 }
             }
             self::recordStatus($pdo, $orderId, $number, $from, $to, $by, $reason);
+            LoyaltyService::settle($pdo, $orderId, $by); // points are given at pickup
             return true;
         }));
         if (!$changed) {
@@ -274,9 +282,10 @@ final class OrderService
      */
     private static function prepare(int $orderId, callable $fn, Actor $by): array
     {
-        return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by): array {
+        $branch = Branch::currentId(); // read before the locks
+        return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by, $branch): array {
             $s = $pdo->prepare('SELECT id, order_number, status, prep_version, payment_status, total FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
-            $s->execute([$orderId, Branch::currentId()]);
+            $s->execute([$orderId, $branch]);
             $o = $s->fetch();
             if (!$o) {
                 return ['ok' => false, 'message' => 'That order no longer exists.', 'status' => null];
@@ -410,15 +419,15 @@ final class OrderService
     /** @param array<string,mixed> $priced @param array<string,string> $c @param array<string,mixed>|null $counter */
     private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type, ?array $counter): void
     {
-        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, payment_status, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?)')
-            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
+        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, payment_status, idempotency_key, loyalty_rules_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?, ?)')
+            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key, $customerId === null ? null : Rules::current()['id']]);
         $id = (int) $pdo->lastInsertId();
         $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
         $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);
-        $insItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_name, unit_price, temperature, quantity, note, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $insItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, category_id, product_name, unit_price, temperature, quantity, note, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $insExtra = $pdo->prepare('INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, extra_price) VALUES (?, ?, ?, ?)');
         foreach ($priced['lines'] as $l) {
-            $insItem->execute([$id, $l['product_id'], $l['name'], $l['unit_price'], $l['temperature'], $l['quantity'], $l['note'], $l['line_total']]);
+            $insItem->execute([$id, $l['product_id'], $l['category_id'], $l['name'], $l['unit_price'], $l['temperature'], $l['quantity'], $l['note'], $l['line_total']]);
             $itemId = (int) $pdo->lastInsertId();
             foreach ($l['extras'] as $x) {
                 $insExtra->execute([$itemId, $x['id'], $x['name'], $x['price']]);
@@ -441,6 +450,7 @@ final class OrderService
             $pdo->prepare("UPDATE orders SET status = 'picked_up' WHERE id = ?")->execute([$id]);
             self::addHistory($pdo, $id, 'new', 'picked_up', 'team', $user, 'pos', null);
             Audit::recordAs('team', $user, 'order.status_changed', 'order', $id, ['number' => $number, 'from' => 'new', 'to' => 'picked_up', 'source' => 'pos']);
+            LoyaltyService::settle($pdo, $id, $by);
         }
     }
 
@@ -451,14 +461,21 @@ final class OrderService
             ->execute([$orderId, $from, $to, $actorType === 'team' ? $actorId : null, $actorType, $source, $reason]);
     }
 
-    /** @template T @param callable():T $fn @return T */
+    /**
+     * Inside another transaction it doesn't retry: a deadlock undoes all of it, so only the outermost call
+     * may start again.
+     * @template T @param callable():T $fn @return T
+     */
     public static function retryOnce(callable $fn): mixed
     {
+        if (Db::pdo()->inTransaction()) {
+            return $fn();
+        }
         try {
             return $fn();
         } catch (\PDOException $e) {
             // 1213: deadlock. 1020: a row changed since it was read. Both undo everything, so trying again is safe.
-            if (Db::pdo()->inTransaction() || !in_array($e->errorInfo[1] ?? 0, [1213, 1020], true)) {
+            if (!in_array($e->errorInfo[1] ?? 0, [1213, 1020], true)) {
                 throw $e;
             }
             return $fn();

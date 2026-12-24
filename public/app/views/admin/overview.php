@@ -8,6 +8,7 @@ $links = [
     ['/admin/cafe', 'Café details', 'Address, phone and social links.', 'cafe.manage'],
     ['/admin/summary', 'Daily summary', 'Sales, top items and cancelled orders for any day.', 'reports.view'],
     ['/admin/payments', 'Payments', 'Every payment, by day or order number.', 'payments.view'],
+    ['/admin/loyalty', 'Points', 'How customers collect points, and corrections.', 'loyalty.manage'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
     ['/admin/team', 'Team', 'Staff accounts, roles and passwords.', 'team.manage'],
     ['/pos', 'POS', 'Counter orders and payments.', 'pos.use'],

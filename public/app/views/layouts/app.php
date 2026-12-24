@@ -13,7 +13,7 @@ $tabs = [
     ['overview', '/admin', 'Overview', 'reports.view'], ['orders', '/staff', 'Orders', 'orders.manage'],
     ['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitchen', 'kds.use'], ['menu', '/admin/menu', 'Menu', 'menu.manage'],
     ['hours', '/admin/hours', 'Opening hours', 'hours.manage'], ['cafe', '/admin/cafe', 'Café details', 'cafe.manage'], ['summary', '/admin/summary', 'Daily summary', 'reports.view'], ['payments', '/admin/payments', 'Payments', 'payments.view'],
-    ['devices', '/admin/devices', 'Devices', 'devices.manage'], ['team', '/admin/team', 'Team', 'team.manage'],
+    ['loyalty', '/admin/loyalty', 'Points', 'loyalty.manage'], ['devices', '/admin/devices', 'Devices', 'devices.manage'], ['team', '/admin/team', 'Team', 'team.manage'],
 ];
 ?><!doctype html>
 <html lang="en">

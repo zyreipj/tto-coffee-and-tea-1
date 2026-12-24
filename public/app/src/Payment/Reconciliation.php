@@ -4,11 +4,12 @@ declare(strict_types=1);
 namespace Tto\Payment;
 
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Compares a day's orders with their payments and says what doesn't match. It only reports.
+ * Compares a day's orders with their payments and points, and says what doesn't match. It only reports.
  * Orders without a payment status finished before payments were recorded, so they aren't checked.
  */
 final class Reconciliation
@@ -50,6 +51,10 @@ final class Reconciliation
             $should = !$paid ? PaymentService::PAYABLE : [(int) $o['refunded'] === 0 ? 'paid' : ($left > 0 ? 'partially_refunded' : 'refunded')];
             if (!in_array($o['payment_status'], $should, true)) {
                 $say('The order says "' . Payments::label((string) $o['payment_status']) . '", but its payment record says otherwise.');
+            }
+            $points = LoyaltyService::order((int) $o['id']);
+            if ($points !== null && $points['given'] !== $points['should']) {
+                $say('It should have given ' . LoyaltyService::text($points['should']) . ', but its records add up to ' . number_format($points['given']) . '.');
             }
         }
         return $out;

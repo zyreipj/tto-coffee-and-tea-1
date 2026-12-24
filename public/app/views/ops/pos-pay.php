@@ -18,7 +18,7 @@ $text = static fn (string $k): string => is_string($old[$k] ?? null) ? $old[$k] 
 <div class="mt-lg"><h2 class="h-md">Customer account</h2>
 <?php if ($customer !== null): ?><p><b><?= e($customer['name']) ?></b><br><span class="muted small"><?= e($customer['email']) ?></span></p>
 <form method="post" action="<?= e(url('/pos/customer')) ?>"><?= Csrf::field() ?><input type="hidden" name="remove" value="1"><button class="btn quiet sm" type="submit">Remove from this order</button></form>
-<?php else: ?><form method="post" action="<?= e(url('/pos/customer')) ?>"><?= Csrf::field() ?><div class="field"><label for="find">Email or mobile number</label><input id="find" name="find" autocomplete="off" maxlength="190" required aria-describedby="find-help"><span class="muted small" id="find-help">Only if the customer asks. Type all of it. The order then shows in their account.</span></div><button class="btn quiet sm" type="submit">Find account</button></form><?php endif; ?></div>
+<?php else: ?><form method="post" action="<?= e(url('/pos/customer')) ?>"><?= Csrf::field() ?><div class="field"><label for="find">Email or mobile number</label><input id="find" name="find" autocomplete="off" maxlength="190" required aria-describedby="find-help"><span class="muted small" id="find-help">Only if the customer asks. Type all of it. The order then shows in their account<?= \Tto\Loyalty\Rules::current()['is_on'] === 1 ? ' and collects points' : '' ?>.</span></div><button class="btn quiet sm" type="submit">Find account</button></form><?php endif; ?></div>
 </section>
 <section class="panel" aria-labelledby="pay-h"><h2 id="pay-h" class="h-md">Payment</h2>
 <?php if ($cart['problems']): ?><p class="no-mb">Go back and change the order first.</p><?php else: ?>

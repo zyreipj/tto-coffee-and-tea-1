@@ -8,6 +8,8 @@ use Tto\Branch;
 use Tto\Cafe\Hours;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Order\Actor;
 use Tto\Order\OrderService;
 use Tto\Order\Status;
 
@@ -92,13 +94,15 @@ final class PaymentService
     public static function record(int $orderId, array $p, string $key, int $userId, ?int $deviceId, string $source, bool $pickUp = false, ?int $shown = null): array
     {
         $no = static fn (string $m): array => ['ok' => false, 'message' => $m];
-        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $p, $key, $userId, $deviceId, $source, $pickUp, $shown, $no): array {
+        $branch = Branch::currentId(); // read before the locks
+        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $p, $key, $userId, $deviceId, $source, $pickUp, $shown, $no, $branch): array {
             $s = $pdo->prepare('SELECT order_number, status, total, payment_status FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
-            $s->execute([$orderId, Branch::currentId()]);
+            $s->execute([$orderId, $branch]);
             $o = $s->fetch();
             if (!$o) {
                 return $no('That order no longer exists.');
             }
+            LoyaltyService::lockFor($pdo, $orderId);
             $number = (string) $o['order_number'];
             if (in_array($o['payment_status'], self::HOLDS_MONEY, true)) {
                 $was = Payments::forOrder($orderId);
@@ -148,6 +152,7 @@ final class PaymentService
         $pdo->prepare("UPDATE orders SET payment_status = 'paid' WHERE id = ?")->execute([$orderId]);
         self::event($pdo, $id, 'paid', $amount, $userId, $deviceId, $source);
         Audit::recordAs('team', $userId, 'payment.recorded', 'payment', $id, ['number' => $number, 'centavos' => $amount, 'method' => $p['method'], 'source' => $source]);
+        LoyaltyService::settle($pdo, $orderId, new Actor('team', $userId, $source, $deviceId)); // a new payment after a void: already picked up
         return $id;
     }
 
@@ -232,6 +237,7 @@ final class PaymentService
             self::event($pdo, (int) $p['id'], 'voided', (int) $p['amount_centavos'], $userId, null, 'owner_area', $reason, null, $note);
             Audit::recordAs('team', $userId, 'payment.voided', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => (int) $p['amount_centavos'], 'method' => $p['method'], 'reason' => $reason]);
             Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+            LoyaltyService::settle($pdo, (int) $o['id'], new Actor('team', $userId, 'owner_area'), 'void:' . $p['id']);
             if ($cancelOrder) {
                 self::cancelOrder($o, 'void', $reason, $userId);
             }
@@ -322,10 +328,12 @@ final class PaymentService
     {
         $pdo->prepare('INSERT INTO refunds (payment_id, order_item_id, amount_centavos, method, reason, idempotency_key, refunded_by, refunded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$p['id'], $item['id'] ?? null, $amount, $p['method'], $reason, $key, $userId, self::now()]);
+        $refundId = (int) $pdo->lastInsertId();
         $pdo->prepare('UPDATE orders SET payment_status = ? WHERE id = ?')->execute([$all ? 'refunded' : 'partially_refunded', $o['id']]);
         self::event($pdo, (int) $p['id'], 'refunded', $amount, $userId, null, 'owner_area', $reason, $item === null ? null : mb_substr((string) $item['product_name'], 0, 60), $note);
         Audit::recordAs('team', $userId, 'payment.refunded', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => $amount, 'method' => $p['method'], 'reason' => $reason]);
         Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+        LoyaltyService::settle($pdo, (int) $o['id'], new Actor('team', $userId, 'owner_area'), "refund:$refundId");
     }
 
     /** @param array<string,mixed> $p */
@@ -376,7 +384,7 @@ final class PaymentService
     }
 
     /**
-     * Locks the order, then its payment, like every other change, and runs $fn. A string means refused.
+     * Locks the order, then its items, payment and points account, like every other change, and runs $fn. A string means refused.
      * @param callable(\PDO, array<string,mixed>, array<string,mixed>, int): (string|array{ok: bool, message: string}) $fn
      * @return array{ok: bool, message: string}
      */
@@ -391,9 +399,11 @@ final class PaymentService
         return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($paymentId, $orderId, $fn): array {
             $o = $pdo->prepare('SELECT id, order_number, status, payment_status FROM orders WHERE id = ? FOR UPDATE');
             $o->execute([$orderId]);
+            $order = $o->fetch();
+            LoyaltyService::lockFor($pdo, $orderId);
             $p = $pdo->prepare('SELECT * FROM payments WHERE id = ? FOR UPDATE');
             $p->execute([$paymentId]);
-            $r = $fn($pdo, $p->fetch(), $o->fetch(), self::refunded($pdo, $paymentId));
+            $r = $fn($pdo, $p->fetch(), $order, self::refunded($pdo, $paymentId));
             return is_string($r) ? ['ok' => false, 'message' => $r] : $r;
         }));
     }

@@ -166,6 +166,7 @@ final class Cart
             $out[] = [
                 'key' => $key,
                 'product_id' => (int) $l['product_id'],
+                'category_id' => $p ? (int) $p['category_id'] : null,
                 'name' => $p['name'] ?? 'Item no longer available',
                 'base_price' => $p ? (int) $p['price'] : 0,
                 'temperature' => $l['temperature'],

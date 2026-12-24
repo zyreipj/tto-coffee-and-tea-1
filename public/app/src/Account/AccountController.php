@@ -11,6 +11,8 @@ use Tto\Customer\EmailLinks;
 use Tto\Db;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rules;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -24,7 +26,8 @@ final class AccountController
     public static function home(Request $req): Response
     {
         $c = CustomerAuth::user();
-        return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : []]);
+        return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : [],
+            'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'collecting' => $c !== null && Rules::current()['is_on'] === 1]);
     }
 
     public static function loginForm(Request $req): Response
@@ -145,7 +148,7 @@ final class AccountController
     {
         $c = CustomerAuth::user();
         $old += ['name' => $c['name'], 'phone_raw' => (string) $c['phone'], 'marketing' => (int) $c['marketing_opt_in'] === 1];
-        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old], $status);
+        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance']], $status);
     }
 
     public static function saveDetails(Request $req): Response
@@ -257,6 +260,6 @@ final class AccountController
     /** Only these return addresses (no open redirects). */
     private static function safeNext(string $next): string
     {
-        return in_array($next, ['/order', '/account/details'], true) ? $next : '';
+        return in_array($next, ['/order', '/account/details', '/account/rewards'], true) ? $next : '';
     }
 }

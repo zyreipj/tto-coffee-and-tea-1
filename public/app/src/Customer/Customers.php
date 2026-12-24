@@ -6,8 +6,11 @@ namespace Tto\Customer;
 use Tto\Audit\Audit;
 use Tto\Auth\Users;
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
 use Tto\Mail\Mailer;
+use Tto\Order\Actor;
 use Tto\Order\Orders;
+use Tto\Order\OrderService;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -118,12 +121,23 @@ final class Customers
     /**
      * Deletes the account and its personal details. Past orders keep their number, items and total
      * for the café's records, without the name, phone or notes. An order still being made keeps
-     * them until 30 days after it's finished, like a guest order.
+     * them until 30 days after it's finished, like a guest order. The points balance ends for good.
+     * Locks the orders, then the points account, like every other change.
      */
     public static function delete(int $id, string $reason): void
     {
-        Db::tx(static function (\PDO $pdo) use ($id, $reason): void {
-            $email = (string) (self::find($id)['email'] ?? '');
+        OrderService::retryOnce(static fn () => Db::tx(static function (\PDO $pdo) use ($id, $reason): void {
+            $lock = static function (string $sql) use ($pdo, $id): array {
+                $s = $pdo->prepare($sql . ' FOR UPDATE');
+                $s->execute([$id]);
+                return $s->fetchAll(\PDO::FETCH_COLUMN);
+            };
+            $lock('SELECT id FROM orders WHERE customer_id = ? ORDER BY id');
+            LoyaltyService::close($pdo, $id, new Actor($reason === 'inactive' ? 'system' : 'customer', null, 'website'));
+            $email = $lock('SELECT email FROM customers WHERE id = ?')[0] ?? null;
+            if ($email === null) {
+                return; // already deleted on another screen
+            }
             $pdo->prepare("UPDATE order_items i JOIN orders o ON o.id = i.order_id SET i.note = '' WHERE o.customer_id = ? AND o.status IN ('picked_up', 'cancelled')")->execute([$id]);
             $pdo->prepare(
                 "UPDATE orders SET customer_name = 'Removed', customer_phone = 'Removed', note = '', personal_data_removed_at = NOW()
@@ -133,7 +147,7 @@ final class Customers
             $pdo->prepare('DELETE FROM customer_attempts WHERE email = ?')->execute([$email]);
             $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$id]); // orders.customer_id becomes empty
             Audit::recordCustomer($id, 'customer.deleted', ['reason' => $reason]);
-        });
+        }));
     }
 
     /**
@@ -155,8 +169,10 @@ final class Customers
         }
         $soon = $pdo->query("SELECT id, name, email FROM customers WHERE closing_notice_at IS NULL AND $last < $cutoff + INTERVAL " . self::NOTICE_DAYS . ' DAY ORDER BY id LIMIT ' . $maxEmails);
         foreach ($soon->fetchAll() as $c) {
+            $points = LoyaltyService::balance((int) $c['id'])['balance'];
             $sent = Mailer::send((string) $c['email'], "Your T'TO account will close in " . self::NOTICE_DAYS . ' days', 'Hi ' . $c['name'] . ",\n\n"
                 . "You haven't signed in to your T'TO account for almost " . self::CLOSE_AFTER_MONTHS . " months. To protect your details, we'll close it and delete them in " . self::NOTICE_DAYS . " days.\n\n"
+                . ($points > 0 ? 'Your ' . LoyaltyService::text($points) . " will be lost too.\n\n" : '')
                 . "To keep it, sign in once:\n\n" . absolute_url('/account/login') . "\n\nT'TO Coffee and Tea\n");
             if ($sent) {
                 $pdo->prepare('UPDATE customers SET closing_notice_at = NOW() WHERE id = ?')->execute([(int) $c['id']]);

@@ -50,6 +50,7 @@ return static function (Router $r): void {
     $r->get('/account/reset/{token}', [Account::class, 'resetForm']);
     $r->post('/account/reset/{token}', [Account::class, 'reset']);
     $r->customer('GET', '/account/details', [Account::class, 'details']);
+    $r->customer('GET', '/account/rewards', [\Tto\Account\RewardsController::class, 'show']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
     $r->customer('POST', '/account/delete', [Account::class, 'delete']);
@@ -134,6 +135,11 @@ return static function (Router $r): void {
     $r->post('/admin/payments/{id}/decline', [\Tto\Payment\PaymentController::class, 'decline'], 'payments.refund');
     $r->post('/admin/payments/{id}/void', [\Tto\Payment\PaymentController::class, 'void'], 'payments.void');
     $r->get('/admin/payments/{id}/receipt', [\Tto\Payment\PaymentController::class, 'receipt'], 'payments.view');
+    $r->get('/admin/loyalty', [\Tto\Loyalty\LoyaltyController::class, 'rules'], 'loyalty.manage');
+    $r->post('/admin/loyalty/rules', [\Tto\Loyalty\LoyaltyController::class, 'saveRules'], 'loyalty.manage');
+    $r->get('/admin/loyalty/account', [\Tto\Loyalty\LoyaltyController::class, 'account'], 'loyalty.adjust');
+    $r->post('/admin/loyalty/find', [\Tto\Loyalty\LoyaltyController::class, 'find'], 'loyalty.adjust');
+    $r->post('/admin/loyalty/correct', [\Tto\Loyalty\LoyaltyController::class, 'correct'], 'loyalty.adjust');
     $r->get('/admin/devices', [\Tto\Devices\DeviceController::class, 'index'], 'devices.manage');
     $r->post('/admin/devices', [\Tto\Devices\DeviceController::class, 'register'], 'devices.manage');
     $r->post('/admin/devices/{id}/revoke', [\Tto\Devices\DeviceController::class, 'revoke'], 'devices.manage');

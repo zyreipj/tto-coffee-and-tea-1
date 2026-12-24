@@ -8,6 +8,8 @@
 <p>Prices are in Philippine pesos. Items and prices can change, and items can sell out during the day. Your order uses the menu prices at the moment you send it.</p>
 <h2 class="h-md">Orders and accounts</h2>
 <p>How ordering, payment and pickup work is on the <a href="<?= e(url('/order-policy')) ?>">order policy</a> page. You can order without an account. What we keep about you is on the <a href="<?= e(url('/privacy')) ?>">privacy</a> page.</p>
+<h2 class="h-md">Points</h2>
+<p>When points are switched on, orders placed with an account collect them after the order is paid and picked up. Points are taken back when money is given back, can expire, can't be exchanged for cash and end when the account is deleted. The rules in force, and the last day of your points, are on the Rewards page in your account.</p>
 <h2 class="h-md">Not decided yet</h2>
 <p>The café owner still has to supply the rest of the terms.</p>
 </div></section>

@@ -4,7 +4,7 @@
  * @var list<string> $changes what changed since the page the customer sent
  * @var ?string $itemError why an item that is no longer on the menu couldn't be added @var list<array{value:string,label:string}> $slots
  * @var array $ordering (Tto\Cafe\Ordering::state)
- * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash
+ * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash @var int $points this order would give a signed-in customer
  */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
@@ -80,7 +80,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 </select><?= $err('pickup') ?></div>
 <div class="field<?= isset($errors['note']) ? ' err' : '' ?>"><label for="on">Note for the café <span class="muted small">(optional)</span></label><textarea id="on" name="note" maxlength="200"<?= $aria('note') ?>><?= e($old['note'] ?? '') ?></textarea><?= $err('note') ?></div>
 <p class="hint">We use your name and phone number only to prepare your order and contact you about it. <a href="<?= e(url('/privacy')) ?>">Privacy</a></p>
-<p class="hint"><?php if ($signedIn): ?>This order will be saved to your account.<?php else: ?>Have an account? <a href="<?= e(url('/account/login?next=/order')) ?>">Sign in</a> to save this order to it.<?php endif; ?></p>
+<p class="hint"><?php if ($signedIn): ?>This order will be saved to your account.<?php if ($points > 0): ?> You'll collect <b><?= e(\Tto\Loyalty\LoyaltyService::text($points)) ?></b> when it's paid and picked up.<?php endif; ?><?php else: ?>Have an account? <a href="<?= e(url('/account/login?next=/order')) ?>">Sign in</a> to save this order to it.<?php endif; ?></p>
 <button class="btn primary block" type="submit" data-send>Send order</button>
 </form>
 <?php endif; ?>
