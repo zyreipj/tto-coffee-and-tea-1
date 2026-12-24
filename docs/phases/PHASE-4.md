@@ -1,6 +1,6 @@
 # Phase 4: order engine and customer ordering
 
-Plan written 25 Dec 2026. **Waiting for the Owner's approval.** No application code has been written.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** in full by the Owner on 25 Dec 2026, including the three decisions at the end.
 
 ## Objective
 
@@ -125,7 +125,7 @@ The earlier code still runs with these in place. Orders and changes it writes le
 - A notice when a price changes between adding an item and opening the order page. The order page shows the current price before anything is sent.
 - Any hosting change. The live case-study site stays as it is.
 
-## Decisions for the Owner
+## Decisions (all approved as proposed)
 
 1. **Accepting orders.** Proposal: keep accepting automatically, as today. A new order counts as accepted, and the team can cancel it with a reason. The alternative is that the team must accept each order first; customers then wait for a confirmation, and an order nobody answers needs its own rule.
 2. **Customers cancelling online.** Proposal: build it for orders the café hasn't started preparing, with a switch on the Café details screen that only the Owner can change. It starts off, so nothing changes until you set the cancellation policy. The alternative is to leave it out, and customers keep calling the café.

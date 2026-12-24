@@ -50,4 +50,12 @@ The Owner approved the Phase 2 result in chat. The privacy page stays a draft: i
 
 The Owner approved the Phase 3 result in chat. The privacy, terms and order policy pages stay drafts: their wording is not approved yet.
 
+## 25 Dec 2026: Phase 4 plan approved
+
+"Approve all", by the Owner in chat. **[Confirmed / Approved]** The [Phase 4 plan](../phases/PHASE-4.md) with its three proposals:
+
+- **Orders are accepted automatically**, as before. The team can cancel with a reason.
+- **Customers cancelling online** is built for orders the café hasn't started, with a switch only the Owner can change. It starts off until the cancellation policy is set.
+- **Payments** are recorded from Phase 5, with the POS. Until then "picked up" counts as a sale.
+
 Still pending: the business values in section 16 of the master plan.
