@@ -109,3 +109,28 @@ These don't block the phase. Nothing is invented; the website leaves them out or
 - Final opening hours and holiday hours. The current hours are samples.
 - Cancellation and refund policy, and the final privacy and terms wording.
 - Whether dine-in or delivery will be offered. The site says pickup only.
+
+## Result, 25 Dec 2026
+
+Built and committed on `dineflow`. **[Pending Decision]** Waiting for the Owner's approval of the result.
+
+- Full suite: 118 passed, 0 failed, 0 skipped (107 before, 11 new). It covers every protected route against all four roles.
+- Upgrade, undo and upgrade again: tested, including items sold out today and yesterday, and a hidden group.
+- Browser, local: item pages, groups, extras, menu editor, café details and order policy. No sideways page scrolling on the pages measured at 390 and 768 px. A drink was chosen and added using only the keyboard.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **Records** show which café details changed, not the new phone number or address.
+- **Social links** must be https links to facebook.com, instagram.com or tiktok.com.
+- **Menu text about extras** now reads "Extras for some items: ..." because it's worked out from the items. It used to say "for coffee and matcha drinks".
+- **Turning off the "Sample" label** also removes "Café details shown are samples" from the footer. The opening hours are still samples.
+- The new tests are in `TeamCatalogTest.php` and `VisitorSiteTest.php`, not `CatalogTest.php`, so they load after the helpers they use.
+
+### Not checked
+
+- A real phone or tablet, a screen reader, and Hostinger.
+
+### Noticed, not changed
+
+- At 768 px wide, "Visit us" in the top menu wraps onto two lines. This was there before Phase 3.

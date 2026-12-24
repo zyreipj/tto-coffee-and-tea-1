@@ -1,19 +1,22 @@
 # Project state
 
-Updated 24 Dec 2026. History is in PROJECT-LOG.md.
+Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). The Phase 3 plan is approved; building.
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built and tested locally; it waits for approval.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build [Phase 3](phases/PHASE-3.md) (catalog and public website), Part A then Part B, then stop for the Owner's approval.
+- **Next step:** the Owner looks at the [Phase 3 result](phases/PHASE-3.md) and approves it. Then plan Phase 4 (order engine and customer ordering) in a new session.
 
 ## Waiting on the Owner
 
-1. The final privacy wording (`/privacy` is a marked draft).
-2. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+1. Approval of the Phase 3 result.
+2. The final privacy, terms and order policy wording (all marked drafts).
+3. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
 
 - Routes name a permission, not a role. A new team route without one is public.
+- Read sold out through `Menu` or `Menu\Availability`, never from `products.is_sold_out`; that column is only for the earlier code.
+- Ordering checks use `is_shown` (item and group), not `is_active`.
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.
 - The live site is also the published case study. Never deploy DineFlow over it.

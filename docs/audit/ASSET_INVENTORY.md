@@ -33,6 +33,38 @@ Checked by viewing all 25 menu photos, the hero and sharing images and both logo
 
 All 25 products in the brief's section 2.1 are seeded, each with a photo and **the same price**. Two descriptions differ slightly: Chamomile Calm and Peppermint Breeze end "caffeine-free" where the brief says "caffeine-free herbal tea". The seed is the client-approved text, so it should stay unless you say otherwise.
 
+### Item to photo
+
+Added in Phase 3. Files are in `public/assets/img/menu/`, each with a small copy in `thumb/`. "Name printed" means the item name is painted into the photo, so renaming the item needs a new photo.
+
+| Group | Item | File | Name printed |
+|---|---|---|---|
+| Drinks | Classic Spanish Latte | `classic-spanish-latte-with-cinnamon-foam.jpg` | No |
+| Drinks | Brown Sugar Latte | `brown-sugar-iced-latte-cafe-close-up.jpg` | No |
+| Drinks | Caramel Macchiato | `caramel-macchiato-cafe-delight.jpg` | No |
+| Drinks | Café Americano | `steaming-americano-with-coffee-beans.jpg` | No |
+| Drinks | Café Mocha | `decadent-chocolate-mocha-delight.jpg` | No |
+| Drinks | Vanilla Cold Brew | `vanilla-cold-brew-with-creamy-swirls.jpg` | No |
+| Drinks | Matcha Latte | `layered-iced-matcha-latte.jpg` | No |
+| Drinks | Strawberry Matcha | `layered-strawberry-matcha-latte.jpg` | No |
+| Drinks | Chocolate Cream Frappe | `decadent-chocolate-frappe-delight.jpg` | No |
+| Drinks | Honey Citrus Tea | `honey-citrus-tea-cafe-still-life.jpg` | No |
+| Coffee beans | House Blend | `tto-house-blend-coffee-display.jpg` | No |
+| Coffee beans | Sunrise Arabica | `sunrise-arabica-coffee-bag-scene.jpg` | No |
+| Coffee beans | Midnight Espresso | `midnight-espresso-cafe-packaging.jpg` | No |
+| Tea | Breakfast Tea | `tto-breakfast-tea-morning-setting.jpg` | No |
+| Tea | Chamomile Calm | `chamomile-calm-tea-box-in-sunlit-garden.jpg` | No |
+| Tea | Japanese Green Tea | `japanese-green-tea-packaging-display.jpg` | No |
+| Tea | Peppermint Breeze | `peppermint-breeze-tea-product-showcase.jpg` | No |
+| Pastries | Butter Croissant | `warm-butter-croissant-cafe-scene.jpg` | Yes |
+| Pastries | Chocolate Croissant | `chocolate-croissant-cafe-delight.jpg` | Yes |
+| Pastries | Blueberry Cheesecake | `blueberry-cheesecake-cafe-delight.jpg` | Yes |
+| Pastries | Classic Cinnamon Roll | `classic-cinnamon-roll-cafe-advertisement.jpg` | Yes |
+| Pastries | Chocolate Chip Cookie | `tto-chocolate-chip-cookie-cafe-ad.jpg` | Yes |
+| Pastries | Banana Walnut Bread | `banana-walnut-bread-cafe-poster.jpg` | Yes |
+| Pastries | Almond Danish | `golden-almond-danish-cafe-poster.jpg` | Yes |
+| Pastries | Red Velvet Cupcake | `tto-red-velvet-cupcake-delight.jpg` | Yes |
+
 ## Issues
 
 | # | Finding | Suggested phase |
