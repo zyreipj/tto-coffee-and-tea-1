@@ -1,0 +1,24 @@
+# DineFlow decision log
+
+Decisions before DineFlow stay in [../DECISIONS.md](../DECISIONS.md).
+
+## 24 Dec 2026: audit approved
+
+The Owner approved the Phase 0 audit and its recommendations in chat ("Approve all"). Label for all of these: **[Confirmed / Approved]**.
+
+| # | Decision |
+|---|---|
+| D1 | **Scope:** the master plan (`TTO_Coffee_and_Tea_DineFlow_Master_Project_Plan.md`) is the approved DineFlow scope. It extends `docs/PRODUCT.md`, including items excluded there such as loyalty. It is recorded here because the original CONSTNTDEV project is completed and read-only |
+| D2 | The live case-study site is not changed. DineFlow is built on the `dineflow` branch and gets its own test address and database. Creating those still needs the Owner's go-ahead |
+| D3 | Keep PHP 8.3, MariaDB, server-rendered pages, no build step |
+| D4 | POS and kitchen screens update by polling every 3 to 5 seconds, and are described that way |
+| D5 | The deployment and migration method is chosen before Phase 2. SSH is preferred if it can be enabled |
+| D6 | Customers sign in with email and password, with reset by email. Guest checkout stays |
+| D7 | Guest details are still removed after 30 days. A separate rule for members is still to be defined, before member data is stored |
+| D8 | Existing "staff" users become cashiers with kitchen permission |
+| D9 | New financial tables store centavos |
+| D10 | The existing `docs/` package is kept as history. DineFlow documents go in the new folders |
+
+Rewards is part of the customer app, not a separate web app.
+
+Still pending: the business values in section 16 of the master plan.
