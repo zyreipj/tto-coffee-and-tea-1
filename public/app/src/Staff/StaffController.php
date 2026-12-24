@@ -48,7 +48,7 @@ final class StaffController
         $ids = [];
         foreach ($d['orders'] as $list) {
             foreach ($list as $o) {
-                $ids[] = ['id' => (int) $o['id'], 'status' => $o['status'], 'number' => $o['order_number'], 'name' => $o['customer_name'], 'pickup' => Board::when((string) $o['pickup_at'])];
+                $ids[] = ['id' => (int) $o['id'], 'status' => $o['status'], 'number' => $o['order_number'], 'name' => $o['customer_name'], 'pickup' => Board::when((string) $o['pickup_at']), 'counter' => $o['channel'] === 'pos'];
             }
         }
         return Response::json([

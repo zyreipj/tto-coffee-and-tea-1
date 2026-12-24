@@ -46,20 +46,20 @@ $next = [
 <section class="col" aria-labelledby="col-<?= e($status) ?>">
 <h2 id="col-<?= e($status) ?>"><?= e(Status::LABELS[$status]) ?> <span class="n"><?= count($list) ?></span></h2>
 <?php if ($list === []): ?><p class="muted small col-empty"><?= $status === 'new' ? 'No new orders.' : ($status === 'preparing' ? 'Nothing being prepared.' : 'Nothing waiting for pickup.') ?></p><?php endif; ?>
-<?php foreach ($list as $o): [$to, $label, $cls] = $next[$status]; $num = (string) $o['order_number']; ?>
+<?php foreach ($list as $o): [$to, $label, $cls] = $next[$status]; $num = (string) $o['order_number']; $counter = $o['channel'] === 'pos'; $isPaid = in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true); ?>
 <article class="ocard <?= $status === 'preparing' ? 'prep' : e($status) ?>" data-order="<?= (int) $o['id'] ?>" aria-labelledby="o<?= (int) $o['id'] ?>">
-<div class="top"><span class="no" id="o<?= (int) $o['id'] ?>"><span class="sr">Order </span><?= e($num) ?></span><span class="when"><?= icon('clock') ?><span class="sr">Pickup </span><?= e(Board::when((string) $o['pickup_at'])) ?></span></div>
-<div class="who"><b><?= e($o['customer_name']) ?></b> · <a href="tel:<?= e(str_replace(" ", "", (string) $o["customer_phone"])) ?>"><?= e($o['customer_phone']) ?></a><span data-tag></span></div>
+<div class="top"><span class="no" id="o<?= (int) $o['id'] ?>"><span class="sr">Order </span><?= e($num) ?></span><span class="when"><?= icon('clock') ?><?= $counter ? 'Counter ' : '<span class="sr">Pickup </span>' ?><?= e(Board::when((string) $o['pickup_at'])) ?></span></div>
+<div class="who"><b><?= e($o['customer_name'] !== '' ? $o['customer_name'] : 'Counter order') ?></b><?php if ((string) $o['customer_phone'] !== ''): ?> · <a href="tel:<?= e(str_replace(" ", "", (string) $o["customer_phone"])) ?>"><?= e($o['customer_phone']) ?></a><?php endif; ?><span data-tag></span></div>
 <ul>
 <?php foreach ($o['items'] as $it): $d = Board::describe($it); ?>
 <li><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?php if ($d !== ''): ?> <span><?= e($d) ?></span><?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
 <?php if ((string) $o['note'] !== ''): ?><div class="note"><?= icon('note') ?><span>“<?= e($o['note']) ?>”</span></div><?php endif; ?>
-<p class="ometa xs muted"><?= e(peso((int) $o['total'])) ?> to pay at pickup · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Status::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
+<p class="ometa xs muted"><?= e(peso((int) $o['total'])) ?><?= $isPaid ? ' paid' : ' to pay at pickup' ?> · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Status::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
 <div class="acts">
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="<?= e($to) ?>"><button class="btn <?= e($cls) ?>" type="submit"><?= e($label) ?><span class="sr"> <?= e($num) ?></span></button></form>
-<details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
+<?php if (!$isPaid): ?><details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="cancelled">
 <fieldset class="plain"><legend class="small"><b>Why cancel <?= e($num) ?>?</b></legend>
 <?php foreach (Status::CANCEL_REASONS as $k => $r): ?><label class="reason"><input type="radio" name="reason" value="<?= e($k) ?>" required> <?= e($r) ?></label><?php endforeach; ?>
@@ -67,7 +67,7 @@ $next = [
 <label class="sr" for="ro<?= (int) $o['id'] ?>">Other reason</label><input class="reason-other" id="ro<?= (int) $o['id'] ?>" name="reason_other" maxlength="200" placeholder="Other reason">
 </fieldset>
 <button class="btn danger sm" type="submit">Cancel order <?= e($num) ?></button>
-</form></details>
+</form></details><?php endif; ?>
 </div>
 </article>
 <?php endforeach; ?>

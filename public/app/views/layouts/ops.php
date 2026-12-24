@@ -31,7 +31,7 @@ $links = array_filter([['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitch
 <body class="ops ops-<?= e($surface) ?>">
 <a class="skip" href="#main">Skip to content</a>
 <header class="ops-bar on-dark">
-<span class="ops-name"><?= icon('cup') ?> T'TO <?= e($title) ?></span>
+<span class="ops-name"><?= icon('cup') ?> T'TO <?= $surface === 'kds' ? 'Kitchen' : 'POS' ?></span>
 <nav aria-label="Team screens"><?php foreach ($links as [$key, $href, $label]): ?><a href="<?= e(url($href)) ?>"<?= $key === $surface ? ' aria-current="page"' : '' ?>><?= e($label) ?></a><?php endforeach; ?></nav>
 <form method="post" action="<?= e(url('/team/logout')) ?>" data-confirm="sign-out"><?= Csrf::field() ?><span class="ops-who"><?= e($user['name'] ?? '') ?></span><button type="submit" class="link-btn">Sign out</button></form>
 </header>

@@ -9,7 +9,7 @@ $links = [
     ['/admin/summary', 'Daily summary', 'Sales, top items and cancelled orders for any day.', 'reports.view'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
     ['/admin/team', 'Team', 'Staff accounts, roles and passwords.', 'team.manage'],
-    ['/pos', 'POS', 'Counter screen. Shows the menu; selling comes later.', 'pos.use'],
+    ['/pos', 'POS', 'Counter orders and payments.', 'pos.use'],
     ['/kds', 'Kitchen', 'Kitchen screen. View only for now.', 'kds.use'],
 ];
 ?>

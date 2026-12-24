@@ -6,7 +6,6 @@ namespace Tto\Ops;
 use Tto\Clock;
 use Tto\Http\Request;
 use Tto\Http\Response;
-use Tto\Menu\Menu;
 use Tto\Order\Summary;
 use Tto\Staff\Board;
 use Tto\View\View;
@@ -14,16 +13,11 @@ use Tto\View\View;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The POS, kitchen and owner overview screens. Phase 1: layout and access only. Selling (Phase 5)
- * and item-by-item preparation (Phase 6) aren't built, and the screens say so.
+ * The kitchen and owner overview screens (the POS is PosController). Item-by-item preparation
+ * (Phase 6) isn't built, and the kitchen screen says so.
  */
 final class OpsController
 {
-    public static function pos(Request $req): Response
-    {
-        return Response::html(View::render('ops/pos', ['title' => 'POS', 'surface' => 'pos', 'groups' => Menu::grouped(true)], 'layouts/ops'));
-    }
-
     public static function kds(Request $req): Response
     {
         return Response::html(View::render('ops/kds', ['title' => 'Kitchen', 'surface' => 'kds', 'orders' => self::kitchenOrders(), 'loadedAt' => Clock::now()->format('g:i A')], 'layouts/ops'));
@@ -44,7 +38,7 @@ final class OpsController
      */
     public static function kitchenOrders(): array
     {
-        $keep = array_flip(['id', 'order_number', 'status', 'pickup_at', 'note', 'items']);
+        $keep = array_flip(['id', 'order_number', 'status', 'pickup_at', 'channel', 'note', 'items']);
         return array_map(static fn (array $list): array => array_map(static fn (array $o): array => array_intersect_key($o, $keep), $list), Board::active());
     }
 }

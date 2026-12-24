@@ -149,7 +149,7 @@ final class OrderController
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
         $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
         $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true,
-            'canCancel' => $o['status'] === 'new' && OrderService::customersCanCancel(),
+            'canCancel' => $o['status'] === 'new' && $o['channel'] === 'website' && !in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) && OrderService::customersCanCancel(),
             'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));
         $res->headers['Cache-Control'] = 'no-store, private'; // personal: never kept by a browser or proxy cache

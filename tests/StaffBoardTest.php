@@ -102,7 +102,7 @@ check('NEW ORDERS APPEAR ON THEIR OWN: the board polls every 5 seconds and gets 
     $next = json_decode(pollBoard($first['cursor'])->body, true);
     $ms = (int) round((microtime(true) - $t0) * 1000);
     same(true, $next['changed'], 'a new order changes the board');
-    same([['id' => (int) $o['id'], 'status' => 'new', 'number' => 'TTO-0001', 'name' => 'Jun', 'pickup' => '10:15 AM']], $next['orders'], 'the reply lists it');
+    same([['id' => (int) $o['id'], 'status' => 'new', 'number' => 'TTO-0001', 'name' => 'Jun', 'pickup' => '10:15 AM', 'counter' => false]], $next['orders'], 'the reply lists it');
     truthy(str_contains($next['html'], 'TTO-0001') && str_contains($next['html'], 'Iced, extra shot'), 'with the card to show');
     truthy(!str_contains($next['html'], '<html') && !str_contains($next['html'], 'site-header'), 'just the board, no page layout');
 

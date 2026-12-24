@@ -1,0 +1,237 @@
+<?php
+declare(strict_types=1);
+
+namespace Tto\Ops;
+
+use Tto\Auth\Auth;
+use Tto\Auth\Session;
+use Tto\Cafe\Hours;
+use Tto\Clock;
+use Tto\Customer\Customers;
+use Tto\Db;
+use Tto\Devices\Devices;
+use Tto\Http\Request;
+use Tto\Http\Response;
+use Tto\Menu\Menu;
+use Tto\Order\Cart;
+use Tto\Order\Orders;
+use Tto\Order\OrderService;
+use Tto\Payment\Payments;
+use Tto\Payment\PaymentService;
+use Tto\Staff\Board;
+use Tto\View\View;
+
+defined('TTO_PUBLIC') || exit;
+
+/**
+ * The counter screen (docs/phases/PHASE-5.md). Every route needs pos.use and a registered POS.
+ * Forms work without JavaScript; with it, ops.js replaces only the order panel.
+ */
+final class PosController
+{
+    public const POLL_MIN_SECONDS = 1.0;
+    public const MAX_LOOKUPS = 20; // customer searches per session in 10 minutes
+    private const LOOKUP_SECONDS = 600;
+
+    /** GET /pos: the menu and the order being built. ?item=ID shows that item's choices. */
+    public static function sell(Request $req): Response
+    {
+        $item = isset($req->query['item']) ? self::item((int) $req->query['item']) : null;
+        if (($req->query['_ajax'] ?? '') === '1') {
+            return self::panel(null, $item);
+        }
+        return self::page('ops/pos', 'sell', ['title' => 'POS', 'groups' => Menu::grouped(true), 'item' => $item, 'cart' => Cart::price(Cart::lines(Cart::COUNTER))]);
+    }
+
+    public static function add(Request $req): Response
+    {
+        $id = (int) $req->input('product_id');
+        $temp = $req->input('temperature');
+        $extras = array_map('intval', array_filter((array) ($req->post['extras'] ?? []), 'is_scalar'));
+        $error = Cart::add($id, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'), Cart::COUNTER);
+        return self::back($req, $error);
+    }
+
+    public static function update(Request $req): Response
+    {
+        Cart::setQuantity($req->input('key'), (int) $req->input('quantity'), Cart::COUNTER);
+        return self::back($req, null);
+    }
+
+    public static function clear(Request $req): Response
+    {
+        Cart::clearCounter();
+        return self::back($req, null);
+    }
+
+    /** GET /pos/pay: name, customer account and payment. */
+    public static function payForm(Request $req): Response
+    {
+        return self::payPage();
+    }
+
+    /** @param array<string,mixed> $old what was typed @param list<string> $changes */
+    private static function payPage(?string $error = null, array $old = [], array $changes = [], int $status = 200): Response
+    {
+        $cart = Cart::price(Cart::lines(Cart::COUNTER));
+        if ($cart['lines'] === []) {
+            return Response::redirect(url('/pos'));
+        }
+        if (!is_string(Session::get('pos_key'))) {
+            Session::put('pos_key', bin2hex(random_bytes(16)));
+        }
+        return self::page('ops/pos-pay', 'sell', [
+            'title' => 'Take payment', 'cart' => $cart, 'customer' => self::customer(), 'key' => (string) Session::get('pos_key'),
+            'error' => $error, 'changes' => $changes, 'old' => $old,
+        ], $status);
+    }
+
+    /** POST /pos/pay: saves the order and its payment together. */
+    public static function pay(Request $req): Response
+    {
+        $key = $req->input('key');
+        if (!preg_match('/^[0-9a-f]{32}$/', $key)) {
+            return self::payPage( 'Please take the payment again. Nothing was saved.', $req->post, [], 422);
+        }
+        if ($existing = Orders::findByKey($key)) { // the same form sent twice
+            return self::paid($existing);
+        }
+        $customer = self::customer();
+        $name = trim(preg_replace('/\s+/', ' ', $req->input('name')) ?? '');
+        $note = trim(preg_replace('/\s+/', ' ', $req->input('note')) ?? '');
+        if (mb_strlen($name) > 60 || mb_strlen($note) > 200) {
+            return self::payPage( mb_strlen($name) > 60 ? 'Keep the name to 60 characters.' : 'Keep the note to 200 characters.', $req->post, [], 422);
+        }
+        $checkout = ['name' => $name !== '' ? $name : (string) ($customer['name'] ?? ''), 'phone' => '', 'note' => $note, 'pickup' => Clock::now()->setTimezone(Hours::tz())->format('Y-m-d H:i')];
+        $r = OrderService::place(Cart::lines(Cart::COUNTER), $checkout, $key, $customer['id'] ?? null, $req->post['shown'] ?? [], 'pickup', [
+            'user_id' => (int) Auth::user()['id'],
+            'device_id' => (int) Devices::current('pos')['id'],
+            'payment' => PaymentService::fromForm($req->post),
+            'hand_over' => $req->input('hand_over') === '1',
+        ]);
+        return $r['order'] === null ? self::payPage( (string) $r['error'], $req->post, $r['changes'], 422) : self::paid($r['order']);
+    }
+
+    /** POST /pos/customer: attach the account of a customer who asks for it, or remove it. */
+    public static function attach(Request $req): Response
+    {
+        if ($req->input('remove') === '1') {
+            Session::forget('pos_customer');
+            return Response::redirect(url('/pos/pay'));
+        }
+        $now = time();
+        $recent = array_values(array_filter((array) Session::get('pos_lookups', []), static fn ($t) => (int) $t > $now - self::LOOKUP_SECONDS));
+        if (count($recent) >= self::MAX_LOOKUPS) {
+            Session::flash('Too many searches. Wait a few minutes, or go on without an account.', 'error');
+            return Response::redirect(url('/pos/pay'));
+        }
+        Session::put('pos_lookups', [...$recent, $now]);
+        $r = Customers::lookUp(mb_substr($req->input('find'), 0, 190));
+        if ($r['customer'] === null) {
+            Session::flash((string) $r['error'], 'error');
+        } else {
+            Session::put('pos_customer', $r['customer']);
+        }
+        return Response::redirect(url('/pos/pay'));
+    }
+
+    /** GET /pos/orders: every open order, from the website and the counter. */
+    public static function orders(Request $req): Response
+    {
+        $orders = array_merge(...array_values(Board::active()));
+        return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'orders' => $orders, 'cursor' => Board::cursor()]);
+    }
+
+    /** GET /pos/orders.json?since=<cursor> */
+    public static function poll(Request $req): Response
+    {
+        $now = microtime(true);
+        if ($now - (float) Session::get('_last_pos_poll', 0.0) < self::POLL_MIN_SECONDS) {
+            return new Response((string) json_encode(['error' => 'Too many requests. Wait a second.']), 429, ['Content-Type' => 'application/json; charset=utf-8', 'Retry-After' => '1']);
+        }
+        Session::put('_last_pos_poll', $now);
+        $cursor = Board::cursor();
+        if (hash_equals($cursor, (string) ($req->query['since'] ?? ''))) {
+            return Response::json(['changed' => false, 'cursor' => $cursor]);
+        }
+        return Response::json(['changed' => true, 'cursor' => $cursor, 'html' => View::partial('ops/pos-order-list', ['orders' => array_merge(...array_values(Board::active()))])]);
+    }
+
+    /** GET /pos/orders/{id}: open orders, and orders paid today. */
+    public static function order(Request $req, array $params): Response
+    {
+        $o = self::find((int) ($params['id'] ?? 0));
+        return $o === null ? \Tto\App::notFound() : self::page('ops/pos-order-page', 'orders', ['title' => (string) $o['order_number'], 'order' => $o, 'payment' => $o['payment']]);
+    }
+
+    /** An order the counter may open: still open, or paid today. @return array<string,mixed>|null */
+    private static function find(int $id): ?array
+    {
+        $s = Db::pdo()->prepare('SELECT * FROM orders WHERE id = ? AND branch_id = ?');
+        $s->execute([$id, \Tto\Branch::currentId()]);
+        $o = $s->fetch();
+        if (!$o) {
+            return null;
+        }
+        $payment = Payments::forOrder($id);
+        $today = Clock::now()->setTimezone(Hours::tz())->format('Y-m-d');
+        if (!in_array($o['status'], \Tto\Order\Status::ACTIVE, true) && substr((string) ($payment['paid_at'] ?? ''), 0, 10) !== $today) {
+            return null;
+        }
+        return $o + ['items' => Orders::items($id), 'payment' => $payment];
+    }
+
+    /** @param array<string,mixed> $order */
+    private static function paid(array $order): Response
+    {
+        Cart::clearCounter();
+        Session::flash($order['order_number'] . ' is paid.' . ($order['status'] === 'picked_up' ? ' Hand it over now.' : ''));
+        return Response::redirect(url('/pos/orders/' . (int) $order['id']));
+    }
+
+    /** The attached account, checked again because it can be deleted meanwhile. @return array{id:int,name:string,email:string}|null */
+    private static function customer(): ?array
+    {
+        $c = Session::get('pos_customer');
+        if (!is_array($c) || Customers::find((int) $c['id']) === null) {
+            Session::forget('pos_customer');
+            return null;
+        }
+        return $c;
+    }
+
+    /** @return array<string,mixed>|null an item that can be sold now, with its extras */
+    private static function item(int $id): ?array
+    {
+        $p = Menu::product($id);
+        if ($p === null || (int) $p['is_shown'] !== 1 || (int) $p['is_sold_out'] === 1) {
+            return null;
+        }
+        $ids = Cart::allowedExtraIds($id);
+        $p['extras'] = array_values(array_filter(Menu::extras(), static fn (array $x): bool => in_array((int) $x['id'], $ids, true)));
+        return $p;
+    }
+
+    private static function back(Request $req, ?string $error): Response
+    {
+        if ($req->input('_ajax') === '1') {
+            return self::panel($error, null);
+        }
+        if ($error !== null) {
+            Session::flash($error, 'error');
+        }
+        return Response::redirect(url('/pos'));
+    }
+
+    /** The order panel alone, for ops.js. @param array<string,mixed>|null $item */
+    private static function panel(?string $error, ?array $item): Response
+    {
+        return Response::json(['ok' => $error === null, 'html' => View::partial('ops/pos-panel', ['cart' => Cart::price(Cart::lines(Cart::COUNTER)), 'item' => $item, 'error' => $error])], $error === null ? 200 : 422);
+    }
+
+    /** @param array<string,mixed> $data */
+    private static function page(string $view, string $tab, array $data, int $status = 200): Response
+    {
+        return Response::html(View::render($view, $data + ['surface' => 'pos', 'posTab' => $tab, 'flash' => Session::takeFlash()], 'layouts/ops'), $status);
+    }
+}

@@ -11,22 +11,25 @@ defined('TTO_PUBLIC') || exit;
 /**
  * The visitor's cart, kept in the session. It stores only choices (item, temperature, extras,
  * quantity, note); names and prices always come from the database when the cart is shown or
- * the order is placed, so nothing sent from the browser can change a price.
+ * the order is placed, so nothing sent from the browser can change a price. The order being built
+ * at the counter is kept apart from the visitor's own (COUNTER).
  */
 final class Cart
 {
+    public const VISITOR = 'cart';
+    public const COUNTER = 'pos_cart';
     public const MAX_QTY = 20;   // per line (P7)
     public const MAX_LINES = 30; // per order (P7)
     public const MAX_NOTE = 120;
     public const CHANGED_MESSAGE = "We haven't sent your order yet, because it changed while this page was open. Check the total, then send it again.";
 
     /** @return array<string, array{product_id:int, temperature:?string, extra_ids:list<int>, quantity:int, note:string}> */
-    public static function lines(): array
+    public static function lines(string $cart = self::VISITOR): array
     {
         if (!Session::exists()) {
             return []; // no session yet: don't start one just to show an empty cart
         }
-        $l = Session::get('cart', []);
+        $l = Session::get($cart, []);
         return is_array($l) ? $l : [];
     }
 
@@ -37,7 +40,13 @@ final class Cart
 
     public static function clear(): void
     {
-        Session::forget('cart');
+        Session::forget(self::VISITOR);
+    }
+
+    /** The counter order and what belongs to it: after paying, and whenever the person at the tablet changes. */
+    public static function clearCounter(): void
+    {
+        array_map([Session::class, 'forget'], [self::COUNTER, 'pos_customer', 'pos_key']);
     }
 
     /**
@@ -45,7 +54,7 @@ final class Cart
      * @param list<int> $extraIds
      * @return string|null an error for the person, or null when added
      */
-    public static function add(int $productId, ?string $temperature, array $extraIds, int $quantity, string $note): ?string
+    public static function add(int $productId, ?string $temperature, array $extraIds, int $quantity, string $note, string $cart = self::VISITOR): ?string
     {
         $p = self::product($productId);
         if ($p === null || (int) $p['is_shown'] !== 1) {
@@ -76,7 +85,7 @@ final class Cart
         $note = mb_substr(trim(preg_replace('/\s+/', ' ', $note) ?? ''), 0, self::MAX_NOTE);
         $quantity = max(1, min(self::MAX_QTY, $quantity));
 
-        $lines = self::lines();
+        $lines = self::lines($cart);
         $key = hash('sha1', $productId . '|' . $temperature . '|' . implode(',', $extraIds) . '|' . mb_strtolower($note));
         if (isset($lines[$key])) {
             $lines[$key]['quantity'] = min(self::MAX_QTY, $lines[$key]['quantity'] + $quantity);
@@ -86,13 +95,13 @@ final class Cart
             }
             $lines[$key] = ['product_id' => $productId, 'temperature' => $temperature, 'extra_ids' => $extraIds, 'quantity' => $quantity, 'note' => $note];
         }
-        Session::put('cart', $lines);
+        Session::put($cart, $lines);
         return null;
     }
 
-    public static function setQuantity(string $key, int $quantity): void
+    public static function setQuantity(string $key, int $quantity, string $cart = self::VISITOR): void
     {
-        $lines = self::lines();
+        $lines = self::lines($cart);
         if (!isset($lines[$key])) {
             return;
         }
@@ -101,7 +110,7 @@ final class Cart
         } else {
             $lines[$key]['quantity'] = min(self::MAX_QTY, $quantity);
         }
-        Session::put('cart', $lines);
+        Session::put($cart, $lines);
     }
 
     /**

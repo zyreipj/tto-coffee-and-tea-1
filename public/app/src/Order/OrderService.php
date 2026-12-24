@@ -8,18 +8,20 @@ use Tto\Branch;
 use Tto\Cafe\Ordering;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Payment\PaymentService;
 use Tto\Settings;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The only place that creates orders or changes their status. The website and the orders screen use
- * it; the POS and kitchen screen will too.
+ * The only place that creates orders or changes their status. The website, the orders screen and the
+ * POS use it; the kitchen screen will too.
  */
 final class OrderService
 {
     /** Dine-in and delivery aren't approved, so they are refused here, not only left out of the page. */
     public const ORDER_TYPES = ['pickup'];
+    public const COUNTER_CHANGED = 'Nothing was saved, because the order changed. Tell the customer the new total, then take the payment again.';
     public const CANCELLED_ONLINE = 'Cancelled online by the customer';
 
     /**
@@ -29,10 +31,14 @@ final class OrderService
      *
      * @param array<string,array<string,mixed>> $lines Cart::lines(): choices only, never prices
      * @param array<string,string> $checkout from Orders::validateCheckout()
+     * A counter order ($counter) is saved together with its payment, or not at all. Online ordering
+     * hours and the pause switch don't apply to it.
+     *
      * @param mixed $shown what the page showed (Cart::changes()), or null when nobody was shown a price
+     * @param array{user_id:int, device_id:?int, payment:array<string,mixed>, hand_over:bool}|null $counter payment from PaymentService::fromForm()
      * @return array{order: ?array<string,mixed>, created: bool, error: ?string, changes: list<string>, priced: ?array<string,mixed>}
      */
-    public static function place(array $lines, array $checkout, string $key, ?int $customerId = null, mixed $shown = null, string $type = 'pickup'): array
+    public static function place(array $lines, array $checkout, string $key, ?int $customerId = null, mixed $shown = null, string $type = 'pickup', ?array $counter = null): array
     {
         $done = static fn (?array $order, bool $created, ?string $error = null, array $changes = [], ?array $priced = null): array => ['order' => $order, 'created' => $created, 'error' => $error, 'changes' => $changes, 'priced' => $priced];
         if ($existing = Orders::findByKey($key)) {
@@ -44,10 +50,10 @@ final class OrderService
         if ($lines === []) {
             return $done(null, false, 'Your order is empty. Add something from the menu first.');
         }
-        $save = static function (\PDO $pdo) use ($lines, $checkout, $key, $customerId, $shown, $type, $done): array {
+        $save = static function (\PDO $pdo) use ($lines, $checkout, $key, $customerId, $shown, $type, $counter, $done): array {
             self::lockMenu($pdo, $lines); // before any plain read: see lockMenu()
             $state = Ordering::state(Clock::now());
-            if (!$state['accepting']) {
+            if ($counter === null && !$state['accepting']) {
                 return $done(null, false, $state['message']);
             }
             $priced = Cart::price($lines);
@@ -56,9 +62,12 @@ final class OrderService
             }
             $changes = $shown === null ? [] : Cart::changes($priced, $shown);
             if ($changes) {
-                return $done(null, false, Cart::CHANGED_MESSAGE, $changes, $priced);
+                return $done(null, false, $counter === null ? Cart::CHANGED_MESSAGE : self::COUNTER_CHANGED, $changes, $priced);
             }
-            self::insert($pdo, $priced, $checkout, $key, $customerId, $type);
+            if ($counter !== null && ($problem = PaymentService::problem($counter['payment'], $priced['total'] * 100)) !== null) {
+                return $done(null, false, $problem, [], $priced);
+            }
+            self::insert($pdo, $priced, $checkout, $key, $customerId, $type, $counter);
             return $done(Orders::findByKey($key), true, null, [], $priced);
         };
         try {
@@ -97,7 +106,9 @@ final class OrderService
         }
         $reason = $to === 'cancelled' ? $reason : null;
         $changed = Db::tx(static function (\PDO $pdo) use ($orderId, $from, $to, $actorType, $actorId, $source, $reason, $number): bool {
-            $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ? WHERE id = ? AND status = ?');
+            // A paid order can't be cancelled until the money is given back (refunds: Phase 5, Part C).
+            $paid = $to === 'cancelled' ? " AND (payment_status IS NULL OR payment_status NOT IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "'))" : '';
+            $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ? WHERE id = ? AND status = ?' . $paid);
             $u->execute([$to, $reason, $orderId, $from]);
             if ($u->rowCount() !== 1) {
                 return false;
@@ -114,6 +125,9 @@ final class OrderService
         if (!$changed) {
             $s->execute([$orderId]);
             $now = (string) $s->fetch()['status'];
+            if ($now === $from) {
+                return ['ok' => false, 'message' => "$number is paid, so it can't be cancelled.", 'status' => $now];
+            }
             return ['ok' => false, 'message' => $number . ' was already changed to "' . Status::LABELS[$now] . '" on another screen.', 'status' => $now];
         }
         $done = ['preparing' => ' is being prepared.', 'ready' => ' is ready for pickup.', 'picked_up' => ' is picked up.', 'cancelled' => ' is cancelled.'];
@@ -137,8 +151,13 @@ final class OrderService
             return ['ok' => false, 'message' => "Orders can't be cancelled on the website. Please call the café.", 'status' => (string) $order['status']];
         }
         $actor = $order['customer_id'] === null ? null : (int) $order['customer_id'];
+        if (($order['channel'] ?? 'website') !== 'website') {
+            return ['ok' => false, 'message' => "Orders made at the counter can't be cancelled here. Please ask the café.", 'status' => (string) $order['status']];
+        }
         $r = self::changeStatus((int) $order['id'], 'new', 'cancelled', 'customer', $actor, 'website', self::CANCELLED_ONLINE);
-        if (!$r['ok'] && $r['status'] !== 'cancelled') {
+        if (!$r['ok'] && $r['status'] === 'new') {
+            $r['message'] = "This order is paid, so it can't be cancelled here. Please call the café.";
+        } elseif (!$r['ok'] && $r['status'] !== 'cancelled') {
             $r['message'] = "The café has already started on your order, so it can't be cancelled here. Please call the café.";
         }
         return $r;
@@ -167,13 +186,14 @@ final class OrderService
         $lock('SELECT id FROM extras', array_merge([], ...array_values(array_column($lines, 'extra_ids'))));
     }
 
-    /** @param array<string,mixed> $priced @param array<string,string> $c */
-    private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type): void
+    /** @param array<string,mixed> $priced @param array<string,string> $c @param array<string,mixed>|null $counter */
+    private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type, ?array $counter): void
     {
-        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
+        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, payment_status, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?)')
+            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
         $id = (int) $pdo->lastInsertId();
-        $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute(['TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT), $id]);
+        $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+        $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);
         $insItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_name, unit_price, temperature, quantity, note, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $insExtra = $pdo->prepare('INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, extra_price) VALUES (?, ?, ?, ?)');
         foreach ($priced['lines'] as $l) {
@@ -183,7 +203,20 @@ final class OrderService
                 $insExtra->execute([$itemId, $x['id'], $x['name'], $x['price']]);
             }
         }
-        self::addHistory($pdo, $id, null, 'new', 'customer', null, 'website', null);
+        if ($counter === null) {
+            self::addHistory($pdo, $id, null, 'new', 'customer', null, 'website', null);
+            return;
+        }
+        $user = $counter['user_id'];
+        self::addHistory($pdo, $id, null, 'new', 'team', $user, 'pos', null);
+        Audit::recordAs('team', $user, 'order.placed', 'order', $id, ['number' => $number, 'source' => 'pos', 'customer_id' => $customerId]);
+        PaymentService::save($pdo, $id, $number, $priced['total'] * 100, $counter['payment'], $key, $user, $counter['device_id'], 'pos');
+        if ($counter['hand_over']) {
+            // Nothing to prepare: the only way an order skips the kitchen, and only while it's being made.
+            $pdo->prepare("UPDATE orders SET status = 'picked_up' WHERE id = ?")->execute([$id]);
+            self::addHistory($pdo, $id, 'new', 'picked_up', 'team', $user, 'pos', null);
+            Audit::recordAs('team', $user, 'order.status_changed', 'order', $id, ['number' => $number, 'from' => 'new', 'to' => 'picked_up', 'source' => 'pos']);
+        }
     }
 
     /** changed_by holds team members only; a customer's id must never be read as a team member's. */
@@ -194,7 +227,7 @@ final class OrderService
     }
 
     /** @param callable():array<string,mixed> $fn @return array<string,mixed> */
-    private static function retryOnce(callable $fn): array
+    public static function retryOnce(callable $fn): array
     {
         try {
             return $fn();

@@ -1,7 +1,7 @@
 <?php
 /**
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
- * at the same moment. Input (JSON): lines, shown, key. Output (JSON): order, created, error, changes.
+ * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -19,5 +19,5 @@ foreach (['PORT', 'USER', 'PASS'] as $k) {
 }
 \Tto\Clock::fix(new DateTimeImmutable('2026-12-01 08:02:00', new DateTimeZone('Asia/Manila')));
 $in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
-$r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], null, $in['shown']);
+$r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], null, $in['shown'], 'pickup', $in['counter'] ?? null);
 echo json_encode(['order' => $r['order']['id'] ?? null, 'created' => $r['created'], 'error' => $r['error'], 'changes' => $r['changes']], JSON_THROW_ON_ERROR);

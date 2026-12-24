@@ -24,10 +24,10 @@ function lastOrder(): array
 }
 
 /** Starts order-worker.php; returns a function that waits for its answer. */
-function orderElsewhere(array $lines, array $shown, string $key): callable
+function orderElsewhere(array $lines, array $shown, string $key, ?array $counter = null): callable
 {
     $p = proc_open([PHP_BINARY, __DIR__ . '/order-worker.php'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
-    fwrite($pipes[0], json_encode(['lines' => $lines, 'shown' => $shown, 'key' => $key]));
+    fwrite($pipes[0], json_encode(['lines' => $lines, 'shown' => $shown, 'key' => $key, 'counter' => $counter]));
     fclose($pipes[0]);
     usleep(900000); // long enough to start and reach the lock
     truthy(proc_get_status($p)['running'], 'the second order waits for the first change to finish');

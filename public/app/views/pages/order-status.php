@@ -17,6 +17,7 @@ $today = \Tto\Clock::now()->setTimezone($tz)->format('Y-m-d');
 $pickupWhen = ($pickup->format('Y-m-d') === $today ? 'today at ' : $pickup->format('l, j M') . ' at ') . $pickup->format('g:i A');
 $tempLabel = ['hot' => 'Hot', 'iced' => 'Iced', 'blended' => 'Blended'];
 $status = (string) $order['status'];
+$isPaid = in_array($order['payment_status'] ?? null, \Tto\Payment\PaymentService::HOLDS_MONEY, true);
 $steps = ['new' => 0, 'preparing' => 1, 'ready' => 2, 'picked_up' => 3];
 $step = $steps[$status] ?? 0;
 $final = in_array($status, ['picked_up', 'cancelled'], true);
@@ -28,10 +29,10 @@ $headline = match ($status) {
     default => $hi("Thanks, %s! We've got your order.", "Thanks! We've got your order."),
 };
 $sub = match ($status) {
-    'ready' => 'Come to the counter and give your order number. Pay when you pick up: cash or GCash.',
+    'ready' => 'Come to the counter and give your order number.' . ($isPaid ? ' It\'s already paid.' : ' Pay when you pick up: cash or GCash.'),
     'picked_up' => 'Thanks for ordering from T\'TO. See you again soon.',
     'cancelled' => 'You don\'t need to pay anything. If you have questions, call the café.',
-    default => 'Pickup ' . $pickupWhen . '. Keep this page open; it updates by itself.',
+    default => (($order['channel'] ?? 'website') === 'pos' ? 'Ordered at the counter' : 'Pickup ' . $pickupWhen) . '. Keep this page open; it updates by itself.',
 };
 $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$step];
 ?>
@@ -57,9 +58,9 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <?php $bits = []; if ($it['temperature']) { $bits[] = $tempLabel[$it['temperature']]; } foreach ($it['extras'] as $x) { $bits[] = mb_strtolower($x['extra_name']); } $d = $bits ? ucfirst(implode(', ', $bits)) : ''; if ($it['note'] !== '') { $d .= ($d !== '' ? '. ' : '') . 'Note: “' . $it['note'] . '”'; } ?>
 <div class="line"><div><b><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></b><?php if ($d !== ''): ?><div class="muted xs"><?= e($d) ?></div><?php endif; ?></div><span><?= e(peso((int) $it['line_total'])) ?></span></div>
 <?php endforeach; ?>
-<div class="total"><span><?= $status === 'cancelled' ? 'Total (not charged)' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup') ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
-<?php if (!$final): ?><p class="muted xs mt cash-line"><?= icon('cash') ?>Cash or GCash at the counter.</p><?php endif; ?>
-<?php if ($final): ?><p class="muted xs no-mb">Pickup was <?= e($pickupWhen) ?>.</p><?php endif; ?>
+<div class="total"><span><?= $status === 'cancelled' ? 'Total (not charged)' : ($isPaid ? 'Paid' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup')) ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
+<?php if (!$final && !$isPaid): ?><p class="muted xs mt cash-line"><?= icon('cash') ?>Cash or GCash at the counter.</p><?php endif; ?>
+<?php if ($final && ($order['channel'] ?? 'website') !== 'pos'): ?><p class="muted xs no-mb">Pickup was <?= e($pickupWhen) ?>.</p><?php endif; ?>
 </div>
 <?php if ($canCancel): ?>
 <details class="cancel-order mt"><summary class="btn quiet sm">Cancel order</summary>

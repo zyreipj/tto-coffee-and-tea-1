@@ -76,7 +76,7 @@
     open.forEach(function (k) { var d = board.querySelector('details[data-keep="' + k + '"]'); if (d) d.open = true; });
     var fresh = [];
     (data.orders || []).forEach(function (o) {
-      if (!known[o.id] && o.status === 'new') fresh.push(o);
+      if (!known[o.id] && o.status === 'new' && !o.counter) fresh.push(o); // counter orders were made by the team
     });
     known = {};
     (data.orders || []).forEach(function (o) { known[o.id] = true; });

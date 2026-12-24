@@ -7,6 +7,7 @@ use Tto\Http\Response;
 use Tto\Http\Router;
 use Tto\Menu\ListController as MenuLists;
 use Tto\Menu\MenuController as Menu;
+use Tto\Ops\PosController as Pos;
 use Tto\Order\OrderController as Order;
 use Tto\Team\TeamController as Team;
 use Tto\View\View;
@@ -86,7 +87,16 @@ return static function (Router $r): void {
     $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], 'orders.manage');
     $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], 'orders.manage');
     $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], 'orders.manage');
-    $r->get('/pos', [\Tto\Ops\OpsController::class, 'pos'], 'pos.use', 'pos');
+    $r->get('/pos', [Pos::class, 'sell'], 'pos.use', 'pos');
+    $r->post('/pos/cart/add', [Pos::class, 'add'], 'pos.use', 'pos');
+    $r->post('/pos/cart/update', [Pos::class, 'update'], 'pos.use', 'pos');
+    $r->post('/pos/cart/clear', [Pos::class, 'clear'], 'pos.use', 'pos');
+    $r->post('/pos/customer', [Pos::class, 'attach'], 'pos.use', 'pos');
+    $r->get('/pos/pay', [Pos::class, 'payForm'], 'pos.use', 'pos');
+    $r->post('/pos/pay', [Pos::class, 'pay'], 'pos.use', 'pos');
+    $r->get('/pos/orders', [Pos::class, 'orders'], 'pos.use', 'pos');
+    $r->get('/pos/orders.json', [Pos::class, 'poll'], 'pos.use', 'pos');
+    $r->get('/pos/orders/{id}', [Pos::class, 'order'], 'pos.use', 'pos');
     $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], 'kds.use', 'kds');
 
     // Owner and manager

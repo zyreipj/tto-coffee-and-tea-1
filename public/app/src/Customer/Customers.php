@@ -34,6 +34,32 @@ final class Customers
         return $s->fetch() ?: null;
     }
 
+    /**
+     * For the counter, when a customer asks for their account to be used. Only a full email or mobile
+     * number finds one, and only what the cashier needs to check comes back.
+     * @return array{customer: ?array{id:int, name:string, email:string}, error: ?string} email is partly hidden
+     */
+    public static function lookUp(string $text): array
+    {
+        $phone = Orders::normalisePhone($text);
+        if ($phone === null && !str_contains($text, '@')) {
+            return ['customer' => null, 'error' => 'Enter the full email or mobile number.'];
+        }
+        $s = Db::pdo()->prepare('SELECT id, name, email FROM customers WHERE ' . ($phone !== null ? 'phone' : 'email') . ' = ? LIMIT 2');
+        $s->execute([$phone ?? Users::normaliseEmail($text)]);
+        $found = $s->fetchAll();
+        if (count($found) !== 1) {
+            return ['customer' => null, 'error' => $found === [] ? 'No account uses that. Check it with the customer, or go on without an account.' : 'More than one account uses that number. Ask for the email.'];
+        }
+        return ['customer' => ['id' => (int) $found[0]['id'], 'name' => (string) $found[0]['name'], 'email' => self::hideEmail((string) $found[0]['email'])], 'error' => null];
+    }
+
+    /** "mika@example.com" as "m•••@example.com" */
+    private static function hideEmail(string $email): string
+    {
+        return mb_substr($email, 0, 1) . '•••' . strstr($email, '@');
+    }
+
     /** @param array<string,mixed> $in @return array{data: array<string,mixed>, errors: array<string,string>} */
     public static function validateProfile(array $in): array
     {

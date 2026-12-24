@@ -13,7 +13,7 @@ $cols = \Tto\Order\Status::KITCHEN_LABELS;
 <?php if ($list === []): ?><p class="kds-empty">No orders here.</p><?php endif; ?>
 <?php foreach ($list as $o): ?>
 <article class="ticket <?= e($status) ?>">
-<h3><span><?= e($o['order_number']) ?></span><span><?= icon('clock') ?><span class="sr">Pickup </span><?= e(Board::when((string) $o['pickup_at'])) ?></span></h3>
+<h3><span><?= e($o['order_number']) ?></span><span><?= icon('clock') ?><?= $o['channel'] === 'pos' ? 'Counter ' : '<span class="sr">Pickup </span>' ?><?= e(Board::when((string) $o['pickup_at'])) ?></span></h3>
 <ul><?php foreach ($o['items'] as $it): $d = Board::describe($it); ?><li><b><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></b><?php if ($d !== ''): ?><span><?= e($d) ?></span><?php endif; ?></li><?php endforeach; ?></ul>
 <?php if ((string) $o['note'] !== ''): ?><p class="ticket-note"><?= icon('note') ?><span><?= e($o['note']) ?></span></p><?php endif; ?>
 </article>

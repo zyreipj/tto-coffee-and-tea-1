@@ -56,6 +56,7 @@ final class Auth
         $newHash = password_needs_rehash((string) $row['password_hash'], PASSWORD_DEFAULT) ? password_hash($password, PASSWORD_DEFAULT) : '';
         Users::touchLogin((int) $row['id'], $newHash);
         Session::regenerate();
+        \Tto\Order\Cart::clearCounter(); // never inherit someone else's half-made order
         Session::put('user_id', (int) $row['id']);
         Session::put('_pw', Users::passwordFingerprint((int) $row['id']));
         try {
@@ -137,6 +138,7 @@ final class Auth
     {
         Session::forget('user_id');
         Session::forget('_pw');
+        \Tto\Order\Cart::clearCounter();
         Session::forget('_csrf_token');
         Session::regenerate();
         self::reset();
