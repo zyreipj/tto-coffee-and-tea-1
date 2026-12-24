@@ -213,7 +213,7 @@ Before real use, ask DTI whether the sticker campaign needs a promotion permit, 
 
 ## Result of Part A, 25 Dec 2026
 
-Built and committed on `dineflow` (`5751e94`). Waiting for the Owner's approval. Parts B and C are not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
+Built and committed on `dineflow` (`5751e94`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Parts B and C are not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
 
 - Full suite: 178 passed, 0 failed, 0 skipped (12 new, in `VisitorPointsTest.php`). It was run in nine parts at the same time, each on its own throwaway database.
 - Tested with a second process at the same moment: pickup against a refund (both ways round), against the same pickup and against another order of the same customer; two corrections; deleting an account against a pickup and against a new order (both ways round); and a real deadlock, which was retried.

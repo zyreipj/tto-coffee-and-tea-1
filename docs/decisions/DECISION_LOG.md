@@ -128,3 +128,7 @@ The ten suggested settings are approved as editable demo defaults, not café pol
 - **Unchanged:** the 24-month rule for closing accounts, with points mentioned in its email. General promotions are not built.
 
 Before real use: ask DTI about a promotion permit, and the accountant about rewards and ₱0 orders. The Phase 9 plan is not part of this approval.
+
+## 25 Dec 2026: Phase 7 Part A approved
+
+"Approve Part A", by the Owner in chat. **[Confirmed / Approved]** Collecting points is approved with the choices listed in the [result](../phases/PHASE-7.md). The items under "Not checked" there stay open, and points stay switched off until the owner turns them on. Parts B (rewards) and C (sticker cards) are next, as planned.
