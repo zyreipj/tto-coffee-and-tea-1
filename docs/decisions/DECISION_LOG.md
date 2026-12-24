@@ -37,4 +37,13 @@ The Owner looked at the screens locally and approved Phase 1 in chat. This cover
 
 The Owner approved the Phase 2 result in chat. The privacy page stays a draft: its wording is not approved yet.
 
+## 24 Dec 2026: Phase 3 plan approved
+
+"Approve all", by the Owner in chat. **[Confirmed / Approved]** The [Phase 3 plan](../phases/PHASE-3.md) with its four proposals:
+
+- **Sold out today** ends at midnight, Manila time.
+- **Café details** (address, phone, social links) are edited by the Owner only.
+- **One drink size** and a simple list of extras stay. Sizes and "choose one" options can be added later.
+- **Terms and order policy** pages are added now as marked drafts. Their wording is not approved.
+
 Still pending: the business values in section 16 of the master plan.

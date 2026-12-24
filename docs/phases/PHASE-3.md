@@ -1,6 +1,6 @@
 # Phase 3: catalog and public website
 
-Plan written 24 Dec 2026. **[Pending Decision]** No code is written until the Owner approves it, with the decisions at the end.
+Plan written 24 Dec 2026. **[Confirmed / Approved]** in full by the Owner on 24 Dec 2026, including the four decisions at the end.
 
 ## Objective
 
@@ -93,7 +93,7 @@ Items, prices, groups and extras are shared by all branches. Only sold out is pe
 - Several photos per item, stock counts, delivery, branch screens, choosing home page items on a screen.
 - Any hosting change. The live case-study site stays as it is.
 
-## Decisions for the Owner
+## Decisions (all approved as proposed)
 
 1. **Sold out today.** Proposal: it ends at midnight, Manila time. The alternative is to keep it until someone switches it back, and change the "back tomorrow" text.
 2. **Who edits café details** (address, phone, social links). Proposal: Owner only. The alternative is Owner and Manager, like opening hours.
