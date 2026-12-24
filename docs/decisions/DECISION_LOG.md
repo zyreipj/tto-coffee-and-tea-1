@@ -77,3 +77,14 @@ Still pending: the business values in section 16 of the master plan.
 ## 25 Dec 2026: Phase 5 Parts A and B approved
 
 "approved A and B", by the Owner in chat. **[Confirmed / Approved]** The Owner asked for a recommendation on the Part C rules (refunds, voids, typed reasons). They are not decided until the Owner approves them.
+
+## 25 Dec 2026: Phase 5 Part C rules approved
+
+"Yes, build Part C", by the Owner in chat, after the recommended rules. **[Confirmed / Approved]**
+
+- **Refunds:** by a manager or the owner, up to 7 days after the payment, all or part, never more than was paid, the same way it was paid. A reason is chosen from a list.
+- **Voids:** by a manager or the owner, on the day of the payment only.
+- **Notes:** the chosen reason, amount, time and person stay. Typed notes are removed after 30 days; one is needed only for "Other". Typed cancel reasons follow the same 30 days.
+- **Added to the plan, for a cashier working alone:** correcting the payment method (Cash or GCash) of a payment they took, within 15 minutes; and asking a manager for a refund or void. The system sends no alert.
+
+Before real use, the refund rules are to be checked with the accountant or DTI.

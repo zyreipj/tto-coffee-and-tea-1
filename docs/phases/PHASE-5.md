@@ -184,7 +184,7 @@ Questions 3 and 4 are for the café's accountant: official invoices have their o
 
 ## Result of Parts A and B, 25 Dec 2026
 
-Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Part C (voids and refunds) is not built.
+Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Part C has its own result below.
 
 - Full suite: 144 passed, 0 failed, 0 skipped (126 before, 18 new).
 - At the same moment, tested with a second process: the same counter sale sent twice, two payments for one order, and a payment while the order is being cancelled. At most one payment is recorded.
@@ -205,3 +205,26 @@ Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by th
 ### Not checked
 
 - A real tablet, a real receipt printer, a screen reader, a full sale using only the keyboard, 1280 px, and Hostinger.
+
+## Result of Part C, 25 Dec 2026
+
+Built and committed on `dineflow`. **Waiting for the Owner's review.** The rules are in the decision log (25 Dec 2026).
+
+- Full suite: 152 passed, 0 failed, 0 skipped (8 new, in `VisitorVoidTest.php`).
+- Two refunds of one payment at the same moment, tested with a second process: together they never pass the payment.
+- Browser, on a separate throwaway database: a cashier's request sent with the keyboard, its approval as a partial refund at 390 px, a void with its order cancelled at 768 px, and the summary and payment list at 1280 px.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **A full refund cancels an order that isn't handed over yet,** in the same step. A partial refund doesn't.
+- **A void asks what happens to the order:** keep it for the right payment, or cancel it. This is the only way to cancel an order already marked picked up, and only while its payment is being voided.
+- **A voided order that was handed over** stays in the counter's open orders until it is paid.
+- **Correcting a method** also stops at midnight, so a finished day never changes.
+- **A cashier can ask only about payments they can open:** today's. For an earlier day, they call the manager, who finds the order by its number.
+- **Customers see the chosen reason** on a cancelled order, never the typed note.
+- **Migration 0021** also has a `payment_requests` table and three columns on `payment_events`. Its undo keeps them once anything was voided, refunded, corrected or asked.
+
+### Not checked
+
+- A real tablet and printer, a screen reader, and Hostinger.
