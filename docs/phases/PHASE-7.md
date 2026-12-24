@@ -210,3 +210,33 @@ Nothing below is assumed. "Suggested demo setting" is what gets built if you app
 | 10 | **Other discounts:** does the café want general promotions? | No, but it needs its own plan | Not built. The POS has no discount button |
 
 Before real use, ask DTI whether the sticker campaign needs a promotion permit, and ask the accountant how rewards and ₱0 orders must appear in the records. This plan is not legal or tax advice.
+
+## Result of Part A, 25 Dec 2026
+
+Built and committed on `dineflow` (`5751e94`). Waiting for the Owner's approval. Parts B and C are not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
+
+- Full suite: 178 passed, 0 failed, 0 skipped (12 new, in `VisitorPointsTest.php`). It was run in nine parts at the same time, each on its own throwaway database.
+- Tested with a second process at the same moment: pickup against a refund (both ways round), against the same pickup and against another order of the same customer; two corrections; deleting an account against a pickup and against a new order (both ways round); and a real deadlock, which was retried.
+- Browser, on a separate throwaway database: the Rewards page, account page, order page, POS payment, points rules and a customer's points, across 390, 768, 1180 x 820 and 1280 px, though not every page at every size. A correction was made with the keyboard only.
+- Fixed after the browser check: the points rules page was wider than a phone screen.
+- The local database `tto_local` is upgraded, with points off. This happened earlier than planned: `migrate.php --help` was run to read its options, and it upgrades instead. Its 10 orders weren't changed.
+
+### Choices made while building
+
+- **Smallest order:** compared with the money kept on the whole order, not only the collecting groups. After a refund it must still be reached.
+- **Expiry:** 2 to 60 months, or never. Points still expire while collecting is switched off, and can be used through their last day.
+- **When expiry is written:** the next time the account is touched, or at a team sign-in. There is no scheduled job.
+- **Corrections don't extend the expiry time,** unless they lift the balance from zero or below. The reasons are: missing points, sorry for a problem, points given by mistake, and undoing a correction.
+- **Finding an account** is limited to 20 searches in 10 minutes. The email stays partly hidden, and nothing personal is in the page address.
+- **A new menu group** doesn't collect until someone ticks it.
+- **If an account is deleted while its order is being sent,** the order isn't saved and the screen says so. It can be sent again without an account.
+- **Retrying after a deadlock** is now decided only by the outermost call, so half of a change can't be retried alone.
+- **The Rewards page says that points can't be used yet.** This goes away with Part B.
+- **The draft terms** also got a short text on points.
+
+### Not checked
+
+- A real tablet, a screen reader, a real email and Hostinger.
+- Saving new rules was tested by the automated checks, not by hand in the browser.
+- Daily summaries of past days weren't compared before and after the upgrade. The upgrade doesn't change orders' totals or payments.
+- The final privacy and terms wording. Both are still drafts.

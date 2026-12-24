@@ -4,18 +4,19 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
-- **Phase 7** (points, rewards, sticker cards): plan approved, nothing built yet: [phases/PHASE-7.md](phases/PHASE-7.md).
+- **Phase 7** (points, rewards, sticker cards): plan approved. Part A (collecting points) is built and tested locally, switched off, and waits for approval. Parts B and C are not built: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build Phase 7 Part A (collecting points) in a new session, then Parts B and C. The Owner approves the result.
+- **Next step:** the Owner approves Part A. Then build Part B (rewards) in a new session, then Part C.
 
 ## Waiting on the Owner
 
-1. Refund rules checked with the accountant or DTI before real use.
-2. The final privacy, terms and order policy wording (all marked drafts).
-3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
-4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
-5. The Phase 9 plan (reports and activity records): [phases/PHASE-9.md](phases/PHASE-9.md). Building it waits for Phase 7.
-6. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
+1. Approval of Phase 7 Part A.
+2. Refund rules checked with the accountant or DTI before real use.
+3. The final privacy, terms and order policy wording (all marked drafts).
+4. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
+5. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+6. The Phase 9 plan (reports and activity records): [phases/PHASE-9.md](phases/PHASE-9.md). Building it waits for Phase 7.
+7. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
 
 ## Warnings
 
@@ -27,6 +28,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - A paid order's total never changes. Take an item off it only through `PaymentService::refundItem()`.
 - The kitchen screen reads only through `Ops/Kitchen`, which leaves out names, phones and money. Keep it that way.
 - Undo migrations newest first: undoing 0022 relies on 0023 having been undone.
+- Change points only through `Loyalty/LoyaltyService`: [modules/LOYALTY.md](modules/LOYALTY.md). Lock the points account last.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.
 - `Summary::forDay()` amounts are in centavos. An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
@@ -34,6 +36,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.
 - The live site is also the published case study. Never deploy DineFlow over it.
+- `php scripts/migrate.php` upgrades at once, whatever is typed after it, except `--status`.
 - Stage files by name; never `git commit -a`.
 - The database user can only use `tto_local` and `tto_test`. To run tests in parts, see the note at the top of `tests/run.php`.
 - When DineFlow first reaches Hostinger, check that `/sw.js` is served with `Cache-Control: no-cache`, not the 7-day rule for `.js` files. It also didn't register in the local browser check of Phase 6; the cause isn't known.
