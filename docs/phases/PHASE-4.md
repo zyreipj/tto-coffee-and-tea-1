@@ -145,3 +145,29 @@ These don't block the phase. Nothing is invented; the website leaves them out or
 ## Noticed, not part of this plan
 
 - When guest details are removed after 30 days, a typed cancel reason stays on the order. If staff typed a name there, it remains. A small fix could be added to Part A if you want it.
+
+## Result, 25 Dec 2026
+
+Built and committed on `dineflow` in two parts. **Waiting for the Owner's approval.**
+
+- Full suite: 126 passed, 0 failed, 0 skipped (118 before, 8 new).
+- At the same moment, tested with a second process and a second database connection: a price change, a sold-out mark, a hidden group and a hidden extra made just before an order all stop it. Made while the order is being saved, they wait. The same form sent twice makes one order.
+- Every pair of statuses, allowed and refused, with its history row and activity record.
+- Upgrade, undo and upgrade again.
+- Browser, on a separate local test database: an order from menu to picked up, a price change at checkout, and an online cancellation seen on the orders screen within seconds. Checked at 390 px (ordering, cancelling, picked up), 768 px (café details, cancelled order) and 1280 px (orders screen), without sideways scrolling where measured. The cancel box opens with the keyboard.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **Cancelled by the customer** stays on the orders screen as a red note for 15 minutes, with the message not to make it. It also plays the new-order sound if that is on.
+- **The cancel switch** is under "Online orders" on Café details. It is off.
+- **History without a known maker** (written by the earlier code) shows the neutral "This order was cancelled."
+- **Tests** use a small helper, `tests/order-worker.php`, to send an order from a second process.
+
+### Not checked
+
+- A real phone or tablet, a screen reader, a full order using only the keyboard, and Hostinger.
+
+### Still open
+
+- A typed cancel reason stays on the order after guest details are removed (see above). Not changed, because it wasn't part of the approved plan.
