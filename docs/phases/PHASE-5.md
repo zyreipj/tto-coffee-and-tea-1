@@ -181,3 +181,27 @@ Nothing below is assumed. "Until you decide" is what gets built if you approve t
 | 10 | **Typed reasons:** remove them after 30 days, with the guest's details? The same question is open for cancel reasons | **Part C**, for reasons typed there | Part C waits |
 
 Questions 3 and 4 are for the café's accountant: official invoices have their own registration and numbering rules. So are senior citizen and PWD discounts, which a real café would need and this plan doesn't include. This plan is not tax or legal advice.
+
+## Result of Parts A and B, 25 Dec 2026
+
+Built and committed on `dineflow` in two parts. **Waiting for the Owner's review.** Part C (voids and refunds) is not built.
+
+- Full suite: 144 passed, 0 failed, 0 skipped (126 before, 18 new).
+- At the same moment, tested with a second process: the same counter sale sent twice, two payments for one order, and a payment while the order is being cancelled. At most one payment is recorded.
+- Upgrade, undo and upgrade again. With payments recorded, undo keeps them.
+- Browser, on a separate throwaway database: a counter sale with change, an online order paid and handed over (by typing the cash and pressing Enter), the orders screen, daily summary, payment list and details, and the order slip on screen and as a printed page. Looked at in 1180 x 820, with some screens at 768 and 390 px.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **The payment has its own screen** after "Pay", so typing a name or amount isn't lost when the order changes.
+- **A counter order in a customer's account** says "Ordered at the counter".
+- **Cancel** is hidden on paid orders until refunds exist.
+- **Customer searches** are limited to 20 in 10 minutes per tablet session.
+- **The GCash reference** can have 4 to 40 letters and numbers.
+- **Searching payments** is by day, method or order number. Searching by state comes with voids in Part C.
+- **Migration 0021** (refunds, with their permissions) is left for Part C.
+
+### Not checked
+
+- A real tablet, a real receipt printer, a screen reader, a full sale using only the keyboard, 1280 px, and Hostinger.

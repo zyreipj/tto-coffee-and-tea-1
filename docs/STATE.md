@@ -2,15 +2,15 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet) plan is approved; Parts A and B are being built, Part C waits; see [phases/PHASE-5.md](phases/PHASE-5.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): Parts A and B are built and tested locally, waiting for the Owner's review; Part C (voids and refunds) isn't built; see [phases/PHASE-5.md](phases/PHASE-5.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build Phase 5 Part A, then Part B. Part C needs the Owner's answers first.
+- **Next step:** the Owner reviews Parts A and B and answers the refund, void and typed-reason questions. Then build Part C in a new session.
 
 ## Waiting on the Owner
 
 1. Whether to also remove typed cancel reasons after 30 days, with the guest details.
 2. The final privacy, terms and order policy wording (all marked drafts).
-3. The business questions in the Phase 5 plan. Refund, void and typed-reason rules (1, 2, 10) block Part C only. A service charge would change Part A. Receipt and tax rules block real use, not building.
+3. The business questions in the Phase 5 plan. Refund, void and typed-reason rules (1, 2, 10) block Part C only. A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
@@ -18,7 +18,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - Routes name a permission, not a role. A new team route without one is public.
 - Read sold out through `Menu` or `Menu\Availability`, never from `products.is_sold_out`; that column is only for the earlier code.
 - Ordering checks use `is_shown` (item and group), not `is_active`.
-- Create orders and change statuses only through `Order/OrderService`. Payments start in Phase 5, in centavos; see the money rules in PHASE-4.md.
+- Create orders and change statuses only through `Order/OrderService`. Record payments only through `Payment/PaymentService`, in centavos.
+- A paid order can't be cancelled or corrected until Part C exists. Don't use the POS for real sales before that.
+- `Summary::forDay()` amounts are in centavos. An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
 - MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.
