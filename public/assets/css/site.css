@@ -32,6 +32,7 @@
 .link-btn{background:none;border:0;padding:4px 2px;color:var(--crema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
 .login h1{font-size:var(--fs-xl)}
 .login-logo{height:56px;width:auto;margin-bottom:var(--s5)}
+@media (min-width:768px) and (max-width:1320px){.app-nav .wrap{gap:0}.app-nav a{padding:10px 12px}}
 .notice.error{background:#F8E3E0;color:var(--danger)}
 .notice{flex-wrap:nowrap;align-items:flex-start}
 .notice .icon{flex:none;margin-top:2px}

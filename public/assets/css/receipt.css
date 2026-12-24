@@ -1,0 +1,19 @@
+/* Order slip: narrow, black on white, so it fits a receipt printer and ordinary paper. */
+.receipt-page{background:#F5EEE3;padding:var(--s4)}
+.receipt-tools{display:flex;justify-content:center;gap:var(--s3);margin-bottom:var(--s4)}
+.receipt{max-width:72mm;margin:0 auto;background:#fff;color:#000;padding:5mm 4mm;font:400 14px/1.4 var(--body);text-align:center;font-variant-numeric:tabular-nums}
+.receipt h1{font:700 17px/1.2 var(--body);letter-spacing:0;color:#000;margin:0 0 4px}
+.receipt p{margin:0 0 8px}
+.receipt ul{list-style:none;margin:0 0 8px;padding:8px 0;border:solid #000;border-width:1px 0;text-align:left}
+.receipt li+li{margin-top:6px}
+.receipt small{display:block;font-size:12px}
+.receipt .receipt-row{display:flex;justify-content:space-between;gap:8px;text-align:left}
+.receipt .receipt-row span:last-child,.receipt .receipt-row b:last-child{white-space:nowrap}
+.receipt .receipt-row > :first-child{min-width:0;overflow-wrap:anywhere}
+.receipt-total{font-size:17px}
+@media print{
+  @page{margin:4mm}
+  .receipt-page{background:#fff;padding:0}
+  .receipt-tools{display:none}
+  .receipt{padding:0}
+}

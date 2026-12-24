@@ -106,7 +106,7 @@ final class Customers
     public static function orders(int $id, int $limit = 50): array
     {
         $s = Db::pdo()->prepare(
-            "SELECT o.order_number, o.public_token, o.status, o.total, o.created_at,
+            "SELECT o.order_number, o.public_token, o.status, o.total, o.payment_status, o.created_at,
                     (SELECT h.actor_type FROM order_status_history h WHERE h.order_id = o.id AND h.to_status = 'cancelled' ORDER BY h.id DESC LIMIT 1) AS cancelled_by,
                     (SELECT GROUP_CONCAT(CONCAT(i.quantity, ' × ', i.product_name) ORDER BY i.id SEPARATOR ', ') FROM order_items i WHERE i.order_id = o.id) AS summary
              FROM orders o WHERE o.customer_id = ? ORDER BY o.id DESC LIMIT " . $limit

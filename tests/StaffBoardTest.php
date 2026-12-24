@@ -36,6 +36,15 @@ function makeOrder(array $lines, string $name, string $pickup, string $note = ''
     return $r['order'];
 }
 
+/** Records a GCash payment, so the order can be picked up. */
+function payFor(int $orderId, int $userId): void
+{
+    $r = \Tto\Payment\PaymentService::record($orderId, ['method' => 'gcash', 'cash_given' => null, 'reference' => null, 'confirmed' => true], bin2hex(random_bytes(16)), $userId, null, 'pos');
+    if (!$r['ok']) {
+        throw new RuntimeException($r['message']);
+    }
+}
+
 function staffSession(): int
 {
     Users::create('Jun', 'board-staff@tto.test', 'staff-password-123', 'staff');
@@ -132,6 +141,9 @@ check('STATUS FLOW: new, preparing, ready, picked up, or cancelled with a reason
     same([409, 'new'], [$skip->status, statusOf($id)], 'skipping a step is refused');
     $steps = [];
     foreach ([['new', 'preparing'], ['preparing', 'ready'], ['ready', 'picked_up']] as [$from, $to]) {
+        if ($to === 'picked_up') {
+            payFor($id, $staffId);
+        }
         $r = staffPost($path, ['from_status' => $from, 'to_status' => $to, '_ajax' => '1']);
         same(200, $r->status, "$from -> $to");
         same($to, statusOf($id));

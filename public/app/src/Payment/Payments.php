@@ -3,19 +3,85 @@ declare(strict_types=1);
 
 namespace Tto\Payment;
 
+use Tto\Branch;
 use Tto\Db;
+use Tto\Order\Orders;
 
 defined('TTO_PUBLIC') || exit;
 
 /** Reading payments. PaymentService records them. */
 final class Payments
 {
+    public const LIST_LIMIT = 300;
+
+    private const SELECT = 'SELECT p.*, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total
+        FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN users u ON u.id = p.taken_by LEFT JOIN devices d ON d.id = p.device_id ';
+
     /** The payment that stands for an order, or null. @return array<string,mixed>|null */
     public static function forOrder(int $orderId): ?array
     {
-        $s = Db::pdo()->prepare('SELECT p.*, u.name AS taken_by_name FROM payments p LEFT JOIN users u ON u.id = p.taken_by WHERE p.live_order_id = ?');
+        $s = Db::pdo()->prepare(self::SELECT . 'WHERE p.live_order_id = ?');
         $s->execute([$orderId]);
         return $s->fetch() ?: null;
+    }
+
+    /** @return array<string,mixed>|null with 'events' */
+    public static function find(int $id): ?array
+    {
+        $s = Db::pdo()->prepare(self::SELECT . 'WHERE p.id = ? AND p.branch_id = ?');
+        $s->execute([$id, Branch::currentId()]);
+        $p = $s->fetch();
+        if (!$p) {
+            return null;
+        }
+        $e = Db::pdo()->prepare('SELECT e.*, u.name AS actor_name FROM payment_events e LEFT JOIN users u ON u.id = e.actor_id WHERE e.payment_id = ? ORDER BY e.id');
+        $e->execute([$id]);
+        return $p + ['events' => $e->fetchAll()];
+    }
+
+    /**
+     * Newest first: one day's payments, or, with an order number, that order's on any day.
+     * @return list<array<string,mixed>>
+     */
+    public static function list(\DateTimeImmutable $day, string $number = '', string $method = ''): array
+    {
+        $where = ['p.branch_id = ?'];
+        $args = [Branch::currentId()];
+        if ($number !== '') {
+            $where[] = 'o.order_number = ?';
+            $args[] = self::orderNumber($number) ?? '';
+        } else {
+            $where[] = 'p.paid_at >= ? AND p.paid_at < ?';
+            array_push($args, $day->format('Y-m-d 00:00:00'), $day->modify('+1 day')->format('Y-m-d 00:00:00'));
+        }
+        if (isset(PaymentService::METHODS[$method])) {
+            $where[] = 'p.method = ?';
+            $args[] = $method;
+        }
+        $s = Db::pdo()->prepare(self::SELECT . 'WHERE ' . implode(' AND ', $where) . ' ORDER BY p.paid_at DESC, p.id DESC LIMIT ' . self::LIST_LIMIT);
+        $s->execute($args);
+        return $s->fetchAll();
+    }
+
+    /** "TTO-0012", "tto 12" or "12" as the stored order number, or null. */
+    public static function orderNumber(string $text): ?string
+    {
+        return preg_match('/^(?:TTO[\s\-]*)?0*(\d{1,9})$/i', trim($text), $m) ? 'TTO-' . str_pad($m[1], 4, '0', STR_PAD_LEFT) : null;
+    }
+
+    /**
+     * What a receipt shows: the order as it was saved, and its payment. Never the menu.
+     * @return array{order: array<string,mixed>, payment: array<string,mixed>}|null
+     */
+    public static function receipt(int $orderId): ?array
+    {
+        $payment = self::forOrder($orderId);
+        if ($payment === null) {
+            return null;
+        }
+        $s = Db::pdo()->prepare('SELECT id, order_number, note, total FROM orders WHERE id = ?');
+        $s->execute([$orderId]);
+        return ['order' => $s->fetch() + ['items' => Orders::items($orderId)], 'payment' => $payment];
     }
 
     /** What to call an order's payment status on team screens. */

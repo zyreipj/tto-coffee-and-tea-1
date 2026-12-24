@@ -1,9 +1,12 @@
 <?php
 /**
  * @var DateTimeImmutable $day @var DateTimeImmutable $today @var ?string $notice
- * @var array{placed:int, picked_up:int, sales:int, average:int, cancelled:int, open:int, top:list<array>, cancelled_orders:list<array>} $s
+ * @var array<string,mixed> $s from Summary::forDay(), amounts in centavos @var list<array> $issues from Reconciliation::forDay()
  */
 defined('TTO_PUBLIC') || exit;
+use Tto\Auth\Auth;
+use Tto\Payment\Money;
+use Tto\Payment\PaymentService;
 
 $isToday = $day->format('Y-m-d') === $today->format('Y-m-d');
 $prev = $day->modify('-1 day')->format('Y-m-d');
@@ -21,16 +24,26 @@ $width = static fn (int $qty): int => (int) (round($qty / $maxQty * 20) * 5); //
 <?php if ($notice): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($notice) ?></span></div><?php endif; ?>
 
 <div class="kpis">
-<div class="kpi lead"><span class="small">Sales (picked up)</span><b><?= e(peso($s['sales'])) ?></b></div>
+<div class="kpi lead"><span class="small">Sales (paid)</span><b><?= e(Money::format($s['sales'])) ?></b></div>
 <div class="kpi"><span class="muted small">Orders</span><b><?= (int) $s['placed'] ?></b></div>
-<div class="kpi"><span class="muted small">Average order</span><b><?= e(peso($s['average'])) ?></b></div>
+<div class="kpi"><span class="muted small">Average order</span><b><?= e(Money::format($s['average'])) ?></b></div>
 <div class="kpi"><span class="muted small">Cancelled</span><b><?= (int) $s['cancelled'] ?></b></div>
 </div>
-<p class="muted xs mt"><?= (int) $s['picked_up'] ?> picked up<?php if ($s['open'] > 0): ?>, <?= (int) $s['open'] ?> still open (not counted in sales until picked up)<?php endif; ?>. Orders doesn't include cancelled ones. Average order is sales divided by picked-up orders.</p>
+<p class="muted xs mt"><?= (int) $s['paid'] ?> paid<?php if ($s['to_pay'] > 0): ?>, <?= (int) $s['to_pay'] ?> still to be paid (not counted in sales)<?php endif; ?><?php if ($s['open'] > 0): ?>, <?= (int) $s['open'] ?> still open<?php endif; ?>. Orders doesn't include cancelled ones. Average order is sales divided by paid orders.</p>
+
+<div class="panel mt-lg"><h2 class="h-md">Payments</h2>
+<?php foreach ([...array_map(static fn ($k) => [PaymentService::METHODS[$k] ?? $k, $s['by_method'][$k]], array_keys($s['by_method'])), ['Counter orders', $s['by_channel']['pos']], ['Online orders', $s['by_channel']['website']]] as [$label, $amount]): ?><div class="line"><span><?= e($label) ?></span><b class="num"><?= e(Money::format($amount)) ?></b></div>
+<?php endforeach; ?>
+<?php if ($s['unrecorded'] > 0): ?><div class="line"><span>Picked up before payments were recorded</span><b class="num"><?= e(Money::format($s['unrecorded'])) ?></b></div><?php endif; ?>
+<p class="muted small">Cash from sales should be <?= e(Money::format($s['by_method']['cash'])) ?>, without the change you started the day with. Compare the GCash total with the café's GCash app.</p>
+<?php if ($issues === []): ?><div class="notice ok"><?= icon('check') ?><span>Payments and orders match.</span></div>
+<?php else: ?><div class="notice error"><?= icon('alert') ?><div><b>Payments and orders don't match:</b><ul class="changes"><?php foreach ($issues as $i): ?><li><?php if ($i['payment_id'] !== null && Auth::can('payments.view')): ?><a href="<?= e(url('/admin/payments/' . $i['payment_id'])) ?>"><?= e($i['number']) ?></a><?php else: ?><?= e($i['number']) ?><?php endif; ?>: <?= e($i['text']) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
+<?php if (Auth::can('payments.view')): ?><p class="mt no-mb"><a href="<?= e(url('/admin/payments') . '?day=' . $day->format('Y-m-d')) ?>">See this day's payments</a></p><?php endif; ?>
+</div>
 
 <div class="panel mt-lg"><h2 class="h-md">Top items</h2>
 <?php if ($s['top'] === []): ?>
-<p class="muted no-mb">No picked-up orders <?= $isToday ? 'yet today' : 'on this day' ?>.</p>
+<p class="muted no-mb">No paid orders <?= $isToday ? 'yet today' : 'on this day' ?>.</p>
 <?php else: ?>
 <div class="bars">
 <?php foreach ($s['top'] as $i => $t): ?>
@@ -52,4 +65,4 @@ $width = static fn (int $qty): int => (int) (round($qty / $maxQty * 20) * 5); //
 <p class="muted xs mt no-mb">Cancelled orders aren't counted in sales.</p>
 <?php endif; ?>
 </div>
-<p class="muted xs mt">Sales count orders marked picked up. Payment is taken at the counter, so this is an order summary, not an accounting record. Days run midnight to midnight, Manila time.</p>
+<p class="muted xs mt">Sales are the payments recorded that day. This is a summary, not an accounting record. Days run midnight to midnight, Manila time.</p>

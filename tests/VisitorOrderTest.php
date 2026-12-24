@@ -26,8 +26,14 @@ function lastOrder(): array
 /** Starts order-worker.php; returns a function that waits for its answer. */
 function orderElsewhere(array $lines, array $shown, string $key, ?array $counter = null): callable
 {
+    return workElsewhere(['lines' => $lines, 'shown' => $shown, 'key' => $key, 'counter' => $counter]);
+}
+
+/** @param array<string,mixed> $input for order-worker.php */
+function workElsewhere(array $input): callable
+{
     $p = proc_open([PHP_BINARY, __DIR__ . '/order-worker.php'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
-    fwrite($pipes[0], json_encode(['lines' => $lines, 'shown' => $shown, 'key' => $key, 'counter' => $counter]));
+    fwrite($pipes[0], json_encode($input));
     fclose($pipes[0]);
     usleep(900000); // long enough to start and reach the lock
     truthy(proc_get_status($p)['running'], 'the second order waits for the first change to finish');
@@ -186,7 +192,8 @@ check('EVERY STATUS CHANGE, allowed or refused: one history row and one activity
     $all = array_keys(Status::LABELS);
     foreach ($all as $from) {
         foreach ([...$all, 'accepted', ''] as $to) {
-            $pdo->exec("UPDATE orders SET status = '$from', cancelled_reason = NULL WHERE id = $id");
+            $pay = $to === 'picked_up' ? 'paid' : 'unpaid'; // picking up needs a payment, cancelling needs none
+            $pdo->exec("UPDATE orders SET status = '$from', payment_status = '$pay', cancelled_reason = NULL WHERE id = $id");
             [$h, $a] = $count();
             $ok = in_array("$from>$to", $allowed, true);
             $r = OrderService::changeStatus($id, $from, $to, 'team', $staff, 'orders_screen', 'Ana Reyes called');

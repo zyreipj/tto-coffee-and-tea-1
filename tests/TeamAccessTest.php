@@ -13,10 +13,10 @@ use Tto\Db;
 use Tto\Devices\Devices;
 use Tto\Migrator;
 
-/** The approved table (docs/phases/PHASE-2.md), written out so a change to the seed fails here. */
+/** The approved tables (docs/phases/PHASE-2.md, PHASE-5.md), written out so a change to the seed fails here. */
 const ROLE_TABLE = [
-    'owner' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'team.manage', 'cafe.manage'],
-    'manager' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage'],
+    'owner' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'team.manage', 'cafe.manage', 'payments.view'],
+    'manager' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'payments.view'],
     'cashier' => ['pos.use', 'kds.use', 'orders.manage'],
     'kitchen' => ['kds.use'],
 ];

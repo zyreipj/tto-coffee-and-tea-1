@@ -35,6 +35,8 @@
     window.addEventListener('pageshow', function () { form.removeAttribute('data-sent'); });
   });
 
+  document.querySelectorAll('[data-print]').forEach(function (b) { b.hidden = false; b.addEventListener('click', function () { window.print(); }); });
+
   // ---- Search
   var box = document.querySelector('[data-pos-search]');
   if (box) {

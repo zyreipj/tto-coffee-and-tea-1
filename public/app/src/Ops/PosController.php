@@ -135,9 +135,19 @@ final class PosController
         return Response::redirect(url('/pos/pay'));
     }
 
-    /** GET /pos/orders: every open order, from the website and the counter. */
+    /** GET /pos/orders: every open order, from the website and the counter. ?find= opens one by its number. */
     public static function orders(Request $req): Response
     {
+        $find = trim($req->query['find'] ?? '');
+        if ($find !== '') {
+            $s = Db::pdo()->prepare('SELECT id FROM orders WHERE order_number = ?');
+            $s->execute([Payments::orderNumber($find) ?? '']);
+            $id = (int) $s->fetchColumn();
+            if (self::find($id) !== null) {
+                return Response::redirect(url("/pos/orders/$id"));
+            }
+            Session::flash('No open order has that number, and none was paid today.', 'error');
+        }
         $orders = array_merge(...array_values(Board::active()));
         return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'orders' => $orders, 'cursor' => Board::cursor()]);
     }
@@ -161,7 +171,46 @@ final class PosController
     public static function order(Request $req, array $params): Response
     {
         $o = self::find((int) ($params['id'] ?? 0));
-        return $o === null ? \Tto\App::notFound() : self::page('ops/pos-order-page', 'orders', ['title' => (string) $o['order_number'], 'order' => $o, 'payment' => $o['payment']]);
+        return $o === null ? \Tto\App::notFound() : self::orderPage($o);
+    }
+
+    /** POST /pos/orders/{id}/pay: the payment of an order that isn't paid yet, such as an online order at pickup. */
+    public static function payOrder(Request $req, array $params): Response
+    {
+        $o = self::find((int) ($params['id'] ?? 0));
+        if ($o === null) {
+            return \Tto\App::notFound();
+        }
+        $key = $req->input('key');
+        $total = $req->input('total');
+        $r = !preg_match('/^[0-9a-f]{32}$/', $key) || $total !== (string) (int) $o['total']
+            ? ['ok' => false, 'message' => 'Please take the payment again. Nothing was saved.']
+            : PaymentService::record((int) $o['id'], PaymentService::fromForm($req->post), $key, (int) Auth::user()['id'], (int) Devices::current('pos')['id'], 'pos', $req->input('pick_up') === '1');
+        if (!$r['ok']) {
+            return self::orderPage(self::find((int) $o['id']) ?? $o, $r['message'], $req->post);
+        }
+        Session::flash($r['message']);
+        return Response::redirect(url('/pos/orders/' . (int) $o['id']));
+    }
+
+    public static function receipt(Request $req, array $params): Response
+    {
+        $o = self::find((int) ($params['id'] ?? 0));
+        $r = $o === null ? null : Payments::receipt((int) $o['id']);
+        return $r === null ? \Tto\App::notFound() : \Tto\Payment\PaymentController::receiptPage($r, '/pos/orders/' . (int) $o['id']);
+    }
+
+    /** GET /pos/payments: today only. Other days need payments.view. */
+    public static function payments(Request $req): Response
+    {
+        return self::page('ops/pos-payments', 'payments', ['title' => "Today's payments", 'payments' => Payments::list(\Tto\Order\Summary::day(null, Clock::now()))]);
+    }
+
+    /** @param array<string,mixed> $o from find() @param array<string,mixed> $old */
+    private static function orderPage(array $o, ?string $error = null, array $old = []): Response
+    {
+        return self::page('ops/pos-order-page', 'orders', ['title' => (string) $o['order_number'], 'order' => $o, 'payment' => $o['payment'], 'error' => $error, 'old' => $old,
+            'key' => bin2hex(random_bytes(16))], $error === null ? 200 : 422);
     }
 
     /** An order the counter may open: still open, or paid today. @return array<string,mixed>|null */

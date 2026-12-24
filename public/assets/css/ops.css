@@ -54,6 +54,10 @@ a.pos-tap:active,button.pos-tap:active{background:var(--crema)}
 .pos-pay > *{min-width:0}
 .pos-change{font:700 var(--fs-lg)/1.2 var(--body);color:var(--espresso);min-height:1.2em;margin:0 0 var(--s4)}
 .pill.unpaid{background:#FFE9C7;color:var(--roast)}
+.pos-find,.pay-search{display:flex;gap:var(--s3);align-items:flex-end;flex-wrap:wrap;margin-bottom:var(--s4)}
+.pay-search .field{margin:0}
+.pay-facts{margin:0;display:grid;gap:var(--s3)}
+.pay-facts dd{margin:0;font-weight:600}
 .pos-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
 .pos-list a{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2) var(--s4);align-items:center;background:var(--white);border-radius:var(--r-md);box-shadow:var(--e1);padding:var(--s3) var(--s4);text-decoration:none;color:var(--ink)}
 .pos-list-end{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}

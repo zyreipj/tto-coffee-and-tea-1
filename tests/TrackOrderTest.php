@@ -44,6 +44,9 @@ check('ORDER PAGE shows the order and its current status, and updates on its own
     foreach ([['new', 'preparing', "Thanks, Mika! We&#039;re preparing your order.", 'Step 2 of 3: being prepared'],
               ['preparing', 'ready', 'Your order is ready for pickup, Mika.', 'Step 3 of 3: ready for pickup'],
               ['ready', 'picked_up', 'Enjoy, Mika! Your order was picked up.', 'All steps done: picked up']] as [$from, $to, $headline, $steps]) {
+        if ($to === 'picked_up') {
+            payFor($id, (int) \Tto\Auth\Auth::user()['id']);
+        }
         staffPost("/staff/orders/$id/status", ['from_status' => $from, 'to_status' => $to, '_ajax' => '1']);
         $j = json_decode(orderStatus($t)->body, true);
         same($to, $j['status'], "status check after $to");

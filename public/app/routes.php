@@ -97,6 +97,9 @@ return static function (Router $r): void {
     $r->get('/pos/orders', [Pos::class, 'orders'], 'pos.use', 'pos');
     $r->get('/pos/orders.json', [Pos::class, 'poll'], 'pos.use', 'pos');
     $r->get('/pos/orders/{id}', [Pos::class, 'order'], 'pos.use', 'pos');
+    $r->post('/pos/orders/{id}/pay', [Pos::class, 'payOrder'], 'pos.use', 'pos');
+    $r->get('/pos/orders/{id}/receipt', [Pos::class, 'receipt'], 'pos.use', 'pos');
+    $r->get('/pos/payments', [Pos::class, 'payments'], 'pos.use', 'pos');
     $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], 'kds.use', 'kds');
 
     // Owner and manager
@@ -117,6 +120,9 @@ return static function (Router $r): void {
     $r->get('/admin/hours', [\Tto\Cafe\CafeController::class, 'hours'], 'hours.manage');
     $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], 'hours.manage');
     $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], 'reports.view');
+    $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
+    $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
+    $r->get('/admin/payments/{id}/receipt', [\Tto\Payment\PaymentController::class, 'receipt'], 'payments.view');
     $r->get('/admin/devices', [\Tto\Devices\DeviceController::class, 'index'], 'devices.manage');
     $r->post('/admin/devices', [\Tto\Devices\DeviceController::class, 'register'], 'devices.manage');
     $r->post('/admin/devices/{id}/revoke', [\Tto\Devices\DeviceController::class, 'revoke'], 'devices.manage');

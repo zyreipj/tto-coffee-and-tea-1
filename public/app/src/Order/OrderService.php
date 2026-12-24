@@ -106,8 +106,10 @@ final class OrderService
         }
         $reason = $to === 'cancelled' ? $reason : null;
         $changed = Db::tx(static function (\PDO $pdo) use ($orderId, $from, $to, $actorType, $actorId, $source, $reason, $number): bool {
-            // A paid order can't be cancelled until the money is given back (refunds: Phase 5, Part C).
-            $paid = $to === 'cancelled' ? " AND (payment_status IS NULL OR payment_status NOT IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "'))" : '';
+            // An order is handed over only when it's paid, and a paid one can't be cancelled until the
+            // money is given back (refunds: Phase 5, Part C). Checked on the locked row.
+            $held = "payment_status IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "')";
+            $paid = ['cancelled' => " AND (payment_status IS NULL OR NOT $held)", 'picked_up' => " AND $held"][$to] ?? '';
             $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ? WHERE id = ? AND status = ?' . $paid);
             $u->execute([$to, $reason, $orderId, $from]);
             if ($u->rowCount() !== 1) {
@@ -126,7 +128,7 @@ final class OrderService
             $s->execute([$orderId]);
             $now = (string) $s->fetch()['status'];
             if ($now === $from) {
-                return ['ok' => false, 'message' => "$number is paid, so it can't be cancelled.", 'status' => $now];
+                return ['ok' => false, 'message' => $to === 'picked_up' ? "$number isn't paid yet. Take the payment on the POS first." : "$number is paid, so it can't be cancelled.", 'status' => $now];
             }
             return ['ok' => false, 'message' => $number . ' was already changed to "' . Status::LABELS[$now] . '" on another screen.', 'status' => $now];
         }

@@ -22,6 +22,10 @@ function sampleOrder(array $lines, string $name, string $at, string $status, int
     Db::pdo()->prepare('UPDATE order_status_history SET changed_at = ? WHERE order_id = ?')->execute([$at, $id]);
     $path = ['preparing' => ['new'], 'ready' => ['new', 'preparing'], 'picked_up' => ['new', 'preparing', 'ready'], 'cancelled' => ['new']][$status] ?? [];
     $steps = ['new' => 'preparing', 'preparing' => 'ready', 'ready' => 'picked_up'];
+    if ($status === 'picked_up') {
+        payFor($id, $staffId);
+        Db::pdo()->prepare('UPDATE payments SET paid_at = ? WHERE order_id = ?')->execute([$at, $id]);
+    }
     foreach ($path as $from) {
         $to = $status === 'cancelled' ? 'cancelled' : $steps[$from];
         $r = OrderService::changeStatus($id, $from, $to, 'team', $staffId, 'orders_screen', $reason);
@@ -51,10 +55,10 @@ check('TOTALS MATCH THE STORED ORDERS: order count, sales, average, cancelled an
     sampleOrder([['Butter Croissant', null, [], 5, '']], 'Fay', '2026-11-30 18:00:00', 'picked_up', $staff);                                                 // another day
 
     $s = Summary::forDay(manila('2026-12-01'));
-    same(['placed' => 4, 'picked_up' => 3, 'sales' => 940, 'average' => 313, 'cancelled' => 1, 'open' => 1],
+    same(['placed' => 4, 'picked_up' => 3, 'sales' => 94000, 'average' => 31300, 'cancelled' => 1, 'open' => 1],
         array_intersect_key($s, array_flip(['placed', 'picked_up', 'sales', 'average', 'cancelled', 'open'])), 'figures');
     same([['name' => 'Butter Croissant', 'qty' => 3, 'amount' => 285], ['name' => 'Caramel Macchiato', 'qty' => 2, 'amount' => 390], ['name' => 'Classic Spanish Latte', 'qty' => 1, 'amount' => 145], ['name' => 'Classic Cinnamon Roll', 'qty' => 1, 'amount' => 120]],
-        $s['top'], 'top items from picked-up orders only (no cancelled Matcha, no open Americano)');
+        $s['top'], 'top items from paid orders only (no cancelled Matcha, no open Americano)');
     same([['TTO-0004', 'The customer asked to cancel', 165]], array_map(static fn ($c) => [$c['order_number'], $c['cancelled_reason'], (int) $c['total']], $s['cancelled_orders']), 'cancelled listed separately');
 
     // Cross-check against the stored orders directly.
@@ -64,13 +68,13 @@ check('TOTALS MATCH THE STORED ORDERS: order count, sales, average, cancelled an
     ownerSession();
     $page = App::handle(new Request('GET', '/admin/summary', [], ['day' => '2026-12-01']));
     same(200, $page->status);
-    foreach (['Daily summary', 'Tuesday 1 December 2026', '₱940', '>4</b>', '₱313', '>1</b>', 'Butter Croissant', '<b>3</b> · ₱285', 'TTO-0004', 'The customer asked to cancel', '3 picked up, 1 still open', 'not an accounting record'] as $t) {
+    foreach (['Daily summary', 'Tuesday 1 December 2026', '₱940', '>4</b>', '₱313', '>1</b>', 'Butter Croissant', '<b>3</b> · ₱285', 'TTO-0004', 'The customer asked to cancel', '3 paid, 1 still to be paid (not counted in sales), 1 still open', 'Payments and orders match.', 'not an accounting record'] as $t) {
         truthy(str_contains($page->body, $t), "page shows: $t");
     }
     truthy(!preg_match('/\sstyle\s*=/i', $page->body), 'no inline styles (bar widths are classes)');
     truthy(str_contains($page->body, 'class="w-100 bd0"'), 'the top item fills its bar');
     $other = Summary::forDay(manila('2026-11-30'));
-    same([1, 475], [$other['picked_up'], $other['sales']], 'the previous day has only its own order');
+    same([1, 47500], [$other['picked_up'], $other['sales']], 'the previous day has only its own order');
     echo "          1 Dec sample: 3 picked up (₱510 + ₱335 + ₱95) = ₱940 sales, average ₱313; 4 orders (not counting 1 cancelled ₱165); 1 still open (₱110) not in sales; top: Butter Croissant 3 (₱285), Caramel Macchiato 2 (₱390), Classic Spanish Latte 1 (₱145), Classic Cinnamon Roll 1 (₱120); 30 Nov: ₱475\n";
 });
 
