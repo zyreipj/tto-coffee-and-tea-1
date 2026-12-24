@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use Tto\App;
 use Tto\Auth\Users;
+use Tto\Devices\Devices;
 use Tto\Clock;
 use Tto\Http\Request;
 use Tto\Menu\Menu;
@@ -23,6 +24,8 @@ check('AREAS: each one opens only for the right people, and sign-in returns to i
     }
     Users::create('Mika', 'surf-owner@tto.test', 'owner-password-123', 'owner');
     Users::create('Jun', 'surf-staff@tto.test', 'staff-password-123', 'staff');
+    Devices::register('Counter', 'pos', 1);
+    Devices::register('Bar', 'kds', 1);
     foreach (['surf-staff@tto.test' => ['staff-password-123', 403], 'surf-owner@tto.test' => ['owner-password-123', 200]] as $email => [$pw, $admin]) {
         teamSignIn($email, $pw);
         same(200, get('/pos')->status, "$email POS");
@@ -45,7 +48,9 @@ check('AREAS: one main heading each, noindex, CSRF on every form, no inline styl
     }
     Users::create('Mika', 'surf-owner@tto.test', 'owner-password-123', 'owner');
     teamSignIn('surf-owner@tto.test', 'owner-password-123');
-    foreach (['/account', '/pos', '/kds', '/admin', '/offline'] as $p) {
+    Devices::register('Counter', 'pos', 1);
+    Devices::register('Bar', 'kds', 1);
+    foreach (['/account', '/admin/devices', '/pos', '/kds', '/admin', '/offline'] as $p) {
         $b = get($p)->body;
         same(1, substr_count($b, '<h1'), "$p h1");
         same(substr_count($b, '<form'), substr_count($b, 'name="_csrf"'), "$p CSRF");
@@ -59,6 +64,7 @@ check('POS shows the real menu: 25 items, a hidden item left out, a sold-out ite
         return 'skip';
     }
     staffSession();
+    Devices::register('Counter', 'pos', 1);
     same(25, substr_count(get('/pos')->body, '<li class="pos-item'));
     Menu::setSoldOut(pid('Butter Croissant'), true);
     \Tto\Db::pdo()->prepare('UPDATE products SET is_active = 0 WHERE id = ?')->execute([pid('Café Mocha')]);
@@ -74,6 +80,7 @@ check('KITCHEN shows items, choices and notes, but never the customer name or ph
         return 'skip';
     }
     staffSession();
+    Devices::register('Bar', 'kds', 1);
     truthy(substr_count(get('/kds')->body, 'No orders here.') === 3, 'empty state in each column');
     $o = makeOrder([['Matcha Latte', 'iced', ['Oat milk'], 2, 'less ice']], 'Zenaida Quizon', '2026-12-01 10:30', 'Please pack separately');
     $b = get('/kds')->body;

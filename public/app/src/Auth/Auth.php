@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 namespace Tto\Auth;
 
+use Tto\Audit\Audit;
 use Tto\Db;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Team sign-in. Customers never sign in.
+ * Team sign-in and permissions. Customer accounts are separate (Tto\Customer).
  * Rate limit: after 5 failed attempts for the same email (or 20 from the same address) within
  * 15 minutes, sign-in is refused until the window passes, even with the right password.
  */
@@ -20,6 +21,9 @@ final class Auth
 
     /** @var array<string,mixed>|null|false false = not loaded yet */
     private static array|null|false $user = false;
+
+    /** @var list<string>|null the signed-in person's permissions; null = not loaded yet */
+    private static ?array $permissions = null;
 
     /**
      * @return array{ok:bool, error?:string, locked_minutes?:int}
@@ -43,6 +47,9 @@ final class Auth
         $pdo->prepare('INSERT INTO login_attempts (email, ip, succeeded) VALUES (?, ?, ?)')->execute([$email, $ip, $ok ? 1 : 0]);
 
         if (!$ok) {
+            if (self::lockedMinutes($email, $ip) > 0) {
+                Audit::record('signin.locked', $row !== null ? 'user' : null, $row !== null ? (int) $row['id'] : null);
+            }
             return ['ok' => false, 'error' => 'invalid'];
         }
 
@@ -57,7 +64,7 @@ final class Auth
             error_log('[tto] customer details cleanup failed: ' . $e->getMessage()); // never blocks signing in
         }
         Session::forget('_csrf_token'); // fresh token for the signed-in session
-        self::$user = false;
+        self::reset();
         return ['ok' => true];
     }
 
@@ -108,16 +115,21 @@ final class Auth
         return self::user() !== null;
     }
 
-    /** @param list<string> $roles */
-    public static function hasRole(array $roles): bool
+    /** Whether the signed-in person's role allows this. Read again on every request. */
+    public static function can(string $permission): bool
     {
         $u = self::user();
-        return $u !== null && in_array($u['role'], $roles, true);
+        if ($u === null) {
+            return false;
+        }
+        self::$permissions ??= Roles::permissionsOf((int) $u['id']);
+        return in_array($permission, self::$permissions, true);
     }
 
-    public static function isOwner(): bool
+    /** The first screen this person can use. */
+    public static function home(): string
     {
-        return self::hasRole(['owner']);
+        return self::can('orders.manage') || !self::can('kds.use') ? '/staff' : '/kds';
     }
 
     public static function logout(): void
@@ -126,12 +138,13 @@ final class Auth
         Session::forget('_pw');
         Session::forget('_csrf_token');
         Session::regenerate();
-        self::$user = false;
+        self::reset();
     }
 
-    /** Tests only. */
+    /** Forget what was read for this request (after signing in or out, and in tests). */
     public static function reset(): void
     {
+        self::$permissions = null;
         self::$user = false;
     }
 }

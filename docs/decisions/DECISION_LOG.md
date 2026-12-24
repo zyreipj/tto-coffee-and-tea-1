@@ -25,4 +25,12 @@ Rewards is part of the customer app, not a separate web app.
 
 The Owner looked at the screens locally and approved Phase 1 in chat. This covers planning Phase 2 ([plan](../phases/PHASE-2.md)); its decisions are still open.
 
+## 24 Dec 2026: Phase 2 plan approved
+
+"Approve all of it", by the Owner in chat. **[Confirmed / Approved]**
+
+- **D7, member details:** kept while the account is open. The customer can delete the account at any time. It's closed after 24 months without a sign-in, with an email 30 days before. Order totals stay without the name or phone.
+- **D5, hosting method:** decided before anything goes online, instead of before Phase 2.
+- **Starting permissions:** the table in the [Phase 2 plan](../phases/PHASE-2.md), as editable demo defaults.
+
 Still pending: the business values in section 16 of the master plan.

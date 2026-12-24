@@ -5,7 +5,7 @@ use Tto\Staff\Board;
 
 $cols = ['new' => 'New', 'preparing' => 'Preparing', 'ready' => 'Ready'];
 ?>
-<div class="kds-head"><h1>Kitchen</h1><p>View only, as of <?= e($loadedAt) ?>. It doesn't update by itself yet. <a href="<?= e(url('/kds')) ?>">Refresh</a> or <a href="<?= e(url('/staff')) ?>">update orders</a>.</p></div>
+<div class="kds-head"><h1>Kitchen</h1><p>View only, as of <?= e($loadedAt) ?>. It doesn't update by itself yet. <a href="<?= e(url('/kds')) ?>">Refresh</a><?php if (\Tto\Auth\Auth::can('orders.manage')): ?> or <a href="<?= e(url('/staff')) ?>">update orders</a><?php endif; ?>.</p></div>
 <div class="kds">
 <?php foreach ($cols as $status => $label): $list = $orders[$status] ?? []; ?>
 <section aria-labelledby="k-<?= e($status) ?>">

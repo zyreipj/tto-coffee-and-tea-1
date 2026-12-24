@@ -7,10 +7,8 @@ use Tto\Auth\Csrf;
 use Tto\Http\Security;
 
 $user = Auth::user();
-$links = [['pos', '/pos', 'POS'], ['kds', '/kds', 'Kitchen'], ['orders', '/staff', 'Orders']];
-if (Auth::isOwner()) {
-    $links[] = ['admin', '/admin', 'Overview'];
-}
+$links = array_filter([['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitchen', 'kds.use'], ['orders', '/staff', 'Orders', 'orders.manage'], ['admin', '/admin', 'Overview', 'reports.view']],
+    static fn (array $l): bool => Auth::can($l[3]));
 ?><!doctype html>
 <html lang="en">
 <head>

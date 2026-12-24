@@ -34,11 +34,11 @@ check('EVERY FORM AND ACTION (POST) needs a CSRF token, checked on the server', 
     echo '          ' . count($posts) . ' POST routes, each 403 without a CSRF token: ' . implode(' ', $codes) . "\n";
 });
 
-check('EVERY TEAM ROUTE checks the role on the server: visitors sign in, staff are refused owner pages', function () {
+check('EVERY TEAM ROUTE checks the role on the server: visitors sign in, cashiers are refused owner and manager pages', function () {
     if (!useTestDatabase()) {
         return 'skip';
     }
-    $team = array_values(array_filter(App::router()->routes(), static fn ($r) => $r['roles'] !== []));
+    $team = array_values(array_filter(App::router()->routes(), static fn ($r) => $r['permission'] !== null));
     Users::create('Jun', 'sec-staff@tto.test', 'staff-password-123', 'staff');
     $visitor = [];
     $staff = [];
@@ -50,14 +50,14 @@ check('EVERY TEAM ROUTE checks the role on the server: visitors sign in, staff a
         same(303, $v->status, "visitor $path");
         truthy(str_starts_with($v->headers['Location'] ?? '', '/team/login'), "visitor $path goes to sign in");
         $visitor[] = $path;
-        if ($r['roles'] === ['owner']) {
+        if (!in_array($r['permission'], ['orders.manage', 'pos.use', 'kds.use'], true)) {
             teamSignIn('sec-staff@tto.test', 'staff-password-123');
             $s = $r['method'] === 'GET' ? get($path) : post($path, ['x' => '1']);
             same(403, $s->status, "staff $path");
             $staff[] = $r['method'] . ' ' . $path;
         }
     }
-    echo '          ' . count($visitor) . ' team routes send visitors to sign in; ' . count($staff) . " owner-only routes refuse staff (403): " . implode(', ', $staff) . "\n";
+    echo '          ' . count($visitor) . ' team routes send visitors to sign in; ' . count($staff) . " owner and manager routes refuse cashiers (403): " . implode(', ', $staff) . "\n";
 });
 
 check('signing out, turning an account off and SETTING A NEW PASSWORD all end existing sessions', function () {

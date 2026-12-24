@@ -95,7 +95,16 @@ final class MenuController
             return self::editor($req, $errors, $old, 422);
         }
         $previous = $id ? Menu::product($id) : null;
-        $savedId = Menu::save($v['data'], $id, $photo['path'] ?? null);
+        $savedId = \Tto\Db::tx(static function () use ($v, $id, $photo, $previous): int {
+            $savedId = Menu::save($v['data'], $id, $photo['path'] ?? null);
+            $price = (int) $v['data']['price'];
+            if ($previous === null) {
+                \Tto\Audit\Audit::record('product.created', 'product', $savedId, ['name' => $v['data']['name'], 'price' => $price]);
+            } elseif ((int) $previous['price'] !== $price) {
+                \Tto\Audit\Audit::record('product.price_changed', 'product', $savedId, ['name' => $v['data']['name'], 'from' => (int) $previous['price'], 'to' => $price]);
+            }
+            return $savedId;
+        });
         if (isset($photo['path']) && $previous) {
             Photo::deleteUploaded($previous['photo_path']);
         }

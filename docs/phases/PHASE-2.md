@@ -1,6 +1,6 @@
 # Phase 2: database, sign-in, roles and devices
 
-Plan written 24 Dec 2026. Status: **[Proposed]**, waiting for the Owner's go-ahead. No Phase 2 code exists yet.
+Plan written 24 Dec 2026. **[Confirmed / Approved]** in full by the Owner on 24 Dec 2026, including the three decisions at the end.
 
 ## Objective
 
@@ -15,7 +15,7 @@ Each person can do only what their role allows, POS and kitchen screens open onl
 - **Activity records:** sign-in lockouts, account, role, password, device, price, opening hours and pause changes. They hold who, what and when, never passwords or tokens. The app can add records but has no way to edit or delete them. The search screen is Phase 9.
 - **Screens:** role choice on Team, and a new Devices page.
 
-### Proposed starting permissions (demo defaults)
+### Starting permissions (demo defaults)
 
 The final staff list and permissions are an open business decision (master plan, section 16).
 
@@ -68,7 +68,7 @@ New, additive migrations: `0008` branch, `0009` roles and permissions, `0010` de
 
 PIN sign-in, customer QR code, POS selling, points, the activity search screen, any hosting change.
 
-## Decisions needed
+## Decisions (all approved as proposed)
 
 1. **Member details (D7), before Part B.** Proposal: keep them while the account is open; the customer can delete it at any time; close it after 24 months without a sign-in, with an email 30 days before. Order totals stay without the name or phone. This is not legal advice.
 2. **Hosting method (D5).** It was due before Phase 2. Proposal: move it to before anything is put online, because this phase is built locally.

@@ -134,9 +134,7 @@ final class Menu
     /** @param array<string,mixed> $d */
     public static function save(array $d, ?int $id, ?string $photoPath): int
     {
-        $pdo = Db::pdo();
-        $pdo->beginTransaction();
-        try {
+        return Db::tx(static function (\PDO $pdo) use ($d, $id, $photoPath): int {
             $cols = ['category_id', 'name', 'description', 'price', 'allows_hot', 'allows_iced', 'allows_blended', 'is_active', 'is_sold_out'];
             $vals = array_map(static fn ($c) => $d[$c], $cols);
             if ($photoPath !== null) {
@@ -161,12 +159,8 @@ final class Menu
             foreach ($d['extra_ids'] as $x) {
                 $ins->execute([$id, $x]);
             }
-            $pdo->commit();
             return $id;
-        } catch (\Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
+        });
     }
 
     public static function setSoldOut(int $id, bool $soldOut): void

@@ -94,6 +94,7 @@ function useTestDatabase(): bool
     (new \Tto\Migrator($pdo, TTO_PUBLIC . '/migrations'))->migrate();
     \Tto\Auth\Session::reset();
     \Tto\Auth\Auth::reset();
+    \Tto\Devices\Devices::$testCookies = [];
     return $ready = true;
 }
 

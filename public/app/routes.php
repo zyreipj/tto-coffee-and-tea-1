@@ -12,13 +12,11 @@ use Tto\View\View;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Routes (docs/API.md, P5). Team routes declare their roles; App checks them on the server.
+ * Routes (docs/API.md, P5). Team routes name the permission they need, and POS and
+ * kitchen routes also a registered device; App checks them on the server.
  * Links to pages that don't exist yet show the approved "Page not found" page.
  */
 return static function (Router $r): void {
-    $staff = ['owner', 'staff'];
-    $owner = ['owner'];
-
     // Customers
     $r->get('/', [\Tto\Pages\PagesController::class, 'home']);
     $r->get('/about', [\Tto\Pages\PagesController::class, 'about']);
@@ -60,25 +58,31 @@ return static function (Router $r): void {
     $r->post('/team/setup', [\Tto\Team\SetupController::class, 'run']);
 
     // Staff and owner
-    $r->get('/staff', [\Tto\Staff\StaffController::class, 'board'], $staff);
-    $r->get('/staff/orders.json', [\Tto\Staff\StaffController::class, 'poll'], $staff);
-    $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], $staff);
-    $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], $staff);
-    $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], $staff);
-    $r->get('/pos', [\Tto\Ops\OpsController::class, 'pos'], $staff);
-    $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], $staff);
+    $r->get('/staff', [\Tto\Staff\StaffController::class, 'board'], 'orders.manage');
+    $r->get('/staff/orders.json', [\Tto\Staff\StaffController::class, 'poll'], 'orders.manage');
+    $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], 'orders.manage');
+    $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], 'orders.manage');
+    $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], 'orders.manage');
+    $r->get('/pos', [\Tto\Ops\OpsController::class, 'pos'], 'pos.use', 'pos');
+    $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], 'kds.use', 'kds');
+
+    // Owner and manager
+    $r->get('/admin', [\Tto\Ops\OpsController::class, 'overview'], 'reports.view');
+    $r->get('/admin/menu', [Menu::class, 'editor'], 'menu.manage');
+    $r->post('/admin/menu', [Menu::class, 'create'], 'menu.manage');
+    $r->post('/admin/menu/{id}', [Menu::class, 'update'], 'menu.manage');
+    $r->post('/admin/menu/{id}/sold-out', [Menu::class, 'soldOut'], 'menu.manage');
+    $r->get('/admin/hours', [\Tto\Cafe\CafeController::class, 'hours'], 'hours.manage');
+    $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], 'hours.manage');
+    $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], 'reports.view');
+    $r->get('/admin/devices', [\Tto\Devices\DeviceController::class, 'index'], 'devices.manage');
+    $r->post('/admin/devices', [\Tto\Devices\DeviceController::class, 'register'], 'devices.manage');
+    $r->post('/admin/devices/{id}/revoke', [\Tto\Devices\DeviceController::class, 'revoke'], 'devices.manage');
 
     // Owner only
-    $r->get('/admin', [\Tto\Ops\OpsController::class, 'overview'], $owner);
-    $r->get('/admin/menu', [Menu::class, 'editor'], $owner);
-    $r->post('/admin/menu', [Menu::class, 'create'], $owner);
-    $r->post('/admin/menu/{id}', [Menu::class, 'update'], $owner);
-    $r->post('/admin/menu/{id}/sold-out', [Menu::class, 'soldOut'], $owner);
-    $r->get('/admin/hours', [\Tto\Cafe\CafeController::class, 'hours'], $owner);
-    $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], $owner);
-    $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], $owner);
-    $r->get('/admin/team', [Team::class, 'team'], $owner);
-    $r->post('/admin/team', [Team::class, 'create'], $owner);
-    $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], $owner);
-    $r->post('/admin/team/{id}/password', [Team::class, 'setPassword'], $owner);
+    $r->get('/admin/team', [Team::class, 'team'], 'team.manage');
+    $r->post('/admin/team', [Team::class, 'create'], 'team.manage');
+    $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], 'team.manage');
+    $r->post('/admin/team/{id}/role', [Team::class, 'setRole'], 'team.manage');
+    $r->post('/admin/team/{id}/password', [Team::class, 'setPassword'], 'team.manage');
 };

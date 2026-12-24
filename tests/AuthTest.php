@@ -49,16 +49,24 @@ function userCount(): int
     return (int) Db::pdo()->query('SELECT COUNT(*) FROM users')->fetchColumn();
 }
 
-check('every /admin route requires the owner; every /staff route requires staff or owner', function () {
+check('every /admin and /staff route needs a permission; POS and kitchen routes also need their device', function () {
     $routes = App::router()->routes();
     $admin = array_filter($routes, fn ($r) => str_starts_with($r['pattern'], '/admin'));
     $staff = array_filter($routes, fn ($r) => str_starts_with($r['pattern'], '/staff'));
     truthy(count($admin) >= 4 && count($staff) >= 1, 'expected team routes');
     foreach ($admin as $r) {
-        same(['owner'], $r['roles'], $r['method'] . ' ' . $r['pattern']);
+        truthy(!in_array($r['permission'], [null, 'orders.manage', 'pos.use', 'kds.use'], true), $r['method'] . ' ' . $r['pattern']);
+        same(str_starts_with($r['pattern'], '/admin/team'), $r['permission'] === 'team.manage', $r['pattern']);
     }
     foreach ($staff as $r) {
-        same(['owner', 'staff'], $r['roles'], $r['method'] . ' ' . $r['pattern']);
+        same('orders.manage', $r['permission'], $r['method'] . ' ' . $r['pattern']);
+    }
+    foreach ($routes as $r) {
+        foreach (['pos', 'kds'] as $type) {
+            if (preg_match("#^/$type(/|$)#", $r['pattern'])) {
+                same([$type . '.use', $type], [$r['permission'], $r['device']], $r['pattern']);
+            }
+        }
     }
 });
 
@@ -255,7 +263,7 @@ check('team pages render for the right roles without inline styles', function ()
     signIn('jun@tto.test', $staffPw);
     $orders = get('/staff')->body;
     truthy(!str_contains($orders, 'href="/admin/team"'), 'staff do not see the Team tab');
-    truthy(str_contains($orders, 'Jun (staff)'), 'shows who is signed in');
+    truthy(str_contains($orders, 'Jun (cashier)'), 'shows who is signed in');
     truthy(!preg_match('/\sstyle\s*=/i', $orders), 'no inline styles');
     truthy(!preg_match('/\sstyle\s*=/i', get('/team/login')->body), 'no inline styles on login');
 });

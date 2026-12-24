@@ -24,8 +24,9 @@ final class App
 
     /**
      * Handle one request and return the response (no output); used by run() and by tests.
-     * Every POST must carry the session's CSRF token, and routes with roles need a signed-in
-     * team member with one of those roles. Both checks run here, before any handler.
+     * Every POST must carry the session's CSRF token, and team routes need a
+     * signed-in team member with the route's permission, and for POS and kitchen a registered device.
+     * All of it is checked here, before any handler.
      */
     public static function handle(Request|string $req, string $uri = '/'): Response
     {
@@ -45,13 +46,16 @@ final class App
             if ($req->method === 'POST' && !Csrf::valid($req->post)) {
                 return self::expiredForm();
             }
-            $roles = $match['roles'] ?? [];
-            if ($roles !== []) {
+            $permission = $match['permission'] ?? null;
+            if ($permission !== null) {
                 if (!Auth::check()) {
                     return Response::redirect(url('/team/login') . '?next=' . rawurlencode($req->method === 'GET' ? $req->path : '/staff'));
                 }
-                if (!Auth::hasRole($roles)) {
+                if (!Auth::can($permission)) {
                     return self::forbidden();
+                }
+                if (($match['device'] ?? null) !== null && \Tto\Devices\Devices::current($match['device']) === null) {
+                    return \Tto\Devices\DeviceController::needsDevice($match['device']);
                 }
             }
             $res = ($match['handler'])($req, $match['params'] ?? []);

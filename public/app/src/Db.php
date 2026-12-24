@@ -40,6 +40,27 @@ final class Db
         return self::$pdo;
     }
 
+    /**
+     * Runs $fn in a transaction; inside another one, it simply joins it.
+     * @template T @param callable(PDO):T $fn @return T
+     */
+    public static function tx(callable $fn): mixed
+    {
+        $pdo = self::pdo();
+        if ($pdo->inTransaction()) {
+            return $fn($pdo);
+        }
+        $pdo->beginTransaction();
+        try {
+            $r = $fn($pdo);
+            $pdo->commit();
+            return $r;
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
     public static function reset(): void
     {
         self::$pdo = null;

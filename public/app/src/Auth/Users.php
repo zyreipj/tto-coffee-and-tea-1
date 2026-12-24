@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Tto\Auth;
 
+use Tto\Audit\Audit;
+use Tto\Branch;
 use Tto\Db;
 
 defined('TTO_PUBLIC') || exit;
@@ -11,7 +13,6 @@ defined('TTO_PUBLIC') || exit;
 final class Users
 {
     public const MIN_PASSWORD = 12; // docs/SECURITY.md, P6
-    public const ROLES = ['owner', 'staff'];
 
     /** @return array<string,mixed>|null */
     public static function find(int $id): ?array
@@ -44,7 +45,10 @@ final class Users
     /** @return list<array<string,mixed>> owner first, then by name */
     public static function all(): array
     {
-        return Db::pdo()->query("SELECT id, name, email, role, is_active, created_at, last_login_at FROM users ORDER BY role = 'owner' DESC, name")->fetchAll();
+        return Db::pdo()->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at, u.last_login_at, r.code AS role_code, r.name AS role_name, r.summary AS role_summary
+             FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id AND ur.branch_id = " . Branch::currentId() . "
+             LEFT JOIN roles r ON r.id = ur.role_id
+             ORDER BY u.role = 'owner' DESC, u.name")->fetchAll();
     }
 
     public static function normaliseEmail(string $email): string
@@ -69,7 +73,7 @@ final class Users
         if ($pe = self::passwordProblem($password)) {
             $errors['password'] = $pe;
         }
-        if (!in_array($role, self::ROLES, true)) {
+        if (!isset(Roles::all()[Roles::code($role)])) {
             $errors['role'] = 'Choose a role.';
         }
         return $errors;
@@ -88,19 +92,31 @@ final class Users
 
     public static function create(string $name, string $email, string $password, string $role): int
     {
-        $s = Db::pdo()->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
-        $s->execute([trim($name), self::normaliseEmail($email), password_hash($password, PASSWORD_DEFAULT), $role]);
-        return (int) Db::pdo()->lastInsertId();
+        $role = Roles::code($role);
+        return Db::tx(static function (\PDO $pdo) use ($name, $email, $password, $role): int {
+            $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+                ->execute([trim($name), self::normaliseEmail($email), password_hash($password, PASSWORD_DEFAULT), Roles::legacy($role)]);
+            $id = (int) $pdo->lastInsertId();
+            Roles::assign($id, $role);
+            Audit::record('account.created', 'user', $id, ['role' => $role]);
+            return $id;
+        });
     }
 
     public static function setActive(int $id, bool $active): void
     {
-        Db::pdo()->prepare('UPDATE users SET is_active = ? WHERE id = ?')->execute([$active ? 1 : 0, $id]);
+        Db::tx(static function (\PDO $pdo) use ($id, $active): void {
+            $pdo->prepare('UPDATE users SET is_active = ? WHERE id = ?')->execute([$active ? 1 : 0, $id]);
+            Audit::record($active ? 'account.turned_on' : 'account.turned_off', 'user', $id);
+        });
     }
 
     public static function setPassword(int $id, string $password): void
     {
-        Db::pdo()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+        Db::tx(static function (\PDO $pdo) use ($id, $password): void {
+            $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+            Audit::record('account.new_password', 'user', $id);
+        });
     }
 
     public static function touchLogin(int $id, string $newHash = ''): void

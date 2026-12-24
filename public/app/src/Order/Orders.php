@@ -159,8 +159,8 @@ final class Orders
         $token = bin2hex(random_bytes(32));
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('INSERT INTO orders (public_token, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?)')
-                ->execute([$token, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
+            $pdo->prepare('INSERT INTO orders (branch_id, public_token, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                ->execute([\Tto\Branch::currentId(), $token, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
             $id = (int) $pdo->lastInsertId();
             $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
             $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);

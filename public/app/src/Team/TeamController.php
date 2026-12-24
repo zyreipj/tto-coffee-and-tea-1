@@ -5,6 +5,7 @@ namespace Tto\Team;
 
 use Tto\Auth\Auth;
 use Tto\Auth\PasswordReset;
+use Tto\Auth\Roles;
 use Tto\Auth\Session;
 use Tto\Auth\Users;
 use Tto\Http\Request;
@@ -19,7 +20,7 @@ final class TeamController
     public static function loginForm(Request $req): Response
     {
         if (Auth::check()) {
-            return Response::redirect(url('/staff'));
+            return Response::redirect(url(Auth::home()));
         }
         return Response::html(self::loginPage('', '', $req->query['next'] ?? ''));
     }
@@ -40,7 +41,7 @@ final class TeamController
                 : "That email and password don't match an active team account. Check them and try again.";
             return Response::html(self::loginPage($email, $msg, $next), ($r['error'] ?? '') === 'locked' ? 429 : 422);
         }
-        return Response::redirect($next !== '' ? $next : url('/staff'));
+        return Response::redirect($next !== '' ? $next : url(Auth::home()));
     }
 
     public static function logout(Request $req): Response
@@ -124,6 +125,7 @@ final class TeamController
             'title' => 'Team',
             'tab' => 'team',
             'users' => Users::all(),
+            'roles' => Roles::assignable(),
             'errors' => $errors,
             'old' => $old,
             'flash' => Session::takeFlash(),
@@ -133,14 +135,15 @@ final class TeamController
 
     public static function create(Request $req): Response
     {
-        $old = ['name' => $req->input('name'), 'email' => $req->input('email')];
+        $role = $req->input('role', 'cashier');
+        $old = ['name' => $req->input('name'), 'email' => $req->input('email'), 'role' => $role];
         $password = (string) ($req->post['password'] ?? '');
-        // Owners add staff accounts (approved scope); the owner account itself is created at setup.
-        $errors = Users::validate($old['name'], $old['email'], $password, 'staff');
+        // The owner account itself is created at setup; every other role can be given here.
+        $errors = Users::validate($old['name'], $old['email'], $password, isset(Roles::assignable()[$role]) ? $role : '');
         if ($errors) {
             return self::team($req, $errors, $old, 422);
         }
-        Users::create($old['name'], $old['email'], $password, 'staff');
+        Users::create($old['name'], $old['email'], $password, $role);
         Session::flash('Added ' . $old['name'] . '. Share the password with them in person.');
         return Response::redirect(url('/admin/team'));
     }
@@ -157,6 +160,20 @@ final class TeamController
         $active = $req->input('active') === '1';
         Users::setActive($id, $active);
         Session::flash(($active ? 'Turned on ' : 'Turned off ') . $u['name'] . '.');
+        return Response::redirect(url('/admin/team'));
+    }
+
+    public static function setRole(Request $req, array $params): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $u = Users::find($id);
+        $role = Roles::assignable()[$req->input('role')] ?? null;
+        if ($u === null || $u['role'] !== 'staff' || $role === null) {
+            Session::flash('Choose a role for a staff account.', 'error');
+            return Response::redirect(url('/admin/team'));
+        }
+        Roles::change($id, (string) $role['code']);
+        Session::flash($u['name'] . ' now has the ' . $role['name'] . ' role.');
         return Response::redirect(url('/admin/team'));
     }
 

@@ -51,8 +51,8 @@ details.pw summary{list-style:none;cursor:pointer}
 details.pw summary::-webkit-details-marker{display:none}
 details.pw[open] summary{background:var(--espresso);color:var(--crema)}
 .pw-form{display:flex;gap:var(--s2);margin-top:var(--s2);flex-wrap:wrap}
-.pw-form input{font:inherit;padding:10px 12px;border:1.5px solid #D9C4A3;border-radius:12px;min-height:44px;width:200px;max-width:100%}
-.pw-form input:focus{outline:none;border-color:var(--leaf-dark);box-shadow:0 0 0 3px rgba(61,84,25,.25)}
+.pw-form input,.pw-form select{font:inherit;padding:10px 12px;border:1.5px solid #D9C4A3;border-radius:12px;min-height:44px;width:200px;max-width:100%}
+.pw-form input:focus,.pw-form select:focus{outline:none;border-color:var(--leaf-dark);box-shadow:0 0 0 3px rgba(61,84,25,.25)}
 
 /* Menu editor (owner) and photo crops */
 .thumb-s.crop-bottom,.photo-preview.crop-bottom{object-position:50% 100%}

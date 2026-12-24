@@ -9,7 +9,12 @@ use Tto\Http\Security;
 $title = $title ?? 'Team';
 $tab = $tab ?? '';
 $user = Auth::user();
-$tabs = [['overview', '/admin', 'Overview', ['owner']], ['orders', '/staff', 'Orders', ['owner', 'staff']], ['pos', '/pos', 'POS', ['owner', 'staff']], ['kds', '/kds', 'Kitchen', ['owner', 'staff']], ['menu', '/admin/menu', 'Menu', ['owner']], ['hours', '/admin/hours', 'Opening hours', ['owner']], ['summary', '/admin/summary', 'Daily summary', ['owner']], ['team', '/admin/team', 'Team', ['owner']]];
+$tabs = [
+    ['overview', '/admin', 'Overview', 'reports.view'], ['orders', '/staff', 'Orders', 'orders.manage'],
+    ['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitchen', 'kds.use'], ['menu', '/admin/menu', 'Menu', 'menu.manage'],
+    ['hours', '/admin/hours', 'Opening hours', 'hours.manage'], ['summary', '/admin/summary', 'Daily summary', 'reports.view'],
+    ['devices', '/admin/devices', 'Devices', 'devices.manage'], ['team', '/admin/team', 'Team', 'team.manage'],
+];
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -30,11 +35,11 @@ $tabs = [['overview', '/admin', 'Overview', ['owner']], ['orders', '/staff', 'Or
 <div class="app">
 <?php if ($user !== null): ?>
 <header class="app-bar"><div class="wrap">
-<a href="<?= e(url('/staff')) ?>"><?= icon('cup') ?> T'TO café team</a>
-<form class="who" method="post" action="<?= e(url('/team/logout')) ?>"><span class="who-name"><?= e($user['name']) ?> (<?= e($user['role']) ?>) ·</span><?= Csrf::field() ?><button type="submit" class="link-btn">Sign out<span class="sr"> <?= e($user['name']) ?></span></button></form>
+<a href="<?= e(url(Auth::home())) ?>"><?= icon('cup') ?> T'TO café team</a>
+<form class="who" method="post" action="<?= e(url('/team/logout')) ?>"><span class="who-name"><?= e($user['name']) ?> (<?= e(strtolower(\Tto\Auth\Roles::of((int) $user['id'])['name'] ?? 'no role')) ?>) ·</span><?= Csrf::field() ?><button type="submit" class="link-btn">Sign out<span class="sr"> <?= e($user['name']) ?></span></button></form>
 </div></header>
 <nav class="app-nav" aria-label="Team"><div class="wrap">
-<?php foreach ($tabs as [$key, $href, $label, $roles]): if (!in_array($user['role'], $roles, true)) { continue; } ?>
+<?php foreach ($tabs as [$key, $href, $label, $permission]): if (!Auth::can($permission)) { continue; } ?>
 <a href="<?= e(url($href)) ?>"<?= $tab === $key ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?></a>
 <?php endforeach; ?>
 </div></nav>
