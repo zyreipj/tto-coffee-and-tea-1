@@ -13,7 +13,7 @@ $n = count($rows);
 <?= View::partial('partials/menu-tabs', ['on' => 'groups']) ?>
 <?php if (!empty($flash)): ?><div class="notice ok mb" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 <div class="split">
-<div class="table-wrap"><table class="t">
+<div class="table-wrap"><table class="t t-lists">
 <thead><tr><th>Group</th><th class="num">Items</th><th>Order</th><th><span class="sr">Actions</span></th></tr></thead>
 <tbody>
 <?php foreach ($rows as $i => $c): $shown = (int) $c['is_active'] === 1; ?>

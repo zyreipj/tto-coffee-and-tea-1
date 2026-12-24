@@ -8,6 +8,7 @@
 defined('TTO_PUBLIC') || exit;
 use Tto\Cafe\Details;
 use Tto\Cafe\Hours;
+use Tto\Menu\Menu;
 use Tto\View\View;
 
 $status = \Tto\Cafe\Status::now();
@@ -53,7 +54,7 @@ $photo = static fn (array $p): string => $p['photo_path'] ? url((string) $p['pho
 <?php foreach ($favourites as $i => $p): $big = $i === 0; ?>
 <article class="tile<?= $big ? ' big hero-tile' : '' ?><?= (int) $p['is_sold_out'] === 1 ? ' soldout' : '' ?>">
 <div class="ph<?= $p['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($photo($p) !== ''): ?><img src="<?= e($photo($p)) ?>" alt="<?= e($p['name']) ?>" loading="lazy"><?php endif; ?></div>
-<div class="bd"><h3><?= e($p['name']) ?></h3><p><?= e($p['description']) ?></p>
+<div class="bd"><h3><a class="item-link" href="<?= e(url(Menu::path($p))) ?>"><?= e($p['name']) ?></a></h3><p><?= e($p['description']) ?></p>
 <div class="foot"><span class="price"><?= e(peso((int) $p['price'])) ?></span><?= View::partial('partials/add-button', ['p' => $p, 'ordering' => $ordering, 'tone' => $big ? 'light' : 'primary', 'back' => 'home']) ?></div></div>
 </article>
 <?php endforeach; ?>
@@ -68,7 +69,7 @@ $photo = static fn (array $p): string => $p['photo_path'] ? url((string) $p['pho
 <ul class="board">
 <?php foreach ($takeHome as $p): ?>
 <li class="item<?= (int) $p['is_sold_out'] === 1 ? ' soldout' : '' ?>"><div class="thumb"><?php if ($p['photo_path']): ?><img src="<?= e(thumb_url((string) $p['photo_path'])) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
-<div><div class="top"><h3><?= e($p['name']) ?></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
+<div><div class="top"><h3><a class="item-link" href="<?= e(url(Menu::path($p))) ?>"><?= e($p['name']) ?></a></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?= View::partial('partials/add-button', ['p' => $p, 'ordering' => $ordering, 'tone' => 'primary', 'back' => 'home']) ?></div></div></li>
 <?php endforeach; ?>

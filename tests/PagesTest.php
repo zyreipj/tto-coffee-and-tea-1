@@ -108,7 +108,7 @@ check('NO PLACEHOLDER TEXT on any public page', function () {
     }
     openHour();
     $found = [];
-    foreach (['/', '/menu', '/about', '/visit', '/order', '/order?item=' . pid('Caramel Macchiato'), '/no-such-page'] as $path) {
+    foreach (['/', '/menu', '/about', '/visit', '/order', '/terms', '/order-policy', '/menu/' . pid('Caramel Macchiato') . '-caramel-macchiato', '/no-such-page'] as $path) {
         // Tags become spaces, so words from neighbouring elements don't run together ("Explore" + "Menu").
         $text = strtolower(html_entity_decode(strip_tags((string) preg_replace('/<[^>]+>/', ' $0 ', page($path)->body)), ENT_QUOTES));
         foreach (['lorem', 'ipsum', 'todo', 'tbd', 'placeholder', 'coming soon', 'example figures', 'example orders', 'for the design', 'xxx', '{{', 'insert text', 'your text'] as $bad) {
@@ -128,7 +128,7 @@ check('the Add buttons on the home page work like the menu (options, direct add,
     }
     openHour();
     $home = page('/')->body;
-    truthy(str_contains($home, 'href="/order?item=' . pid('Classic Spanish Latte') . '"'), 'a drink with options opens its options');
+    truthy(str_contains($home, 'href="/menu/' . pid('Classic Spanish Latte') . '-classic-spanish-latte"'), 'a drink with options opens its options');
     truthy(str_contains($home, 'name="product_id" value="' . pid('House Blend') . '"><input type="hidden" name="back" value="home">'), 'coffee beans add directly');
     $post = ['product_id' => (string) pid('House Blend'), 'back' => 'home', Csrf::FIELD => Csrf::token()];
     $r = App::handle(new Request('POST', '/cart/add', $post, [], '198.51.100.77'));

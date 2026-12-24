@@ -28,6 +28,37 @@ final class MenuController
         ]));
     }
 
+    /** GET /menu/{number}-{name} */
+    public static function item(Request $req, array $params): Response
+    {
+        $p = preg_match('/^(\d{1,9})(?:-|$)/', (string) $params['item'], $m) ? Menu::product((int) $m[1]) : null;
+        if ($p === null || (int) $p['is_shown'] !== 1) {
+            return \Tto\App::notFound();
+        }
+        if ('/menu/' . $params['item'] !== Menu::path($p)) {
+            return Response::redirect(url(Menu::path($p)), 302); // renamed since; it may be renamed back, so not permanent
+        }
+        return self::itemPage($p);
+    }
+
+    /** The item's page, also shown with an error when it couldn't be added. */
+    public static function itemPage(array $p, ?string $error = null, int $status = 200): Response
+    {
+        $c = Categories::find((int) $p['category_id']);
+        return Response::html(View::render('pages/item', [
+            'title' => $p['name'],
+            'active' => 'menu',
+            'canonical' => Menu::path($p),
+            'description' => mb_strimwidth($p['name'] . ', ' . peso((int) $p['price']) . ', at T\'TO Coffee and Tea in Santa Rosa, Laguna. ' . ($p['description'] !== '' ? rtrim((string) $p['description'], '.') . '. ' : '') . 'Order ahead for pickup.', 0, 160, '…'),
+            'p' => $p,
+            'category' => $c,
+            'temps' => \Tto\Order\Cart::temperatures($p),
+            'extras' => Menu::extrasOf($p),
+            'ordering' => \Tto\Cafe\Ordering::state(\Tto\Clock::now()),
+            'error' => $error,
+        ]), $status);
+    }
+
     /** Owner: list of items, with the editor for one item (or a new one). */
     public static function editor(Request $req, array $errors = [], ?array $old = null, int $status = 200): Response
     {

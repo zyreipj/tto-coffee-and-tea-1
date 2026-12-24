@@ -24,6 +24,9 @@ return static function (Router $r): void {
     $r->get('/about', [\Tto\Pages\PagesController::class, 'about']);
     $r->get('/visit', [\Tto\Pages\PagesController::class, 'visit']);
     $r->get('/menu', [Menu::class, 'publicMenu']);
+    $r->get('/menu/{item}', [Menu::class, 'item']);
+    $r->get('/terms', [\Tto\Pages\PagesController::class, 'terms']);
+    $r->get('/order-policy', [\Tto\Pages\PagesController::class, 'orderPolicy']);
     $r->get('/order', [Order::class, 'show']);
     $r->post('/order', [Order::class, 'place']);
     $r->post('/cart/add', [Order::class, 'add']);
@@ -108,6 +111,8 @@ return static function (Router $r): void {
     $r->post('/admin/devices/{id}/revoke', [\Tto\Devices\DeviceController::class, 'revoke'], 'devices.manage');
 
     // Owner only
+    $r->get('/admin/cafe', [\Tto\Cafe\CafeController::class, 'details'], 'cafe.manage');
+    $r->post('/admin/cafe', [\Tto\Cafe\CafeController::class, 'saveDetails'], 'cafe.manage');
     $r->get('/admin/team', [Team::class, 'team'], 'team.manage');
     $r->post('/admin/team', [Team::class, 'create'], 'team.manage');
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], 'team.manage');

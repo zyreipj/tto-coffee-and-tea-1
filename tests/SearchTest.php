@@ -106,7 +106,9 @@ check('SITEMAP AND ROBOTS FILE: public pages listed; order links and team screen
     foreach ($xml->url as $u) {
         $locs[] = (string) $u->loc;
     }
-    same(['https://www.tto-cafe.example/', 'https://www.tto-cafe.example/menu', 'https://www.tto-cafe.example/order', 'https://www.tto-cafe.example/about', 'https://www.tto-cafe.example/visit'], $locs, 'the five public pages');
+    same(['https://www.tto-cafe.example/', 'https://www.tto-cafe.example/menu', 'https://www.tto-cafe.example/order', 'https://www.tto-cafe.example/about', 'https://www.tto-cafe.example/visit'], array_slice($locs, 0, 5), 'the five public pages');
+    same(25, count(array_filter($locs, static fn ($l) => preg_match('#/menu/\d+-[a-z0-9-]+$#', $l) === 1)), 'and the 25 item pages');
+    same(30, count($locs));
     foreach (['/order/', '/team', '/staff', '/admin'] as $private) {
         truthy(!str_contains($sitemap, 'example' . $private), "sitemap leaves out $private");
     }

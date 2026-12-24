@@ -45,11 +45,27 @@ final class PagesController
     public static function sitemap(Request $req): Response
     {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach (self::SITEMAP as $path) {
+        $paths = self::SITEMAP;
+        foreach (Menu::grouped(true) as $g) {
+            array_push($paths, ...array_map([Menu::class, 'path'], $g['items']));
+        }
+        foreach ($paths as $path) {
             $xml .= '  <url><loc>' . e(absolute_url($path)) . '</loc></url>' . "\n";
         }
         $xml .= '</urlset>' . "\n";
         return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
+    }
+
+    public static function terms(Request $req): Response
+    {
+        return Response::html(View::render('pages/terms', ['title' => 'Terms', 'noindex' => true,
+            'description' => "Draft terms for the T'TO Coffee and Tea website, a demonstration business: menu, prices, orders and accounts."]));
+    }
+
+    public static function orderPolicy(Request $req): Response
+    {
+        return Response::html(View::render('pages/order-policy', ['title' => 'Order policy', 'week' => Hours::week(), 'noindex' => true,
+            'description' => "How ordering ahead works at T'TO Coffee and Tea: same-day pickup, paying at the counter and following your order. Draft."]));
     }
 
     public static function about(Request $req): Response

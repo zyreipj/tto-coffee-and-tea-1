@@ -250,18 +250,20 @@ check('order rate limit: a 6th order from one address within 10 minutes waits', 
     }
 });
 
-check('menu Add buttons: options items open the order page, simple items post to the cart', function () {
+check('menu Add buttons: options items open their own page, simple items post to the cart', function () {
     if (!useTestDatabase()) {
         return 'skip';
     }
     newCustomer();
     $menu = App::handle(new Request('GET', '/menu'))->body;
-    truthy(str_contains($menu, 'href="/order?item=' . pid('Caramel Macchiato') . '"'), 'drink with options links to options');
+    truthy(str_contains($menu, 'href="/menu/' . pid('Caramel Macchiato') . '-caramel-macchiato"'), 'drink with options links to options');
     truthy(str_contains($menu, 'name="product_id" value="' . pid('Butter Croissant') . '"'), 'pastry adds directly');
     $r = customerPost('/cart/add', ['product_id' => (string) pid('Butter Croissant'), '_ajax' => '1']);
     same(200, $r->status);
     same(['ok' => true, 'count' => 1, 'total' => 95], json_decode($r->body, true));
-    $opt = App::handle(new Request('GET', '/order', [], ['item' => (string) pid('Caramel Macchiato')]))->body;
+    $old = App::handle(new Request('GET', '/order', [], ['item' => (string) pid('Caramel Macchiato')]));
+    same('/menu/' . pid('Caramel Macchiato') . '-caramel-macchiato', $old->headers['Location'] ?? '', 'older links lead to the item page');
+    $opt = App::handle(new Request('GET', $old->headers['Location']))->body;
     foreach (['name="temperature" value="hot"', 'name="temperature" value="iced"', 'Oat milk +₱30', 'Extra shot +₱40', 'Add to order, ₱165'] as $t) {
         truthy(str_contains($opt, $t), "options page: $t");
     }

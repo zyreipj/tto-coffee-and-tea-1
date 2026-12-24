@@ -23,7 +23,7 @@ $sample = Details::areSamples();
 <p class="muted small mt">Order ahead for pickup and pay at the counter, by cash or GCash.</p>
 </div>
 <div class="panel map-panel">
-<div class="map-box" role="img" aria-label="Map of Santa Rosa, Laguna, at town level"><?= icon('pin', 'icon icon-lg') ?>Map: Santa Rosa, Laguna<span class="small muted">Town level. No exact pin for the sample address.</span></div>
+<div class="map-box" role="img" aria-label="Map of Santa Rosa, Laguna, at town level"><?= icon('pin', 'icon icon-lg') ?>Map: Santa Rosa, Laguna<span class="small muted">Town level.<?php if ($sample): ?> No exact pin for the sample address.<?php endif; ?></span></div>
 <a class="btn outline" href="https://www.google.com/maps/search/?api=1&amp;query=Santa+Rosa+Laguna" rel="noopener" target="_blank">Open in Maps<span class="sr"> (opens in a new tab)</span></a>
 </div>
 </div></section>

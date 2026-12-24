@@ -72,6 +72,18 @@ final class Menu
         return $p;
     }
 
+    /** The item's own page, such as /menu/4-cafe-americano. The number finds it, so old links survive a rename. */
+    public static function path(array $p): string
+    {
+        return '/menu/' . (int) $p['id'] . rtrim('-' . slug((string) $p['name']), '-');
+    }
+
+    /** @return list<array<string,mixed>> the extras customers can add to this item now */
+    public static function extrasOf(array $p): array
+    {
+        return array_values(array_filter(self::extras(), static fn ($x) => (int) $x['is_active'] === 1 && in_array((int) $x['id'], $p['extra_ids'], true)));
+    }
+
     /** Temperature chips for the menu, e.g. ['Hot', 'Iced'] or ['Iced only'] or ['Blended']. @return list<string> */
     public static function chips(array $p): array
     {

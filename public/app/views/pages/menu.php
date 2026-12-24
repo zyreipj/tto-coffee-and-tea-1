@@ -4,7 +4,13 @@ defined('TTO_PUBLIC') || exit;
 use Tto\Menu\Menu;
 use Tto\Auth\Csrf;
 
-$extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name']) . ' +' . peso((int) $x['price']), array_filter($extras, static fn ($x) => (int) $x['is_active'] === 1)));
+// "Extras for most items: oat milk +₱30." Only extras that an item in this group offers.
+$extrasIn = static function (array $items) use ($extras): string {
+    $offered = array_unique(array_merge([], ...array_column($items, 'extra_ids')));
+    $with = count(array_filter($items, static fn ($p) => $p['extra_ids'] !== []));
+    $list = array_map(static fn ($x) => mb_strtolower($x['name']) . ' +' . peso((int) $x['price']), array_filter($extras, static fn ($x) => in_array((int) $x['id'], $offered, true)));
+    return $list === [] ? '' : ($with === count($items) ? 'Extras: ' : 'Extras for some items: ') . implode(', ', $list) . '.';
+};
 ?>
 <section class="section tight"><div class="wrap"><h1>Our menu</h1>
 <?php if (!empty($flash)): ?><div class="notice ok mb" role="status" id="added"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
@@ -16,11 +22,11 @@ $extraText = implode(', ', array_map(static fn ($x) => mb_strtolower($x['name'])
 <?php foreach ($groups as $i => $g): $c = $g['category']; ?>
 <section class="menu-cat<?= $i % 2 === 1 ? ' band' : '' ?>" id="<?= e($c['slug']) ?>"><div class="wrap">
 <h2><?= e($c['name']) ?> <span class="count"><?= $c['note'] !== null && $c['note'] !== '' ? e($c['note']) : e(count($g['items']) . ' items') ?></span></h2>
-<?php if ($c['slug'] === 'drinks'): ?><p class="muted small">One size. Hot or iced at the same price.<?= $extraText !== '' ? ' Extras for coffee and matcha drinks: ' . e($extraText) . '.' : '' ?></p><?php endif; ?>
+<?php $extraText = $extrasIn($g['items']); if ($c['intro'] !== '' || $extraText !== ''): ?><p class="muted small"><?= e(trim($c['intro'] . ($extraText !== '' ? ' ' . $extraText : ''))) ?></p><?php endif; ?>
 <ul class="board two">
 <?php foreach ($g['items'] as $p): $sold = (int) $p['is_sold_out'] === 1; ?>
 <li class="item<?= $sold ? ' soldout' : '' ?>"><div class="thumb<?= $p['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($p['photo_path']): ?><img src="<?= e(thumb_url((string) $p['photo_path'])) ?>" alt="" loading="lazy" width="88" height="106"><?php endif; ?></div>
-<div><div class="top"><h3><?= e($p['name']) ?></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
+<div><div class="top"><h3><a class="item-link" href="<?= e(url(Menu::path($p))) ?>"><?= e($p['name']) ?></a></h3><span class="leader" aria-hidden="true"></span><span class="price"><?= e(peso((int) $p['price'])) ?></span></div>
 <p class="desc"><?= e($p['description']) ?></p>
 <div class="row"><?php $chips = Menu::chips($p); if ($chips): ?><div class="chips"><?php foreach ($chips as $ch): ?><span class="chip"><?= e($ch) ?></span><?php endforeach; ?></div><?php endif; ?>
 <?= \Tto\View\View::partial('partials/add-button', ['p' => $p, 'ordering' => $ordering, 'tone' => 'primary', 'back' => 'menu']) ?></div></div></li>

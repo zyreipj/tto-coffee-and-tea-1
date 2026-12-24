@@ -33,6 +33,66 @@ final class Details
         return Settings::get('cafe_phone', '(sample) 0000 000 0000');
     }
 
+    /** Setting => name and site. Each shows only when the owner fills it in. */
+    public const SOCIAL = [
+        'cafe_facebook' => ['Facebook', 'facebook.com'],
+        'cafe_instagram' => ['Instagram', 'instagram.com'],
+        'cafe_tiktok' => ['TikTok', 'tiktok.com'],
+    ];
+
+    /** @return array<string,string> name => link, only the ones filled in */
+    public static function socialLinks(): array
+    {
+        $out = [];
+        foreach (self::SOCIAL as $key => [$label, $host]) {
+            $link = Settings::get($key);
+            if (self::isLinkTo($link, $host)) {
+                $out[$label] = $link;
+            }
+        }
+        return $out;
+    }
+
+    /** @return array<string,string> every setting on the café details screen */
+    public static function values(): array
+    {
+        $v = ['cafe_address' => self::address(), 'cafe_phone' => self::phone(), 'cafe_details_are_samples' => self::areSamples() ? '1' : '0'];
+        foreach (array_keys(self::SOCIAL) as $key) {
+            $v[$key] = Settings::get($key);
+        }
+        return $v;
+    }
+
+    /** @param array<string,mixed> $in @return array{data: array<string,string>, errors: array<string,string>} */
+    public static function validate(array $in): array
+    {
+        $text = static fn (string $k): string => is_string($in[$k] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $in[$k])) : '';
+        $d = ['cafe_address' => $text('cafe_address'), 'cafe_phone' => $text('cafe_phone'), 'cafe_details_are_samples' => !empty($in['cafe_details_are_samples']) ? '1' : '0'];
+        $errors = [];
+        if ($d['cafe_address'] === '' || mb_strlen($d['cafe_address']) > 160) {
+            $errors['cafe_address'] = 'Enter an address of up to 160 characters.';
+        }
+        if ($d['cafe_phone'] === '' || mb_strlen($d['cafe_phone']) > 40) {
+            $errors['cafe_phone'] = 'Enter a phone number of up to 40 characters.';
+        }
+        foreach (self::SOCIAL as $key => [$label, $host]) {
+            $d[$key] = $text($key);
+            if ($d[$key] !== '' && !self::isLinkTo($d[$key], $host)) {
+                $errors[$key] = "Enter the full $label link, starting with https://www.$host/.";
+            }
+        }
+        return ['data' => $d, 'errors' => $errors];
+    }
+
+    /** An https link to that site or its subdomain, and nothing else (no javascript:, no look-alike). */
+    private static function isLinkTo(string $link, string $host): bool
+    {
+        $u = parse_url($link);
+        return strlen($link) <= 200 && filter_var($link, FILTER_VALIDATE_URL) !== false && is_array($u)
+            && ($u['scheme'] ?? '') === 'https' && !isset($u['user']) && !isset($u['port'])
+            && preg_match('/^([a-z0-9-]+\.)*' . preg_quote($host, '/') . '$/', strtolower($u['host'] ?? '')) === 1;
+    }
+
     public static function areSamples(): bool
     {
         return Settings::get('cafe_details_are_samples', '1') === '1';

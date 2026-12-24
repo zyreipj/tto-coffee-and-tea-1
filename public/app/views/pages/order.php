@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array{lines: list<array>, total:int, problems: list<string>} $cart
- * @var ?array $item @var ?string $itemError @var list<array{value:string,label:string}> $slots
+ * @var ?string $itemError why an item that is no longer on the menu couldn't be added @var list<array{value:string,label:string}> $slots
  * @var array $ordering (Tto\Cafe\Ordering::state)
  * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash
  */
@@ -36,42 +36,11 @@ $describe = static function (array $l) use ($tempLabel): string {
 <?php else: ?>
 <div class="notice closed" role="status"><?= icon('clock') ?><span><?= e($ordering['message']) ?></span></div>
 <?php endif; ?>
+<?php if ($itemError): ?><div class="notice error mt" role="alert"><?= icon('alert') ?><span><?= e($itemError) ?></span></div><?php endif; ?>
 <?php if (!empty($flash)): ?><div class="notice ok mt" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 
 <div class="split mt-lg">
-<?php if ($item !== null): ?>
-<div class="panel">
-<div class="item-head"><div class="thumb<?= $item['photo_crop'] === 'bottom' ? ' poster' : '' ?>"><?php if ($item['photo_path']): ?><img src="<?= e(thumb_url((string) $item['photo_path'])) ?>" alt="" width="88" height="106"><?php endif; ?></div>
-<div class="item-head-text"><h2 class="h-md"><?= e($item['name']) ?></h2><p class="muted small no-mb"><?= e($item['description']) ?></p><span class="price"><?= e(peso((int) $item['price'])) ?></span></div></div>
-<hr class="rule">
-<?php if ($itemError): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($itemError) ?></span></div><?php endif; ?>
-<?php if ((int) $item['is_sold_out'] === 1): ?>
-<div class="notice closed" role="status"><?= icon('alert') ?><span><?= e($item['name']) ?> is sold out today. It's back tomorrow.</span></div>
-<?php elseif (!$open): ?>
-<p class="muted">You can order this when online ordering opens again.</p>
-<?php else: ?>
-<form method="post" action="<?= e(url('/cart/add')) ?>" class="configure" data-configure data-base="<?= (int) $item['price'] ?>"><?= Csrf::field() ?>
-<input type="hidden" name="product_id" value="<?= (int) $item['id'] ?>">
-<?php if (count($item['temps']) > 1): ?>
-<fieldset class="plain"><legend class="legend">Hot or iced</legend><div class="seg seg-radio" role="radiogroup">
-<?php foreach ($item['temps'] as $i => $t): ?><label><input class="sr-check" type="radio" name="temperature" value="<?= e($t) ?>"<?= $i === 0 ? ' checked' : '' ?>><?= e($tempLabel[$t]) ?></label><?php endforeach; ?>
-</div></fieldset>
-<?php elseif (count($item['temps']) === 1): ?>
-<input type="hidden" name="temperature" value="<?= e($item['temps'][0]) ?>"><p class="small"><span class="chip"><?= e($tempLabel[$item['temps'][0]] . ($item['temps'][0] === 'blended' ? '' : ' only')) ?></span></p>
-<?php endif; ?>
-<?php if ($item['extras']): ?>
-<fieldset class="plain"><legend class="legend">Extras <span class="muted small">(optional)</span></legend><div class="toggles">
-<?php foreach ($item['extras'] as $x): ?><label class="tg"><input class="sr-check" type="checkbox" name="extras[]" value="<?= (int) $x['id'] ?>" data-price="<?= (int) $x['price'] ?>"><span class="box"><?= icon('check') ?></span><?= e($x['name']) ?> +<?= e(peso((int) $x['price'])) ?></label><?php endforeach; ?>
-</div></fieldset>
-<?php endif; ?>
-<div class="field"><label for="note1">Note for this item <span class="muted small">(optional)</span></label><input id="note1" name="note" maxlength="<?= Cart::MAX_NOTE ?>" placeholder="Less ice, please"></div>
-<div class="add-row"><div class="qty" data-qty><button type="button" aria-label="One less" data-step="-1"><?= icon('minus') ?></button><label class="sr" for="qty1">Quantity</label><input id="qty1" name="quantity" type="number" inputmode="numeric" min="1" max="<?= Cart::MAX_QTY ?>" value="1"><button type="button" aria-label="One more" data-step="1"><?= icon('plus') ?></button></div>
-<button class="btn primary" type="submit"><span data-add-label>Add to order, <?= e(peso((int) $item['price'])) ?></span></button></div>
-</form>
-<?php endif; ?>
-<p class="mt small"><a href="<?= e(url('/menu')) ?>">Back to the menu</a></p>
-</div>
-<?php elseif ($cart['lines'] === []): ?>
+<?php if ($cart['lines'] === []): ?>
 <div class="panel">
 <h2 class="h-md">Add from the menu</h2>
 <p class="muted">Choose drinks and pastries on the menu. Drinks let you pick hot or iced and extras.</p>

@@ -226,3 +226,15 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .move{display:flex;gap:4px;margin:0}
 .move .mini-step{width:44px;height:44px;cursor:pointer}
 .move .mini-step:disabled{opacity:.35;cursor:default}
+
+/* DineFlow Phase 3: item page */
+.item-link{color:inherit;text-decoration:none}
+.item-link:hover{text-decoration:underline;text-underline-offset:3px}
+.item-page h1{font-size:var(--fs-xl)}
+.item-price .price{font-size:var(--fs-lg)}
+.item-page .tile{align-self:start}
+.item-page .tile:hover{transform:none;box-shadow:var(--e2)}
+.item-page .tile .ph img,.item-page .tile:hover .ph img{transform:none}
+.item-page .tile .ph.poster img,.item-page .tile:hover .ph.poster img{transform:scale(1.5)} /* keeps the printed name out of view */
+.t-lists .num{white-space:nowrap}
+@media (max-width:520px){.t-lists th,.t-lists td{padding-left:8px;padding-right:8px}.t-lists .move{flex-direction:column}}

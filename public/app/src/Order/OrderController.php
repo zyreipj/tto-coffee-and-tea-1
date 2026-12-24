@@ -8,6 +8,8 @@ use Tto\Cafe\Ordering;
 use Tto\Http\RateLimit;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Menu\Menu;
+use Tto\Menu\MenuController;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -15,7 +17,7 @@ defined('TTO_PUBLIC') || exit;
 /** Cart, checkout and the order page (docs/API.md, P5). */
 final class OrderController
 {
-    /** The order page: chosen item's options (if ?item=), the summary and checkout. */
+    /** The order page: the summary and checkout. */
     public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null): Response
     {
         $now = \Tto\Clock::now();
@@ -23,11 +25,11 @@ final class OrderController
         if ($old === [] && $customer !== null) {
             $old = ['name' => $customer['name'], 'phone_raw' => (string) $customer['phone']];
         }
-        $item = null;
-        if (isset($req->query['item'])) {
+        // Links from before items had their own pages.
+        if ($itemError === null && isset($req->query['item'])) {
             $p = Cart::product((int) $req->query['item']);
             if ($p && (int) $p['is_shown'] === 1) {
-                $item = $p + ['temps' => Cart::temperatures($p), 'extras' => self::extrasFor((int) $p['id'])];
+                return Response::redirect(url(Menu::path($p)));
             }
         }
         // One key per checkout form: a double click or a resend of the same form can't make two orders.
@@ -41,7 +43,6 @@ final class OrderController
             'canonical' => '/order',
             'description' => "Order T'TO coffee, tea and pastries for pickup in Santa Rosa, Laguna. Choose hot or iced and extras, pick a time, and pay at the counter.",
             'cart' => Cart::priced(),
-            'item' => $item,
             'itemError' => $itemError,
             'slots' => Pickup::slots($now),
             'ordering' => Ordering::state($now),
@@ -69,8 +70,8 @@ final class OrderController
             return Response::json($error ? ['ok' => false, 'error' => $error] : ['ok' => true, 'count' => Cart::count(), 'total' => Cart::priced()['total']], $error ? 422 : 200);
         }
         if ($error) {
-            $req->query['item'] = (string) $pid;
-            return self::show($req, [], [], 422, $error);
+            $p = Cart::product($pid);
+            return $p && (int) $p['is_shown'] === 1 ? MenuController::itemPage($p, $error, 422) : self::show($req, [], [], 422, $error);
         }
         $p = Cart::product($pid);
         Session::flash('Added ' . ($p['name'] ?? 'the item') . ' to your order.');
@@ -169,12 +170,5 @@ final class OrderController
         $res = Response::json(['status' => (string) $o['status'], 'updated_at' => Orders::statusUpdatedAt((int) $o['id'])]);
         $res->headers['Cache-Control'] = 'no-store, private';
         return $res;
-    }
-
-    /** @return list<array<string,mixed>> */
-    private static function extrasFor(int $productId): array
-    {
-        $ids = Cart::allowedExtraIds($productId);
-        return array_values(array_filter(\Tto\Menu\Menu::extras(), static fn ($x) => in_array((int) $x['id'], $ids, true)));
     }
 }

@@ -63,4 +63,35 @@ final class CafeController
         Session::flash('Opening hours saved. Online ordering follows the new hours straight away.');
         return Response::redirect(url('/admin/hours'));
     }
+
+    /** The owner's address, phone and social links. @param array<string,string> $errors @param array<string,string>|null $values */
+    public static function details(Request $req, array $errors = [], ?array $values = null, int $status = 200): Response
+    {
+        return Response::html(View::render('admin/cafe', [
+            'title' => 'Café details',
+            'tab' => 'cafe',
+            'values' => $values ?? Details::values(),
+            'errors' => $errors,
+            'flash' => Session::takeFlash(),
+        ], 'layouts/app'), $status);
+    }
+
+    public static function saveDetails(Request $req): Response
+    {
+        $v = Details::validate($req->post);
+        if ($v['errors']) {
+            return self::details($req, $v['errors'], $v['data'], 422);
+        }
+        \Tto\Db::tx(static function () use ($v): void {
+            $changed = array_diff_assoc($v['data'], Details::values());
+            foreach ($changed as $name => $value) {
+                \Tto\Settings::set($name, $value, (int) Auth::user()['id']);
+            }
+            if ($changed !== []) {
+                \Tto\Audit\Audit::record('cafe.details_changed', null, null, ['fields' => array_keys($changed)]);
+            }
+        });
+        Session::flash('Café details saved. The website shows them now.');
+        return Response::redirect(url('/admin/cafe'));
+    }
 }
