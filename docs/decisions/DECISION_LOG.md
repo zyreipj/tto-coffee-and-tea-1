@@ -88,3 +88,7 @@ Still pending: the business values in section 16 of the master plan.
 - **Added to the plan, for a cashier working alone:** correcting the payment method (Cash or GCash) of a payment they took, within 15 minutes; and asking a manager for a refund or void. The system sends no alert.
 
 Before real use, the refund rules are to be checked with the accountant or DTI.
+
+## 25 Dec 2026: Phase 5 Part C approved, Phase 5 closed
+
+"Approve Part C", by the Owner in chat. **[Confirmed / Approved]** All three parts of Phase 5 are approved. The receipt, tax and payment questions in the plan stay open and block real use, not building.

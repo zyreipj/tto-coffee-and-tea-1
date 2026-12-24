@@ -208,7 +208,7 @@ Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by th
 
 ## Result of Part C, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waiting for the Owner's review.** The rules are in the decision log (25 Dec 2026).
+Built and committed on `dineflow`. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, which closes Phase 5. The rules are in the decision log (25 Dec 2026).
 
 - Full suite: 152 passed, 0 failed, 0 skipped (8 new, in `VisitorVoidTest.php`).
 - Two refunds of one payment at the same moment, tested with a second process: together they never pass the payment.

@@ -2,9 +2,9 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): Parts A and B are approved; Part C (voids, refunds, cashier corrections and requests) is built and tested locally, waiting for the Owner's review; see [phases/PHASE-5.md](phases/PHASE-5.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner reviews Part C, which closes Phase 5. Then plan Phase 6 (kitchen screen) in a new session, plan only until approved.
+- **Next step:** plan Phase 6 (kitchen screen) in a new session, plan only until the Owner approves it.
 
 ## Waiting on the Owner
 
