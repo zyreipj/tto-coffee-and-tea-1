@@ -14,7 +14,7 @@ use Tto\View\View;
 <div class="pos-pay">
 <section class="panel" aria-labelledby="sum-h"><h2 id="sum-h" class="h-md">Order</h2>
 <?php foreach ($order['items'] as $it): $d = Board::describe($it); ?>
-<div class="line"><div><b><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></b><?php if ($d !== ''): ?><div class="muted small"><?= e($d) ?></div><?php endif; ?></div><span><?= e(peso((int) $it['line_total'])) ?></span></div>
+<div class="line"><div><b><?= ($gone = $it['removed_reason'] !== null) ? '<s>' : '' ?><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?= $gone ? '</s>' : '' ?></b><?php if ($gone): ?><div class="small"><?= (int) $it['was_refunded'] === 1 ? 'Taken off and refunded' : 'Taken off' ?></div><?php endif; ?><?php if ($d !== ''): ?><div class="muted small"><?= e($d) ?></div><?php endif; ?></div><span><?= $gone && (int) $it['was_refunded'] === 0 ? '' : e(peso((int) $it['line_total'])) ?></span></div>
 <?php endforeach; ?>
 <?php if ($order['note'] !== ''): ?><p class="muted small">Order note: “<?= e($order['note']) ?>”</p><?php endif; ?>
 <div class="total"><span>Total</span><span><?= e(peso((int) $order['total'])) ?></span></div>

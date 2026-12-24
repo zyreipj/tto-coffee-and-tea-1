@@ -86,6 +86,7 @@ return static function (Router $r): void {
     $r->get('/staff', [\Tto\Staff\StaffController::class, 'board'], 'orders.manage');
     $r->get('/staff/orders.json', [\Tto\Staff\StaffController::class, 'poll'], 'orders.manage');
     $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], 'orders.manage');
+    $r->post('/staff/orders/{id}/remove-item', [\Tto\Staff\StaffController::class, 'removeItem'], 'orders.manage');
     $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], 'orders.manage');
     $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], 'orders.manage');
     $r->get('/pos', [Pos::class, 'sell'], 'pos.use', 'pos');
@@ -129,6 +130,7 @@ return static function (Router $r): void {
     $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
     $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
     $r->post('/admin/payments/{id}/refund', [\Tto\Payment\PaymentController::class, 'refund'], 'payments.refund');
+    $r->post('/admin/payments/{id}/remove-item', [\Tto\Payment\PaymentController::class, 'removeItem'], 'payments.refund');
     $r->post('/admin/payments/{id}/decline', [\Tto\Payment\PaymentController::class, 'decline'], 'payments.refund');
     $r->post('/admin/payments/{id}/void', [\Tto\Payment\PaymentController::class, 'void'], 'payments.void');
     $r->get('/admin/payments/{id}/receipt', [\Tto\Payment\PaymentController::class, 'receipt'], 'payments.view');

@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to. Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -22,11 +22,15 @@ foreach (['PORT', 'USER', 'PASS'] as $k) {
 \Tto\Clock::fix(new DateTimeImmutable('2026-12-01 08:02:00', new DateTimeZone('Asia/Manila')));
 $in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
 if (isset($in['pay'])) { // the payment of an order that already exists
-    echo json_encode(\Tto\Payment\PaymentService::record($in['pay'], $in['payment'], $in['key'], $in['user'], null, 'pos'), JSON_THROW_ON_ERROR);
+    echo json_encode(\Tto\Payment\PaymentService::record($in['pay'], $in['payment'], $in['key'], $in['user'], null, 'pos', false, $in['shown_total'] ?? null), JSON_THROW_ON_ERROR);
     exit;
 }
 if (isset($in['refund'])) {
     echo json_encode(\Tto\Payment\PaymentService::refund($in['refund'], $in['amount'], 'quality', '', true, $in['key'], $in['user']), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['remove'])) {
+    echo json_encode(\Tto\Order\OrderService::removeItem($in['remove'], $in['item_id'], $in['version'], 'unavailable', $in['user']), JSON_THROW_ON_ERROR);
     exit;
 }
 $kitchen = new \Tto\Order\Actor('team', $in['user'] ?? null, 'kitchen');

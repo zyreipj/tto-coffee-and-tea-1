@@ -142,18 +142,19 @@ final class Orders
         return $s->fetchColumn() ?: null;
     }
 
-    /** When the order's status last changed (the latest history row), for the order page's polling. */
+    /** When the order's status last changed or an item was taken off, for the order page's polling. */
     public static function statusUpdatedAt(int $orderId): string
     {
-        $s = Db::pdo()->prepare('SELECT MAX(changed_at) FROM order_status_history WHERE order_id = ?');
-        $s->execute([$orderId]);
+        $s = Db::pdo()->prepare('SELECT MAX(t) FROM (SELECT MAX(changed_at) AS t FROM order_status_history WHERE order_id = ? UNION ALL SELECT MAX(created_at) FROM order_item_events WHERE order_id = ? AND reason IS NOT NULL) x');
+        $s->execute([$orderId, $orderId]);
         return (string) $s->fetchColumn();
     }
 
-    /** @return list<array<string,mixed>> each with 'extras' */
+    /** @return list<array<string,mixed>> each with 'extras', and why it was taken off the order, if it was */
     public static function items(int $orderId): array
     {
-        $s = Db::pdo()->prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id');
+        $s = Db::pdo()->prepare('SELECT i.*, (SELECT e.reason FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL LIMIT 1) AS removed_reason,
+            EXISTS (SELECT 1 FROM refunds r WHERE r.order_item_id = i.id) AS was_refunded FROM order_items i WHERE i.order_id = ? ORDER BY i.id');
         $s->execute([$orderId]);
         $items = $s->fetchAll();
         $e = Db::pdo()->prepare('SELECT * FROM order_item_extras WHERE order_item_id = ?');

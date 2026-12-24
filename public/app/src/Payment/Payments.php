@@ -14,7 +14,7 @@ final class Payments
 {
     public const LIST_LIMIT = 300;
 
-    private const SELECT = 'SELECT p.*, (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded_centavos, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total
+    private const SELECT = 'SELECT p.*, (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded_centavos, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total, o.prep_version AS order_version
         FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN users u ON u.id = p.taken_by LEFT JOIN devices d ON d.id = p.device_id ';
 
     /** The payment that stands for an order, or null. @return array<string,mixed>|null */
@@ -91,7 +91,9 @@ final class Payments
         }
         $s = Db::pdo()->prepare('SELECT id, order_number, note, total FROM orders WHERE id = ?');
         $s->execute([$orderId]);
-        return ['order' => $s->fetch() + ['items' => Orders::items($orderId)], 'payment' => $payment];
+        // An item taken off before paying was never charged. One taken off later was, and its refund is shown.
+        $items = array_values(array_filter(Orders::items($orderId), static fn (array $i): bool => $i['removed_reason'] === null || (int) $i['was_refunded'] === 1));
+        return ['order' => $s->fetch() + ['items' => $items], 'payment' => $payment];
     }
 
     /** What to call an order's payment status on team screens. */

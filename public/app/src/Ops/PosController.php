@@ -191,9 +191,9 @@ final class PosController
         }
         $key = $req->input('key');
         $total = $req->input('total');
-        $r = !preg_match('/^[0-9a-f]{32}$/', $key) || $total !== (string) (int) $o['total']
+        $r = !preg_match('/^[0-9a-f]{32}$/', $key) || !ctype_digit($total)
             ? ['ok' => false, 'message' => 'Please take the payment again. Nothing was saved.']
-            : PaymentService::record((int) $o['id'], PaymentService::fromForm($req->post), $key, (int) Auth::user()['id'], (int) Devices::current('pos')['id'], 'pos', $req->input('pick_up') === '1');
+            : PaymentService::record((int) $o['id'], PaymentService::fromForm($req->post), $key, (int) Auth::user()['id'], (int) Devices::current('pos')['id'], 'pos', $req->input('pick_up') === '1', (int) $total);
         if (!$r['ok']) {
             return self::orderPage(self::find((int) $o['id']) ?? $o, $r['message'], $req->post);
         }

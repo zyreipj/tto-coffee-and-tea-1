@@ -45,6 +45,13 @@ final class PaymentController
         return self::done($req, $id, PaymentService::refund($id, $amount, $req->input('reason'), $req->input('note'), $req->input('sent') === '1', $req->input('key'), (int) Auth::user()['id']));
     }
 
+    /** POST /admin/payments/{id}/remove-item: one item off a paid order, with its refund. */
+    public static function removeItem(Request $req, array $params): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        return self::done($req, $id, PaymentService::refundItem($id, (int) $req->input('item'), (int) $req->input('version', '-1'), $req->input('reason'), $req->input('sent') === '1', $req->input('key'), (int) Auth::user()['id']));
+    }
+
     public static function void(Request $req, array $params): Response
     {
         $id = (int) ($params['id'] ?? 0);
@@ -74,7 +81,7 @@ final class PaymentController
     private static function page(int $id, ?string $error = null, array $old = []): Response
     {
         $p = Payments::find($id);
-        return $p === null ? \Tto\App::notFound() : Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'request' => Requests::openFor($id),
+        return $p === null ? \Tto\App::notFound() : Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'items' => \Tto\Order\Orders::items((int) $p['order_id']), 'request' => Requests::openFor($id),
             'error' => $error, 'old' => $old, 'key' => bin2hex(random_bytes(16)), 'flash' => Session::takeFlash(), 'scripts' => ['js/ops.js']], 'layouts/app'), $error === null ? 200 : 422);
     }
 

@@ -92,8 +92,10 @@ final class Summary
         $top = $pdo->prepare(
             "SELECT i.product_name AS name, SUM(i.quantity) AS qty, SUM(i.line_total) AS amount
              FROM order_items i JOIN orders o ON o.id = i.order_id
-             WHERE (o.payment_status IS NULL AND o.status = 'picked_up' AND o.created_at >= ? AND o.created_at < ?)
-                OR o.id IN (SELECT order_id FROM payments WHERE status = 'paid' AND paid_at >= ? AND paid_at < ?)
+             WHERE ((o.payment_status IS NULL AND o.status = 'picked_up' AND o.created_at >= ? AND o.created_at < ?)
+                OR o.id IN (SELECT order_id FROM payments WHERE status = 'paid' AND paid_at >= ? AND paid_at < ?))
+               -- an item taken off before paying was never sold; one refunded later was, like any refund
+               AND NOT (EXISTS (SELECT 1 FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_item_id = i.id))
              GROUP BY i.product_name ORDER BY qty DESC, amount DESC, name LIMIT " . self::TOP_ITEMS
         );
         $top->execute([$from, $to, $from, $to]);

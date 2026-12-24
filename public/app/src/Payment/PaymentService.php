@@ -86,12 +86,13 @@ final class PaymentService
      * is locked first, so two tablets can't both take its payment and it can't be cancelled meanwhile.
      * @param array<string,mixed> $p from fromForm()
      * @param bool $pickUp also hand over an order that is ready
+     * @param ?int $shown the total in pesos the cashier saw: it goes down when an item is taken off
      * @return array{ok: bool, message: string}
      */
-    public static function record(int $orderId, array $p, string $key, int $userId, ?int $deviceId, string $source, bool $pickUp = false): array
+    public static function record(int $orderId, array $p, string $key, int $userId, ?int $deviceId, string $source, bool $pickUp = false, ?int $shown = null): array
     {
         $no = static fn (string $m): array => ['ok' => false, 'message' => $m];
-        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $p, $key, $userId, $deviceId, $source, $pickUp, $no): array {
+        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $p, $key, $userId, $deviceId, $source, $pickUp, $shown, $no): array {
             $s = $pdo->prepare('SELECT order_number, status, total, payment_status FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
             $s->execute([$orderId, Branch::currentId()]);
             $o = $s->fetch();
@@ -117,6 +118,9 @@ final class PaymentService
             $used->execute([$key]);
             if ($used->fetchColumn()) {
                 return $no("That form was already used, and its payment was voided. Open $number again."); // an old page sent again
+            }
+            if ($shown !== null && $shown !== (int) $o['total']) {
+                return $no("The total of $number changed to " . peso((int) $o['total']) . '. Take the payment again. Nothing was saved.');
             }
             $amount = (int) $o['total'] * 100;
             if (($problem = self::problem($p, $amount)) !== null) {
@@ -262,18 +266,72 @@ final class PaymentService
                 return 'Send the money back in the GCash app first, then tick the box.';
             }
             $all = $amount === $left;
-            $pdo->prepare('INSERT INTO refunds (payment_id, amount_centavos, method, reason, idempotency_key, refunded_by, refunded_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-                ->execute([$p['id'], $amount, $p['method'], $reason, $key, $userId, self::now()]);
-            $pdo->prepare('UPDATE orders SET payment_status = ? WHERE id = ?')->execute([$all ? 'refunded' : 'partially_refunded', $o['id']]);
-            self::event($pdo, (int) $p['id'], 'refunded', $amount, $userId, null, 'owner_area', $reason, null, $note);
-            Audit::recordAs('team', $userId, 'payment.refunded', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => $amount, 'method' => $p['method'], 'reason' => $reason]);
-            Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+            self::giveBack($pdo, $p, $o, $amount, $all, $reason, $note, $key, $userId);
             $cancel = $all && in_array($o['status'], Status::ACTIVE, true);
             if ($cancel) {
                 self::cancelOrder($o, 'refund', $reason, $userId);
             }
-            return ['ok' => true, 'message' => Money::format($amount) . ' is refunded' . ($p['method'] === 'cash' ? '. Give the customer the cash, or tell the cashier to.' : ' by GCash.') . ($cancel ? ' ' . $o['order_number'] . ' is cancelled.' : '')];
+            return ['ok' => true, 'message' => self::refundedMessage($p, $amount) . ($cancel ? ' ' . $o['order_number'] . ' is cancelled.' : '')];
         });
+    }
+
+    /**
+     * One item of a paid, open order is taken off and its price given back, together or not at all. The
+     * amount is the item's saved price, never typed.
+     * @param int $version the orders.prep_version the person saw
+     * @return array{ok: bool, message: string}
+     */
+    public static function refundItem(int $paymentId, int $itemId, int $version, string $reason, bool $sent, string $key, int $userId): array
+    {
+        return self::change($paymentId, static function (\PDO $pdo, array $p, array $o, int $refunded) use ($itemId, $version, $reason, $sent, $key, $userId): string|array {
+            $same = $pdo->prepare('SELECT 1 FROM refunds WHERE idempotency_key = ? AND payment_id = ?');
+            $same->execute([$key, $p['id']]);
+            if ($same->fetchColumn()) {
+                return ['ok' => true, 'message' => 'The refund is recorded.']; // the same form sent twice
+            }
+            $problem = !preg_match('/^[0-9a-f]{32}$/', $key) ? 'Please try again. Nothing was saved.' : self::refundProblem($p, $refunded);
+            if ($problem !== null) {
+                return $problem;
+            }
+            $s = $pdo->prepare('SELECT line_total FROM order_items WHERE id = ? AND order_id = ? FOR UPDATE');
+            $s->execute([$itemId, $o['id']]);
+            $amount = (int) $s->fetchColumn() * 100;
+            if ($amount === 0) {
+                return 'Choose the item to take off.';
+            }
+            if ($amount >= (int) $p['amount_centavos'] - $refunded) {
+                return "Too much was already refunded to give back this item's full price. Use Refund instead.";
+            }
+            if ($p['method'] === 'gcash' && !$sent) {
+                return 'Send the money back in the GCash app first, then tick the box.';
+            }
+            $r = OrderService::removeItem((int) $o['id'], $itemId, $version, $reason, $userId, true); // the last thing that can refuse
+            if (!$r['ok']) {
+                return $r['message'];
+            }
+            self::giveBack($pdo, $p, $o, $amount, false, $reason, null, $key, $userId, $r['item']);
+            return ['ok' => true, 'message' => $r['message'] . ' ' . self::refundedMessage($p, $amount)];
+        });
+    }
+
+    /**
+     * Saves a refund that was already checked. Call it only from change(). @param array<string,mixed> $p @param array<string,mixed> $o
+     * @param array<string,mixed>|null $item the item it was for
+     */
+    private static function giveBack(\PDO $pdo, array $p, array $o, int $amount, bool $all, string $reason, ?string $note, string $key, int $userId, ?array $item = null): void
+    {
+        $pdo->prepare('INSERT INTO refunds (payment_id, order_item_id, amount_centavos, method, reason, idempotency_key, refunded_by, refunded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$p['id'], $item['id'] ?? null, $amount, $p['method'], $reason, $key, $userId, self::now()]);
+        $pdo->prepare('UPDATE orders SET payment_status = ? WHERE id = ?')->execute([$all ? 'refunded' : 'partially_refunded', $o['id']]);
+        self::event($pdo, (int) $p['id'], 'refunded', $amount, $userId, null, 'owner_area', $reason, $item === null ? null : mb_substr((string) $item['product_name'], 0, 60), $note);
+        Audit::recordAs('team', $userId, 'payment.refunded', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => $amount, 'method' => $p['method'], 'reason' => $reason]);
+        Requests::close($pdo, (int) $p['id'], 'approved', $userId);
+    }
+
+    /** @param array<string,mixed> $p */
+    private static function refundedMessage(array $p, int $amount): string
+    {
+        return Money::format($amount) . ' is refunded' . ($p['method'] === 'cash' ? '. Give the customer the cash, or tell the cashier to.' : ' by GCash.');
     }
 
     /** What was given back so far, read with a lock so it is never out of date. */

@@ -66,6 +66,13 @@ final class StaffController
         return self::done($req, $r['ok'], $r['message'], $r['ok'] ? 200 : 409);
     }
 
+    /** POST /staff/orders/{id}/remove-item: one item off an order that isn't paid yet. */
+    public static function removeItem(Request $req, array $params): Response
+    {
+        $r = OrderService::removeItem((int) ($params['id'] ?? 0), (int) $req->input('item'), (int) $req->input('version', '-1'), $req->input('reason'), (int) Auth::user()['id']);
+        return self::done($req, $r['ok'], $r['message'], $r['ok'] ? 200 : 409);
+    }
+
     /** Anyone on shift can mark an item sold out for today, and back. */
     public static function soldOut(Request $req, array $params): Response
     {

@@ -169,7 +169,7 @@ final class OrderService
                 return ''; // tapped twice, or on two screens
             }
             if ($it['prep_status'] === 'cancelled') {
-                return "$name was cancelled. Don't make it.";
+                return "$name was taken off. Don't make it.";
             }
             if ((int) $it['prep_version'] !== $version) {
                 return $name . ' was already changed to "' . Preparation::LABELS[$it['prep_status']] . '" on another screen.';
@@ -218,6 +218,54 @@ final class OrderService
     }
 
     /**
+     * Takes one item off an open order and keeps the rest. The item stays on record, with the reason and
+     * the person. On an unpaid order the total to pay goes down. A paid order keeps its total, because
+     * PaymentService::refundItem() gives the money back in the same transaction ($refunding).
+     * @param int $version the orders.prep_version the person saw
+     * @return array{ok: bool, message: string, status: ?string, item: ?array<string,mixed>}
+     */
+    public static function removeItem(int $orderId, int $itemId, int $version, string $reason, int $userId, bool $refunding = false): array
+    {
+        $by = new Actor('team', $userId, $refunding ? 'owner_area' : 'orders_screen');
+        $removed = null;
+        $total = 0;
+        $r = self::prepare($orderId, static function (\PDO $pdo, array $o, array &$items) use ($itemId, $version, $reason, $refunding, $by, &$removed, &$total): ?string {
+            $it = $items[$itemId] ?? null;
+            if ($it === null) {
+                return 'Choose the item to take off.';
+            }
+            if (!isset(Preparation::REMOVAL_REASONS[$reason])) {
+                return 'Choose a reason.';
+            }
+            if ($it['prep_status'] === 'cancelled') {
+                return $it['product_name'] . ' was already taken off ' . $o['order_number'] . '.';
+            }
+            if ((int) $o['prep_version'] !== $version) {
+                return $o['order_number'] . ' changed on another screen. Check its items, then try again. Nothing was saved.';
+            }
+            if (in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true) !== $refunding) {
+                return $refunding ? $o['order_number'] . " isn't paid." : $o['order_number'] . ' is paid. A manager can take the item off with a refund.';
+            }
+            if (!Preparation::canRemove((string) $o['status'], array_values($items))) {
+                return 'This is the only item left. Cancel the order instead.';
+            }
+            self::setItem($pdo, $it, 'cancelled', $by, $reason);
+            $items[$itemId]['prep_status'] = 'cancelled';
+            $total = (int) $o['total'] - ($refunding ? 0 : (int) $it['line_total']);
+            if (!$refunding) {
+                $pdo->prepare('UPDATE orders SET total = ? WHERE id = ?')->execute([$total, $o['id']]);
+            }
+            Audit::recordAs('team', $by->id, 'order.item_removed', 'order', (int) $o['id'], ['number' => $o['order_number'], 'item' => $it['quantity'] . ' × ' . $it['product_name'], 'reason' => $reason, 'total_from' => (int) $o['total'], 'total_to' => $total, 'source' => $by->source]);
+            $removed = $it;
+            return null;
+        }, $by);
+        if ($r['ok']) {
+            $r['message'] = $removed['product_name'] . ' is taken off.' . ($refunding ? '' : ' The new total is ' . peso($total) . '.');
+        }
+        return $r + ['item' => $removed];
+    }
+
+    /**
      * Locks an open order, then its items, runs $fn, and lets the order's status follow from the items.
      * This is the only way an order becomes "preparing" or "ready".
      * @param callable(\PDO, array<string,mixed>, array<int,array<string,mixed>>&): ?string $fn null when it
@@ -227,7 +275,7 @@ final class OrderService
     private static function prepare(int $orderId, callable $fn, Actor $by): array
     {
         return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by): array {
-            $s = $pdo->prepare('SELECT id, order_number, status, prep_version FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
+            $s = $pdo->prepare('SELECT id, order_number, status, prep_version, payment_status, total FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
             $s->execute([$orderId, Branch::currentId()]);
             $o = $s->fetch();
             if (!$o) {
@@ -268,11 +316,11 @@ final class OrderService
     }
 
     /** @param array<string,mixed> $it from lockItems() */
-    private static function setItem(\PDO $pdo, array $it, string $to, Actor $by): void
+    private static function setItem(\PDO $pdo, array $it, string $to, Actor $by, ?string $reason = null): void
     {
         $pdo->prepare('UPDATE order_items SET prep_status = ?, prep_version = prep_version + 1 WHERE id = ?')->execute([$to, $it['id']]);
-        $pdo->prepare('INSERT INTO order_item_events (order_id, order_item_id, from_status, to_status, actor_type, actor_id, device_id, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$it['order_id'], $it['id'], $it['prep_status'], $to, $by->type, $by->type === 'team' ? $by->id : null, $by->deviceId, $by->source]);
+        $pdo->prepare('INSERT INTO order_item_events (order_id, order_item_id, from_status, to_status, reason, actor_type, actor_id, device_id, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$it['order_id'], $it['id'], $it['prep_status'], $to, $reason, $by->type, $by->type === 'team' ? $by->id : null, $by->deviceId, $by->source]);
     }
 
     private static function recordStatus(\PDO $pdo, int $orderId, string $number, string $from, string $to, Actor $by, ?string $reason): void

@@ -54,7 +54,7 @@ $prep = Preparation::progress($o['items']); $left = $prep['total'] - $prep['read
 <div class="who"><b><?= e($o['customer_name'] !== '' ? $o['customer_name'] : 'Counter order') ?></b><?php if ((string) $o['customer_phone'] !== ''): ?> · <a href="tel:<?= e(str_replace(" ", "", (string) $o["customer_phone"])) ?>"><?= e($o['customer_phone']) ?></a><?php endif; ?><span data-tag></span></div>
 <ul>
 <?php foreach ($o['items'] as $it): $d = Board::describe($it); ?>
-<li><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?php if ($status === 'preparing' && $prep['total'] > 1): ?> <b class="xs">(<?= e(mb_strtolower(Preparation::LABELS[$it['prep_status']] ?? '')) ?>)</b><?php endif; ?><?php if ($d !== ''): ?> <span><?= e($d) ?></span><?php endif; ?></li>
+<li<?= ($off = $it['prep_status'] === 'cancelled') ? ' class="is-gone"' : '' ?>><?= $off ? '<s>' : '' ?><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?= $off ? '</s> <b class="xs">(taken off)</b>' : '' ?><?php if (!$off && $status === 'preparing' && $prep['total'] > 1): ?> <b class="xs">(<?= e(mb_strtolower(Preparation::LABELS[$it['prep_status']] ?? '')) ?>)</b><?php endif; ?><?php if ($d !== ''): ?> <span><?= e($d) ?></span><?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
 <?php if ((string) $o['note'] !== ''): ?><div class="note"><?= icon('note') ?><span>“<?= e($o['note']) ?>”</span></div><?php endif; ?>
@@ -71,6 +71,11 @@ $prep = Preparation::progress($o['items']); $left = $prep['total'] - $prep['read
 </fieldset>
 <button class="btn danger sm" type="submit">Cancel order <?= e($num) ?></button>
 </form></details>
+<?php if (Preparation::canRemove($status, $o['items'])): ?><details class="cancel-box" data-keep="remove-<?= (int) $o['id'] ?>"><summary class="btn quiet sm">Take an item off<span class="sr"> order <?= e($num) ?></span></summary>
+<form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/remove-item')) ?>" data-staff-ajax><?= Csrf::field() ?>
+<?= \Tto\View\View::partial('partials/remove-item', ['items' => $o['items'], 'version' => (int) $o['prep_version'], 'id' => 'r' . (int) $o['id'], 'chosen' => '', 'reason' => '']) ?>
+<button class="btn danger sm" type="submit">Take it off <?= e($num) ?></button>
+</form></details><?php endif; ?>
 <?php elseif ($o['payment_id'] !== null): ?><a class="btn quiet sm" href="<?= e(url(\Tto\Auth\Auth::can('payments.refund') ? '/admin/payments/' . (int) $o['payment_id'] : '/pos/orders/' . (int) $o['id'])) ?>">Refund or cancel<span class="sr"> <?= e($num) ?></span></a><?php endif; ?>
 </div>
 </article>

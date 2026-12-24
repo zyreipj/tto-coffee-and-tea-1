@@ -1,5 +1,5 @@
 <?php
-/** @var array $p from Payments::find() @var ?array $request the open one @var ?string $error @var array $old @var string $key @var ?array $flash */
+/** @var array $p from Payments::find() @var list<array> $items of the order @var ?array $request the open one @var ?string $error @var array $old @var string $key @var ?array $flash */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Auth\Csrf;
@@ -44,7 +44,15 @@ $noVoid = PaymentService::voidProblem($p, $refunded);
 <div class="panel"><dl class="pay-facts"><?php foreach ($rows as $k => $v): ?><div><dt class="muted small"><?= e($k) ?></dt><dd><?= e((string) $v) ?></dd></div><?php endforeach; ?></dl></div>
 
 <?php if (Auth::can('payments.refund') && $p['status'] === 'paid'): ?>
-<details class="panel mt-lg pay-change"<?= $opened('refund') ?>><summary><b>Refund</b> <span class="muted small">Money goes back to the customer</span></summary>
+<?php if ($noRefund === null && \Tto\Order\Preparation::canRemove((string) $p['order_status'], $items)): ?>
+<details class="panel mt-lg pay-change"<?= $opened('remove') ?>><summary><b>Take one item off</b> <span class="muted small">Its price goes back, and the rest of the order goes on</span></summary>
+<form method="post" action="<?= e(url($action . '/remove-item')) ?>" data-once><?= Csrf::field() ?><input type="hidden" name="form" value="remove"><input type="hidden" name="key" value="<?= e($key) ?>">
+<?= View::partial('partials/remove-item', ['items' => $items, 'version' => (int) $p['order_version'], 'id' => 'remove', 'chosen' => $form === 'remove' ? $text('item') : '', 'reason' => $form === 'remove' ? $text('reason') : '']) ?>
+<?php if ($p['method'] === 'gcash'): ?><div class="field"><label class="check"><input type="checkbox" name="sent" value="1" required<?= $form === 'remove' && $text('sent') === '1' ? ' checked' : '' ?>><span>I sent the item's price back in the GCash app.</span></label></div>
+<?php else: ?><p class="small">Give the item's price back in cash, from the drawer.</p><?php endif; ?>
+<button class="btn danger" type="submit">Take it off and record the refund</button>
+</form></details><?php endif; ?>
+<details class="panel mt pay-change"<?= $opened('refund') ?>><summary><b>Refund</b> <span class="muted small">Money goes back to the customer</span></summary>
 <?php if ($noRefund !== null): ?><p class="mt no-mb"><?= e($noRefund) ?></p>
 <?php else: $v = $pre('refund'); ?>
 <form method="post" action="<?= e(url($action . '/refund')) ?>" data-once><?= Csrf::field() ?><input type="hidden" name="form" value="refund"><input type="hidden" name="key" value="<?= e($key) ?>">

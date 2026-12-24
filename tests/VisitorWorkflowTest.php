@@ -434,3 +434,141 @@ check('ITEM STATUS UPGRADE: open orders match, finished ones stay empty, undo an
     same(200, App::handle(new Request('GET', '/kds', [], ['show' => 'done']))->status, 'finished orders without item statuses');
     Clock::fix(null);
 });
+
+check('ITEM TAKEN OFF, NOT PAID: the total goes down, the rest goes on, and every page says so', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = kitchenSession();
+    [$o, [$latte, $americano, $croissant]] = threeItems();
+    $total = (int) lastOrder()['total'];
+    $token = (string) lastOrder()['public_token'];
+    $price = (int) Orders::items($o)[2]['line_total'];
+    $off = static fn (int $item, array $with = []) => staffPost("/staff/orders/$o/remove-item", $with + ['item' => (string) $item, 'reason' => 'unavailable', 'version' => (string) orderVersion($o), '_ajax' => '1']);
+    truthy(str_contains(get('/staff')->body, "/staff/orders/$o/remove-item"), 'offered on the orders screen');
+    foreach (['no reason' => ['reason' => ''], 'a typed reason' => ['reason' => 'Zenaida called'], 'no item' => ['item' => '0'], 'an old screen' => ['version' => '9']] as $what => $with) {
+        same(409, $off($croissant, $with)->status, $what);
+    }
+    same([$total, 0], [(int) lastOrder()['total'], count(auditRows('order.item_removed'))], 'refused: nothing saved');
+    $before = Orders::statusUpdatedAt($o);
+    Db::pdo()->exec("UPDATE order_status_history SET changed_at = NOW() - INTERVAL 1 MINUTE WHERE order_id = $o");
+    $was = json_decode(pollKitchen()->body, true)['cursor'];
+    $r = $off($croissant);
+    same([200, 'Butter Croissant is taken off. The new total is ' . peso($total - $price) . '.'], [$r->status, messageOf($r)]);
+    same([$total - $price, 'new', ['queued', 'queued', 'cancelled']], [(int) lastOrder()['total'], statusOf($o), itemStatuses($o)]);
+    same(['unavailable', 'team', $me, 'orders_screen'], array_values(Db::pdo()->query("SELECT reason, actor_type, actor_id, source FROM order_item_events WHERE order_item_id = $croissant")->fetch()), 'reason and person are kept');
+    $a = json_decode(auditRows('order.item_removed')[0]['details'], true);
+    same([$total, $total - $price, '1 × Butter Croissant'], [$a['total_from'], $a['total_to'], $a['item']]);
+    same(409, $off($croissant)->status, 'only once');
+    $k = json_decode(pollKitchen($was)->body, true);
+    truthy($k['changed'] && str_contains($k['html'], "Taken off. Don't make it."), 'kitchen');
+    same(409, tap($croissant, 'preparing')->status, 'and it cannot be started');
+    $c = get("/order/$token")->body;
+    truthy(str_contains($c, 'Not available') && str_contains($c, peso($total - $price)) && !str_contains($c, peso($total)), 'customer page');
+    truthy(Orders::statusUpdatedAt($o) >= $before, 'which refreshes by itself');
+    truthy(str_contains(get('/staff')->body, '(taken off)') && str_contains(get("/pos/orders/$o")->body, 'Taken off'), 'orders screen and POS');
+    // The rest is ready, so the order is.
+    tapAll($o, 'preparing');
+    tap($latte, 'ready');
+    same([200, 'ready'], [$off($americano)->status, statusOf($o)], 'the last unfinished item taken off');
+    same('This is the only item left. Cancel the order instead.', messageOf($off($latte)));
+    // Paying: an old total is refused, then the slip, summary and check agree.
+    $now = (int) lastOrder()['total'];
+    $old = staffPost("/pos/orders/$o/pay", ['key' => aKey(), 'total' => (string) $total, 'method' => 'cash', 'cash_given' => '1000']);
+    truthy($old->status === 422 && str_contains($old->body, 'changed to ' . peso($now)) && countOf('payments') === 0, 'the cashier saw the old total');
+    same(303, staffPost("/pos/orders/$o/pay", ['key' => aKey(), 'total' => (string) $now, 'method' => 'cash', 'cash_given' => '1000', 'pick_up' => '1'])->status);
+    truthy(!str_contains(get("/pos/orders/$o/receipt")->body, 'Croissant'), 'not on the slip');
+    $s = Summary::forDay(manila('2026-12-01'));
+    same([$now * 100, ['Matcha Latte']], [$s['sales'], array_column($s['top'], 'name')]);
+    same([], \Tto\Payment\Reconciliation::forDay(manila('2026-12-01')));
+    same(409, $off($latte)->status, 'not after pickup');
+    Clock::fix(null);
+});
+
+check('ITEM TAKEN OFF, PAID: only with its refund, by a manager, in one step', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = kitchenSession();
+    posAdd('Matcha Latte', 'hot');
+    posAdd('Butter Croissant', null, [], 2); // ₱190
+    staffPost('/pos/pay', payForm());
+    $o = (int) lastOrder()['id'];
+    $total = (int) lastOrder()['total'];
+    [$latte, $croissant] = array_map('intval', array_column(Orders::items($o), 'id'));
+    $p = (int) Payments::forOrder($o)['id'];
+    $r = staffPost("/staff/orders/$o/remove-item", ['item' => (string) $croissant, 'reason' => 'unavailable', 'version' => '0', '_ajax' => '1']);
+    truthy($r->status === 409 && str_contains(messageOf($r), 'is paid'), 'not on the orders screen');
+    $post = static fn (array $with = []) => staffPost("/admin/payments/$p/remove-item", $with + ['form' => 'remove', 'item' => (string) $croissant, 'reason' => 'unavailable', 'version' => (string) orderVersion($o), 'key' => aKey()]);
+    same(403, $post()->status, 'a cashier cannot');
+    asRole($me, 'manager');
+    truthy(str_contains(get("/admin/payments/$p")->body, 'Take one item off'), 'offered');
+    foreach (['no reason' => ['reason' => 'quality'], 'no item' => ['item' => '99'], 'an old page' => ['version' => '7'], 'no key' => ['key' => '']] as $what => $with) {
+        same(422, $post($with)->status, $what);
+    }
+    same([0, ['queued', 'queued']], [countOf('refunds'), itemStatuses($o)], 'refused: nothing saved');
+    $key = aKey();
+    same([303, 303], [$post(['key' => $key])->status, $post(['key' => $key])->status], 'the same form twice');
+    same([[$croissant, 19000, 'unavailable']], Db::pdo()->query('SELECT order_item_id, amount_centavos, reason FROM refunds')->fetchAll(PDO::FETCH_NUM), 'one refund, of its price');
+    same([['new', 'partially_refunded', null], ['queued', 'cancelled'], $total], [orderRow($o), itemStatuses($o), (int) lastOrder()['total']], 'the order goes on');
+    truthy(str_contains(get("/admin/payments/$p")->body, 'Butter Croissant, item not available'), 'in the payment history');
+    truthy(str_contains(get("/pos/orders/$o/receipt")->body, 'Butter Croissant'), 'the slip still shows what was paid, and the refund');
+    $c = get('/order/' . lastOrder()['public_token'])->body;
+    truthy(str_contains($c, 'Not available, refunded') && str_contains($c, 'Part of this payment was given back.'), 'customer page');
+    same(422, $post(['item' => (string) $latte])->status, 'the last item stays');
+    tapAll($o, 'preparing');
+    tap($latte, 'preparing');
+    tap($latte, 'ready');
+    same('ready', statusOf($o));
+    $s = Summary::forDay(manila('2026-12-01'));
+    same([$total * 100, 19000], [$s['sales'], $s['refunds']]);
+    same([], \Tto\Payment\Reconciliation::forDay(manila('2026-12-01')));
+
+    // Too much was refunded before: the item's price can't be given back, so nothing happens.
+    [$o, [$a]] = threeItems();
+    payFor($o, $me);
+    $p = (int) Payments::forOrder($o)['id'];
+    PaymentService::refund($p, (int) lastOrder()['total'] * 100 - 5000, 'quality', '', true, aKey(), $me);
+    $r = PaymentService::refundItem($p, $a, orderVersion($o), 'unavailable', true, aKey(), $me);
+    same([false, 'queued'], [$r['ok'], itemStatuses($o)[0]], $r['message']);
+    [$o, [$a]] = threeItems();
+    payFor($o, $me);
+    same(false, PaymentService::refundItem((int) Payments::forOrder($o)['id'], $a, orderVersion($o), 'unavailable', false, aKey(), $me)['ok'], 'GCash is sent back first');
+    Clock::fix(null);
+});
+
+check('ITEM TAKEN OFF at the same moment as a payment or a tap; undo keeps the records', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = kitchenSession();
+    $pdo = Db::pdo();
+    [$o, [$a, $b, $c]] = threeItems();
+    $total = (int) lastOrder()['total'];
+    $gcash = ['method' => 'gcash', 'cash_given' => null, 'reference' => null, 'confirmed' => true];
+    $pdo->beginTransaction();
+    same(true, OrderService::removeItem($o, $c, 0, 'unavailable', $me)['ok']);
+    $wait = workElsewhere(['pay' => $o, 'payment' => $gcash, 'key' => aKey(), 'user' => $me, 'shown_total' => $total]);
+    $pdo->commit();
+    same([false, 0], [$wait()['ok'], countOf('payments')], 'taken off first: the old total is not taken');
+    $pdo->beginTransaction();
+    same(true, PaymentService::record($o, $gcash, aKey(), $me, null, 'pos')['ok']);
+    $wait = workElsewhere(['remove' => $o, 'item_id' => $b, 'version' => orderVersion($o), 'user' => $me]);
+    $pdo->commit();
+    same([false, ['queued', 'queued', 'cancelled']], [$wait()['ok'], itemStatuses($o)], 'paid first: only with a refund');
+    $pdo->beginTransaction();
+    OrderService::changeItem($a, 0, 'preparing', new Actor('team', $me, 'kitchen'));
+    $wait = workElsewhere(['remove' => $o, 'item_id' => $a, 'version' => 1, 'user' => $me]);
+    $pdo->commit();
+    same([false, 'preparing'], [$wait()['ok'], itemStatuses($o)[0]], 'started meanwhile');
+    $was = $pdo->query('SELECT * FROM order_item_events')->fetchAll();
+    foreach (['0023_add_item_removal', '0022_add_item_preparation'] as $f) {
+        foreach (Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$f.sql")) as $sql) {
+            $pdo->exec($sql);
+        }
+    }
+    (new Migrator($pdo, TTO_PUBLIC . '/migrations'))->migrate();
+    same($was, $pdo->query('SELECT * FROM order_item_events')->fetchAll(), 'who took it off, and why, survives undo and upgrade');
+    same('cancelled', itemStatuses($o)[2]);
+    Clock::fix(null);
+});

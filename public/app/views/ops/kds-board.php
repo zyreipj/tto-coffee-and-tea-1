@@ -18,7 +18,7 @@ $cols = $show === 'open' ? Status::KITCHEN_LABELS : array_intersect_key(Status::
 <?php foreach ($cancelled as $o): ?><p class="kds-stop"><?= icon('alert') ?><span><b><?= e($o['order_number']) ?> cancelled. <?= $o['from_status'] === 'new' ? "Don't make it." : 'Stop making it.' ?></b> <?= e($list($o['items'])) ?> <span class="kds-at">at <?= e(Board::when((string) $o['changed_at'])) ?></span></span></p><?php endforeach; ?>
 <?php if ($show === 'done'): ?>
 <?php if ($done === []): ?><p class="kds-empty">Nothing finished yet today.</p><?php else: ?><ul class="kds-done"><?php foreach ($done as $o): ?>
-<li><b><?= e($o['order_number']) ?></b><span><?= e($list($o['items'])) ?></span><span class="pill <?= $o['status'] === 'cancelled' ? 'cancelled' : 'ready' ?>"><?= e(Status::LABELS[$o['status']]) ?></span><span><?= e(Board::when((string) $o['finished_at'])) ?></span></li>
+<li><b><?= e($o['order_number']) ?></b><span><?= e($list($o['status'] === 'cancelled' ? $o['items'] : array_filter($o['items'], static fn (array $i): bool => $i['prep_status'] !== 'cancelled'))) ?></span><span class="pill <?= $o['status'] === 'cancelled' ? 'cancelled' : 'ready' ?>"><?= e(Status::LABELS[$o['status']]) ?></span><span><?= e(Board::when((string) $o['finished_at'])) ?></span></li>
 <?php endforeach; ?></ul><?php endif; ?>
 <?php else: ?>
 <div class="kds<?= $show === 'open' ? '' : ' kds-one' ?>">

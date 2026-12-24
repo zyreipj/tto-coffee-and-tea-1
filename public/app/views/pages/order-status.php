@@ -58,7 +58,7 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <div class="panel mt-lg"><h2 class="h-md">Your order</h2>
 <?php foreach ($order['items'] as $it): ?>
 <?php $bits = []; if ($it['temperature']) { $bits[] = $tempLabel[$it['temperature']]; } foreach ($it['extras'] as $x) { $bits[] = mb_strtolower($x['extra_name']); } $d = $bits ? ucfirst(implode(', ', $bits)) : ''; if ($it['note'] !== '') { $d .= ($d !== '' ? '. ' : '') . 'Note: “' . $it['note'] . '”'; } ?>
-<div class="line"><div><b><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></b><?php if ($d !== ''): ?><div class="muted xs"><?= e($d) ?></div><?php endif; ?></div><span><?= e(peso((int) $it['line_total'])) ?></span></div>
+<div class="line"><div><b><?= ($gone = $it['removed_reason'] !== null) ? '<s>' : '' ?><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?><?= $gone ? '</s>' : '' ?></b><?php if ($gone): ?><div class="small"><?= $it['removed_reason'] === 'unavailable' ? 'Not available' : 'Taken off your order' ?><?= (int) $it['was_refunded'] === 1 ? ', refunded' : '' ?></div><?php endif; ?><?php if ($d !== ''): ?><div class="muted xs"><?= e($d) ?></div><?php endif; ?></div><span><?= $gone && (int) $it['was_refunded'] === 0 ? '' : e(peso((int) $it['line_total'])) ?></span></div>
 <?php endforeach; ?>
 <div class="total"><span><?= $refunded ? 'Refunded' : ($status === 'cancelled' ? 'Total (not charged)' : ($isPaid ? 'Paid' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup'))) ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
 <?php if (($order['payment_status'] ?? null) === 'partially_refunded'): ?><p class="muted small">Part of this payment was given back.</p><?php endif; ?>

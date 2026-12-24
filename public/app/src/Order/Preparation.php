@@ -20,6 +20,9 @@ final class Preparation
     /** One tap per item. "ready" to "preparing" is the undo. Cancelling goes through OrderService only. */
     public const TRANSITIONS = ['queued' => ['preparing'], 'preparing' => ['ready'], 'ready' => ['preparing']];
 
+    /** Why one item is taken off an order. The keys are also refund reasons (PaymentService::REFUND_REASONS). */
+    public const REMOVAL_REASONS = ['unavailable' => 'It ran out', 'cancelled' => "The customer doesn't want it any more", 'wrong_item' => 'It was the wrong item'];
+
     /** Setting => [label, default]. Demo settings, edited on Opening hours. */
     public const TIMES = [
         'kitchen_waiting_minutes' => ['Counter orders are "Waiting long" after', 10],
@@ -56,6 +59,12 @@ final class Preparation
     {
         $p = self::progress($items);
         return $p['total'] > 1 ? "{$p['ready']} of {$p['total']} ready" : null;
+    }
+
+    /** Whether one item can be taken off: the order is open and another item stays. @param list<array<string,mixed>> $items */
+    public static function canRemove(string $orderStatus, array $items): bool
+    {
+        return in_array($orderStatus, Status::ACTIVE, true) && self::progress($items)['total'] > 1;
     }
 
     /** @return array<string,int> */
