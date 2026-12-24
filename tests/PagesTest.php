@@ -66,7 +66,7 @@ check('CONTENT MATCHES what the client supplied: menu items, prices, café detai
         }
     }
     $home = page('/')->body;
-    foreach (array_merge(\Tto\Pages\PagesController::FAVOURITES, \Tto\Pages\PagesController::TAKE_HOME) as $name) {
+    foreach (['Classic Spanish Latte', 'Caramel Macchiato', 'Strawberry Matcha', 'Classic Cinnamon Roll', 'Matcha Latte', 'House Blend', 'Sunrise Arabica', 'Midnight Espresso', 'Breakfast Tea'] as $name) {
         $it = $items[$name] ?? null;
         truthy($it !== null, "$name is in the client's menu");
         truthy(str_contains($home, e($name)) && str_contains($home, e($it['desc'])) && str_contains($home, '₱' . number_format((int) $it['price'])), "home shows $name with the supplied description and price");
@@ -134,7 +134,7 @@ check('the Add buttons on the home page work like the menu (options, direct add,
     $r = App::handle(new Request('POST', '/cart/add', $post, [], '198.51.100.77'));
     same([303, '/#added'], [$r->status, $r->headers['Location'] ?? ''], 'back to the home page after adding');
     truthy(str_contains(page('/')->body, 'Added House Blend to your order.'), 'with a confirmation');
-    Db::pdo()->exec("UPDATE products SET is_sold_out = 1 WHERE name = 'Caramel Macchiato'");
+    \Tto\Menu\Menu::setSoldOut(pid('Caramel Macchiato'), true);
     truthy(str_contains(page('/')->body, 'Sold out today'), 'sold out shows on the home page');
     Clock::fix(new DateTimeImmutable('2026-12-01 22:00', new DateTimeZone('Asia/Manila')));
     truthy(str_contains(page('/')->body, 'disabled aria-label="Add House Blend: online ordering is closed"'), 'Add is off while ordering is closed');

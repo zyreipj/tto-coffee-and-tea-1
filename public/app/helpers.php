@@ -45,6 +45,13 @@ function thumb_url(string $photoPath): string
     return url(is_string($thumb) && $thumb !== $photoPath && is_file(TTO_PUBLIC . '/' . $thumb) ? $thumb : $photoPath);
 }
 
+/** A name as part of a link: "Café Americano" -> "cafe-americano". Empty when nothing usable is left. */
+function slug(string $name): string
+{
+    $s = strtr(mb_strtolower($name), ['á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a', 'å' => 'a', 'ç' => 'c', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'ö' => 'o', 'õ' => 'o', 'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', "'" => '', '’' => '']);
+    return trim((string) preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+}
+
 /** Peso amount, whole pesos: 1234 -> ₱1,234 */
 function peso(int $amount): string
 {

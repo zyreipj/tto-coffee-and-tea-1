@@ -21,6 +21,8 @@ final class Icons
         'pause' => '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
         'bell' => '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
         'note' => '<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/>',
+        'up' => '<path d="m6 14.5 6-6 6 6"/>',
+        'down' => '<path d="m6 9.5 6 6 6-6"/>',
         'plus' => '<path d="M12 5v14M5 12h14"/>',
         'minus' => '<path d="M5 12h14"/>',
         'cash' => '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',

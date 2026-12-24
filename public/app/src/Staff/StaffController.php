@@ -68,7 +68,7 @@ final class StaffController
     {
         $id = (int) ($params['id'] ?? 0);
         $p = Menu::product($id);
-        if ($p === null || (int) $p['is_active'] !== 1) {
+        if ($p === null || (int) $p['is_shown'] !== 1) {
             return self::done($req, false, 'That item isn\'t on the menu.', 404);
         }
         $sold = $req->input('sold_out') === '1';

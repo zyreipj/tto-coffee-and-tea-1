@@ -28,10 +28,13 @@ final class Menu
      */
     public static function grouped(bool $onlyShown): array
     {
-        $where = $onlyShown ? 'WHERE p.is_active = 1' : '';
+        $where = $onlyShown ? 'WHERE p.is_active = 1 AND c.is_active = 1' : '';
+        // Customers see only extras that are offered now; the editor needs the hidden ones too.
+        $extras = $onlyShown ? '(product_extras pe JOIN extras x ON x.id = pe.extra_id AND x.is_active = 1)' : 'product_extras pe';
         $rows = Db::pdo()->query(
-            "SELECT p.*, GROUP_CONCAT(pe.extra_id ORDER BY pe.extra_id) AS extra_ids
-             FROM products p LEFT JOIN product_extras pe ON pe.product_id = p.id
+            'SELECT p.*, ' . Availability::IS_SOLD_OUT . ", GROUP_CONCAT(pe.extra_id ORDER BY pe.extra_id) AS extra_ids
+             FROM products p JOIN categories c ON c.id = p.category_id " . Availability::join() . "
+             LEFT JOIN $extras ON pe.product_id = p.id
              $where GROUP BY p.id ORDER BY p.sort_order, p.id"
         )->fetchAll();
         $byCat = [];
@@ -50,10 +53,14 @@ final class Menu
         return $out;
     }
 
-    /** @return array<string,mixed>|null */
+    /**
+     * One item. is_shown is 1 only when both the item and its group are on the menu, and
+     * is_sold_out is about today. @return array<string,mixed>|null
+     */
     public static function product(int $id): ?array
     {
-        $s = Db::pdo()->prepare('SELECT * FROM products WHERE id = ?');
+        $s = Db::pdo()->prepare('SELECT p.*, ' . Availability::IS_SOLD_OUT . ', (p.is_active = 1 AND c.is_active = 1) AS is_shown
+            FROM products p JOIN categories c ON c.id = p.category_id ' . Availability::join() . ' WHERE p.id = ?');
         $s->execute([$id]);
         $p = $s->fetch();
         if (!$p) {
@@ -126,7 +133,6 @@ final class Menu
             'allows_iced' => !empty($in['allows_iced']) ? 1 : 0,
             'allows_blended' => !empty($in['allows_blended']) ? 1 : 0,
             'is_active' => !empty($in['is_active']) ? 1 : 0,
-            'is_sold_out' => !empty($in['is_sold_out']) ? 1 : 0,
             'extra_ids' => $chosen,
         ]];
     }
@@ -135,7 +141,7 @@ final class Menu
     public static function save(array $d, ?int $id, ?string $photoPath): int
     {
         return Db::tx(static function (\PDO $pdo) use ($d, $id, $photoPath): int {
-            $cols = ['category_id', 'name', 'description', 'price', 'allows_hot', 'allows_iced', 'allows_blended', 'is_active', 'is_sold_out'];
+            $cols = ['category_id', 'name', 'description', 'price', 'allows_hot', 'allows_iced', 'allows_blended', 'is_active'];
             $vals = array_map(static fn ($c) => $d[$c], $cols);
             if ($photoPath !== null) {
                 $cols[] = 'photo_path';
@@ -143,10 +149,12 @@ final class Menu
                 $cols[] = 'photo_crop';
                 $vals[] = 'center';
             }
-            if ($id === null) {
-                $sort = (int) $pdo->query('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM products WHERE category_id = ' . (int) $d['category_id'])->fetchColumn();
+            $before = $id === null ? null : self::product($id);
+            if ($before === null || (int) $before['category_id'] !== (int) $d['category_id']) { // new here: goes last
                 $cols[] = 'sort_order';
-                $vals[] = $sort;
+                $vals[] = (int) $pdo->query('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM products WHERE category_id = ' . (int) $d['category_id'])->fetchColumn();
+            }
+            if ($id === null) {
                 $pdo->prepare('INSERT INTO products (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute($vals);
                 $id = (int) $pdo->lastInsertId();
             } else {
@@ -159,12 +167,13 @@ final class Menu
             foreach ($d['extra_ids'] as $x) {
                 $ins->execute([$id, $x]);
             }
+            MenuList::record('product', $id, $before, $d);
             return $id;
         });
     }
 
     public static function setSoldOut(int $id, bool $soldOut): void
     {
-        Db::pdo()->prepare('UPDATE products SET is_sold_out = ? WHERE id = ?')->execute([$soldOut ? 1 : 0, $id]);
+        Availability::setSoldOut($id, $soldOut);
     }
 }

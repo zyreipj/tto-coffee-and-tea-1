@@ -120,13 +120,13 @@ check('SOLD-OUT items cannot be added, and an item sold out after adding blocks 
         return 'skip';
     }
     newCustomer();
-    Db::pdo()->exec("UPDATE products SET is_sold_out = 1 WHERE name = 'Blueberry Cheesecake'");
+    \Tto\Menu\Menu::setSoldOut(pid('Blueberry Cheesecake'), true);
     $r = customerPost('/cart/add', ['product_id' => (string) pid('Blueberry Cheesecake')]);
     same(422, $r->status);
     truthy(str_contains($r->body, 'Blueberry Cheesecake is sold out today'), 'clear message');
     same([], Cart::lines());
     Cart::add(pid('Almond Danish'), null, [], 1, '');
-    Db::pdo()->exec("UPDATE products SET is_sold_out = 1 WHERE name = 'Almond Danish'");
+    \Tto\Menu\Menu::setSoldOut(pid('Almond Danish'), true);
     $before = orderCount();
     $r = customerPost('/order', checkoutForm());
     same(422, $r->status);

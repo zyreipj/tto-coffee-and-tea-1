@@ -93,7 +93,7 @@ check('the public menu reads from the database: a change in the database shows o
     truthy(str_contains($page->body, 'Test Renamed Latte') && str_contains($page->body, '₱999'), 'shows the database change');
     truthy(!str_contains($page->body, 'Classic Spanish Latte'), 'old name gone, so it was never hardcoded');
     Db::pdo()->exec("UPDATE products SET is_active = 0 WHERE name = 'House Blend'");
-    Db::pdo()->exec("UPDATE products SET is_sold_out = 1 WHERE name = 'Blueberry Cheesecake'");
+    Menu::setSoldOut((int) productByName('Blueberry Cheesecake')['id'], true);
     $page = get('/menu');
     truthy(!str_contains($page->body, 'House Blend'), 'hidden item not shown');
     truthy(str_contains($page->body, 'Sold out today'), 'sold out shown');

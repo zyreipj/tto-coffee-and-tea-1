@@ -218,3 +218,11 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .order-list a b{color:var(--brass-text);text-decoration:underline;text-underline-offset:3px}
 .field .check{display:flex;gap:var(--s3);align-items:flex-start;font-weight:400;min-height:44px;cursor:pointer}
 .field .check input{width:24px;height:24px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--espresso)}
+
+/* DineFlow Phase 3: menu screens */
+.sub-nav{display:flex;gap:var(--s2);margin-bottom:var(--s4);flex-wrap:wrap}
+.sub-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s4);border-radius:999px;border:1.5px solid var(--line);background:var(--white);color:var(--espresso);font-weight:600;text-decoration:none}
+.sub-nav a[aria-current]{background:var(--espresso);border-color:var(--espresso);color:var(--crema)}
+.move{display:flex;gap:4px;margin:0}
+.move .mini-step{width:44px;height:44px;cursor:pointer}
+.move .mini-step:disabled{opacity:.35;cursor:default}

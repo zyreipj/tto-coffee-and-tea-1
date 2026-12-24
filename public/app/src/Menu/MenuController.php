@@ -37,7 +37,7 @@ final class MenuController
             $item = Menu::product($editId);
         }
         if ($item === null) {
-            $item = ['id' => null, 'name' => '', 'description' => '', 'price' => '', 'category_id' => 0, 'allows_hot' => 0, 'allows_iced' => 0, 'allows_blended' => 0, 'is_active' => 1, 'is_sold_out' => 0, 'extra_ids' => [], 'photo_path' => null, 'photo_crop' => 'center'];
+            $item = ['id' => null, 'name' => '', 'description' => '', 'price' => '', 'category_id' => 0, 'allows_hot' => 0, 'allows_iced' => 0, 'allows_blended' => 0, 'is_active' => 1, 'extra_ids' => [], 'photo_path' => null, 'photo_crop' => 'center'];
         }
         return Response::html(View::render('admin/menu', [
             'title' => 'Menu',
@@ -78,6 +78,12 @@ final class MenuController
         return Response::redirect(url('/admin/menu'));
     }
 
+    public static function move(Request $req, array $params): Response
+    {
+        MenuList::move('products', (int) $params['id'], $req->input('to') === 'up', 'category_id');
+        return Response::redirect(url('/admin/menu') . '#item-' . (int) $params['id']);
+    }
+
     private static function persist(Request $req, ?int $id): Response
     {
         $v = Menu::validate($req->post, $id);
@@ -95,20 +101,15 @@ final class MenuController
             return self::editor($req, $errors, $old, 422);
         }
         $previous = $id ? Menu::product($id) : null;
-        $savedId = \Tto\Db::tx(static function () use ($v, $id, $photo, $previous): int {
-            $savedId = Menu::save($v['data'], $id, $photo['path'] ?? null);
-            $price = (int) $v['data']['price'];
-            if ($previous === null) {
-                \Tto\Audit\Audit::record('product.created', 'product', $savedId, ['name' => $v['data']['name'], 'price' => $price]);
-            } elseif ((int) $previous['price'] !== $price) {
-                \Tto\Audit\Audit::record('product.price_changed', 'product', $savedId, ['name' => $v['data']['name'], 'from' => (int) $previous['price'], 'to' => $price]);
-            }
-            return $savedId;
-        });
+        $savedId = Menu::save($v['data'], $id, $photo['path'] ?? null);
         if (isset($photo['path']) && $previous) {
             Photo::deleteUploaded($previous['photo_path']);
         }
-        Session::flash(($id ? 'Saved ' : 'Added ') . $v['data']['name'] . '.');
+        $message = ($id ? 'Saved ' : 'Added ') . $v['data']['name'] . '.';
+        if ($previous && !isset($photo['path']) && $previous['photo_crop'] === 'bottom' && $previous['name'] !== $v['data']['name']) {
+            $message .= ' Its photo still has the old name printed in it, so upload a new one.';
+        }
+        Session::flash($message);
         return Response::redirect(url('/admin/menu') . '?edit=' . $savedId);
     }
 }

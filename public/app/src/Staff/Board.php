@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tto\Staff;
 
 use Tto\Db;
+use Tto\Menu\Availability;
 use Tto\Order\Orders;
 use Tto\Settings;
 
@@ -59,7 +60,7 @@ final class Board
     {
         $pdo = Db::pdo();
         $hist = (string) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM order_status_history')->fetchColumn();
-        $sold = implode(',', $pdo->query('SELECT id FROM products WHERE is_sold_out = 1 AND is_active = 1 ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN));
+        $sold = implode(',', array_column(array_filter(self::products(), static fn ($p) => (int) $p['is_sold_out'] === 1), 'id'));
         $state = \Tto\Cafe\Ordering::state(\Tto\Clock::now());
         return substr(hash('sha256', implode('|', [$hist, Settings::get('ordering_paused', '0'), $sold, $state['state'], $state['accepting'] ? 1 : 0])), 0, 20);
     }
@@ -136,6 +137,6 @@ final class Board
     /** @return list<array<string,mixed>> menu items shown to customers, for the sold-out panel */
     public static function products(): array
     {
-        return Db::pdo()->query('SELECT p.id, p.name, p.is_sold_out FROM products p JOIN categories c ON c.id = p.category_id WHERE p.is_active = 1 ORDER BY c.sort_order, c.id, p.sort_order, p.id')->fetchAll();
+        return Db::pdo()->query('SELECT p.id, p.name, ' . Availability::IS_SOLD_OUT . ' FROM products p JOIN categories c ON c.id = p.category_id ' . Availability::join() . ' WHERE p.is_active = 1 AND c.is_active = 1 ORDER BY c.sort_order, c.id, p.sort_order, p.id')->fetchAll();
     }
 }

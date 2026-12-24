@@ -47,7 +47,7 @@ final class Cart
     public static function add(int $productId, ?string $temperature, array $extraIds, int $quantity, string $note): ?string
     {
         $p = self::product($productId);
-        if ($p === null || (int) $p['is_active'] !== 1) {
+        if ($p === null || (int) $p['is_shown'] !== 1) {
             return "That item isn't on the menu.";
         }
         if ((int) $p['is_sold_out'] === 1) {
@@ -120,7 +120,7 @@ final class Cart
         foreach (self::lines() as $key => $l) {
             $p = self::product((int) $l['product_id']);
             $problem = null;
-            if ($p === null || (int) $p['is_active'] !== 1) {
+            if ($p === null || (int) $p['is_shown'] !== 1) {
                 $problem = 'This item is no longer on the menu. Remove it to send your order.';
             } elseif ((int) $p['is_sold_out'] === 1) {
                 $problem = $p['name'] . ' is sold out now. Remove it to send your order.';
@@ -164,9 +164,7 @@ final class Cart
     /** @return array<string,mixed>|null */
     public static function product(int $id): ?array
     {
-        $s = Db::pdo()->prepare('SELECT * FROM products WHERE id = ?');
-        $s->execute([$id]);
-        return $s->fetch() ?: null;
+        return \Tto\Menu\Menu::product($id);
     }
 
     /** @return list<string> e.g. ['hot','iced'] */

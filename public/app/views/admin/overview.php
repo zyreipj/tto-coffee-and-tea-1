@@ -3,7 +3,7 @@
 defined('TTO_PUBLIC') || exit;
 $links = [
     ['/staff', 'Orders', 'New and active online orders, sold-out items and the pause switch.', 'orders.manage'],
-    ['/admin/menu', 'Menu', 'Items, prices, photos and availability.', 'menu.manage'],
+    ['/admin/menu', 'Menu', 'Items, groups, extras, prices and photos.', 'menu.manage'],
     ['/admin/hours', 'Opening hours', 'When the café and online ordering are open.', 'hours.manage'],
     ['/admin/summary', 'Daily summary', 'Sales, top items and cancelled orders for any day.', 'reports.view'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],

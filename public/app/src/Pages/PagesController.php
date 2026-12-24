@@ -16,26 +16,23 @@ defined('TTO_PUBLIC') || exit;
 /** Home, About and Visit us (approved designs index, about, contact). */
 final class PagesController
 {
-    /** Items featured on the home page, as approved in the design. Hidden items are left out. */
-    public const FAVOURITES = ['Classic Spanish Latte', 'Caramel Macchiato', 'Strawberry Matcha', 'Classic Cinnamon Roll', 'Matcha Latte'];
-    public const TAKE_HOME = ['House Blend', 'Sunrise Arabica', 'Midnight Espresso', 'Breakfast Tea'];
-
     public static function home(Request $req): Response
     {
-        $byName = [];
+        // The approved picks, kept as item numbers in settings so a renamed item stays. Hidden items are left out.
+        $byId = [];
         foreach (Menu::grouped(true) as $g) {
             foreach ($g['items'] as $p) {
-                $byName[$p['name']] = $p;
+                $byId[(int) $p['id']] = $p;
             }
         }
-        $pick = static fn (array $names): array => array_values(array_filter(array_map(static fn ($n) => $byName[$n] ?? null, $names)));
+        $pick = static fn (string $setting): array => array_values(array_filter(array_map(static fn ($id) => $byId[(int) $id] ?? null, explode(',', \Tto\Settings::get($setting)))));
         return Response::html(View::render('pages/home', [
             'title' => 'Home',
             'active' => 'home',
             'canonical' => '/',
             'description' => "T'TO Coffee and Tea: coffee, tea and pastries in Santa Rosa, Laguna since 2021. See today's menu, order ahead for pickup and pay at the counter.",
-            'favourites' => $pick(self::FAVOURITES),
-            'takeHome' => $pick(self::TAKE_HOME),
+            'favourites' => $pick('home_favourites'),
+            'takeHome' => $pick('home_take_home'),
             'ordering' => Ordering::state(\Tto\Clock::now()),
             'week' => Hours::week(),
             'flash' => Session::exists() ? Session::takeFlash() : null,

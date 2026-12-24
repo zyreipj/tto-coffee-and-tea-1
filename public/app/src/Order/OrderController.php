@@ -26,7 +26,7 @@ final class OrderController
         $item = null;
         if (isset($req->query['item'])) {
             $p = Cart::product((int) $req->query['item']);
-            if ($p && (int) $p['is_active'] === 1) {
+            if ($p && (int) $p['is_shown'] === 1) {
                 $item = $p + ['temps' => Cart::temperatures($p), 'extras' => self::extrasFor((int) $p['id'])];
             }
         }
