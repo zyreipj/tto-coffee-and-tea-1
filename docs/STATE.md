@@ -2,20 +2,22 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved.
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is planned, not approved, and has no code yet; see [phases/PHASE-4.md](phases/PHASE-4.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** plan Phase 4 (order engine and customer ordering). Re-read its part of the master plan first. Start it in a new session.
+- **Next step:** after the Owner approves the Phase 4 plan, record the decisions in the decision log and build Part A.
 
 ## Waiting on the Owner
 
-1. The final privacy, terms and order policy wording (all marked drafts).
-2. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+1. Approval of the [Phase 4 plan](phases/PHASE-4.md) and its three decisions: accepting orders, customers cancelling online, when payments are recorded.
+2. The final privacy, terms and order policy wording (all marked drafts).
+3. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
 
 - Routes name a permission, not a role. A new team route without one is public.
 - Read sold out through `Menu` or `Menu\Availability`, never from `products.is_sold_out`; that column is only for the earlier code.
 - Ordering checks use `is_shown` (item and group), not `is_active`.
+- MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.
 - The live site is also the published case study. Never deploy DineFlow over it.
