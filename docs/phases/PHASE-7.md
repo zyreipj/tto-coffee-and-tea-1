@@ -54,7 +54,7 @@ This is kept, not built again.
 - **One reward per order.** Its name and value are copied to the order, so later changes don't alter it. Once used, a reward can be hidden or renamed but its value can't change; the café makes a new one instead.
 - **Online:** a signed-in customer picks a reward on the order page and sees the reward and the new total before sending. Points are taken when the order is saved. If anything changed, nothing is saved and the page says why.
 - **At the counter:** the customer opens the reward in their account and gets a six-digit code (decision 3). It works once, for 5 minutes. The cashier types it, and the account and the reward are added to the order. Points are taken only when the sale is saved. Without a phone at hand, the customer can still collect, but not use a reward.
-- **The order** keeps its total as the amount to pay, and stores the discount beside it. So a payment still always equals the order's total. The POS, order page, order slip and payment details show the items, the reward and the total.
+- **The order** keeps its total as the amount to pay, and stores the discount beside it, in whole pesos like the total. Item prices stay at the menu price; the discount is not split over the items. So a payment still always equals the order's total. The POS, order page, order slip and payment details show the items, the reward and the total.
 - **Orders worth ₱0:** at the counter or at pickup, the cashier taps "Nothing to pay". This saves a ₱0 payment marked "Reward", so the pickup rule, history and checks work as for any order. It counts as neither cash nor GCash.
 - **The kitchen** sees the item like any other, without the reward.
 
@@ -90,7 +90,7 @@ This is the same whether the change comes from the orders screen, the POS, the o
 - **Refunds are always money really paid.** The value of a reward is never given out as cash.
 - **Taking an item off a discounted order:** the server works out what is left to pay without the item, keeping the reward but never more than the remaining items. Unpaid: that becomes the total. Paid: the refund is the difference, and the order's total stays. The total never goes up.
 - **If that would leave a paid order at ₱0,** taking the item off is refused with the reason. A full refund cancels the order and returns the reward, and the rest can be ordered again.
-- **Taking off an item the reward paid for completely** gives back no money, so no refund is recorded, only the item and the returned reward.
+- **Taking off an item the reward paid for completely** gives back no money, so no refund is recorded, only the item and the returned reward. It still counts as sold in the top items, like any item taken off after payment.
 - **An unfinished ₱0 order** can be cancelled from the orders screen on any day, because no money was taken. After pickup, a manager voids it the same day, as with other payments.
 - **Returned rewards** keep their own last day. A returned reward doesn't extend a campaign.
 
@@ -112,8 +112,8 @@ This is the same whether the change comes from the orders screen, the POS, the o
 ## Daily summary and checks
 
 - **Sales stay the money taken,** so they are already after rewards. A separate line shows "Given as rewards", so it is never mixed up with sales or refunds.
-- **₱0 orders** are counted on their own and left out of the average. Top items stay at menu prices, before rewards.
-- **"Payments and orders"** also reports: a discount without a used reward, or the reverse; an order whose items minus its discount don't match its total; and an order whose points or stickers don't match its payment.
+- **₱0 orders** are counted on their own and left out of the average, because they would pull it down. The Phase 9 plan counts every paid order in its average, so that definition is updated when Phase 9 is built. Top items stay at menu prices, before rewards.
+- **"Payments and orders"** also reports: a discount without a reward record, or the reverse; an order whose items minus its discount don't match its total; and an order whose points or stickers don't match its payment.
 - **The points page** reports any balance that differs from its ledger. These checks only report. They never correct a record.
 - Reports over longer periods stay in Phase 9.
 
@@ -135,12 +135,13 @@ New, additive migrations, each with an undo script of the same name in `scripts/
 
 | Migration | Adds | Undo |
 |---|---|---|
-| `0024_create_points` (Part A) | `loyalty_rules`, `loyalty_accounts`, `loyalty_transactions`; the rules version on `orders`; the menu group on `order_items`; both permissions | Removes the permissions. Removes the rest only when no points were ever given |
+| `0024_create_points` (Part A) | `loyalty_rules`, `loyalty_accounts`, `loyalty_transactions`; the rules version on `orders`; `order_items.category_id`, the menu group; both permissions | Removes the permissions. Removes the rest only when no points were ever given |
 | `0025_create_rewards` (Part B) | `loyalty_rewards`, `reward_redemptions`, `reward_codes`; `orders.discount` | Removes them only when no reward was ever used, because they explain a total |
 | `0026_create_sticker_campaigns` (Part C) | `sticker_campaigns`, `campaign_enrollments`, `sticker_transactions`, `sticker_rewards`; the card reward on `reward_redemptions` | Removes them only when nobody ever joined a campaign |
 
 - **Orders open during the upgrade** don't collect, because no rules were in force when they were placed. Nothing is made up for old orders.
 - **Undoing Part B's code:** first finish or cancel open orders that have a reward. The earlier code reads the right total, but taking an item off would use the menu price.
+- **Phase 9** has its own plan ([PHASE-9.md](PHASE-9.md)), which also asks for `order_items.category_id` and lists what its reports need from this phase. Whichever phase is built first adds the column, and the other skips it.
 - **Branches:** points and rules are shared by all branches. Each ledger row records its branch.
 - **The suggested settings** are added as editable data, with points and the campaign switched off until someone turns them on.
 
