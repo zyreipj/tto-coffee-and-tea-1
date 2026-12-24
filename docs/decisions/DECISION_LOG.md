@@ -46,4 +46,8 @@ The Owner approved the Phase 2 result in chat. The privacy page stays a draft: i
 - **One drink size** and a simple list of extras stay. Sizes and "choose one" options can be added later.
 - **Terms and order policy** pages are added now as marked drafts. Their wording is not approved.
 
+## 25 Dec 2026: Phase 3 approved
+
+The Owner approved the Phase 3 result in chat. The privacy, terms and order policy pages stay drafts: their wording is not approved yet.
+
 Still pending: the business values in section 16 of the master plan.

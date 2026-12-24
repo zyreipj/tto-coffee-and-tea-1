@@ -112,7 +112,7 @@ These don't block the phase. Nothing is invented; the website leaves them out or
 
 ## Result, 25 Dec 2026
 
-Built and committed on `dineflow`. **[Pending Decision]** Waiting for the Owner's approval of the result.
+Built and committed on `dineflow`. **[Confirmed / Approved]** by the Owner on 25 Dec 2026.
 
 - Full suite: 118 passed, 0 failed, 0 skipped (107 before, 11 new). It covers every protected route against all four roles.
 - Upgrade, undo and upgrade again: tested, including items sold out today and yesterday, and a hidden group.
