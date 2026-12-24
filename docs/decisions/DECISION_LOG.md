@@ -109,3 +109,22 @@ The six suggested settings are approved as editable demo defaults, not café pol
 ## 25 Dec 2026: Phase 6 approved and closed
 
 "Approve Phase 6", by the Owner in chat. **[Confirmed / Approved]** Both parts, the kitchen screen and taking one item off an order, are approved with the choices listed in the [result](../phases/PHASE-6.md). The items under "Not checked" there stay open.
+
+## 25 Dec 2026: Phase 7 plan approved
+
+"Approve all", by the Owner in chat. **[Confirmed / Approved]** The [Phase 7 plan](../phases/PHASE-7.md) with its four proposals:
+
+- **Points and stickers are given** when the order is paid and picked up.
+- **Points are used** on a list of rewards with fixed prices, the same list for points and stickers.
+- **Using a reward at the counter** needs a one-time code from the customer's account.
+- **Points already spent on a refunded order:** the balance goes below zero, and new points fill it first.
+
+The ten suggested settings are approved as editable demo defaults, not café policy:
+
+- **Set up and corrections:** the owner and managers, at most 500 points per correction.
+- **Collecting:** 1 point for every ₱20, no smallest order, all four item groups. Points expire after 12 months without collecting or using any.
+- **Rewards:** ₱50 off an order of ₱200 or more for 100 points; a free drink up to ₱165 for 300 points. A full refund after pickup returns the used reward.
+- **Sticker campaign:** "Eight drinks, one free", at most 4 stickers per order, one card per customer, 30 days, and 30 more days to use the reward. An order can give both points and stickers.
+- **Unchanged:** the 24-month rule for closing accounts, with points mentioned in its email. General promotions are not built.
+
+Before real use: ask DTI about a promotion permit, and the accountant about rewards and ₱0 orders. The Phase 9 plan is not part of this approval.

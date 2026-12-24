@@ -1,6 +1,6 @@
 # Phase 7: Points and sticker cards
 
-Plan written 25 Dec 2026. **Waiting for the Owner's approval.** No code is written until then.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all four decisions on how it works and all ten suggested demo settings.
 
 ## Objective
 

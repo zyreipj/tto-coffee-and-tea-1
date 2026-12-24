@@ -4,9 +4,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
-- **Phase 7** (points, rewards, sticker cards): planned, waiting for approval: [phases/PHASE-7.md](phases/PHASE-7.md).
+- **Phase 7** (points, rewards, sticker cards): plan approved, nothing built yet: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves or changes the Phase 7 plan. No code before that. Then build Part A in a new session.
+- **Next step:** build Phase 7 Part A (collecting points) in a new session, then Parts B and C. The Owner approves the result.
 
 ## Waiting on the Owner
 
@@ -14,7 +14,8 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
-5. The Phase 7 plan: four decisions on how it works and ten business questions, each with a suggested demo setting.
+5. The Phase 9 plan (reports and activity records): [phases/PHASE-9.md](phases/PHASE-9.md). Building it waits for Phase 7.
+6. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
 
 ## Warnings
 
