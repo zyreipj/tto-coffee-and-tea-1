@@ -2,9 +2,9 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): Parts A and B are built and tested locally, waiting for the Owner's review; Part C (voids and refunds) isn't built; see [phases/PHASE-5.md](phases/PHASE-5.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): Parts A and B are built, tested locally and approved; Part C (voids and refunds) isn't built; see [phases/PHASE-5.md](phases/PHASE-5.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner reviews Parts A and B and answers the refund, void and typed-reason questions. Then build Part C in a new session.
+- **Next step:** the Owner decides on the recommended refund, void and typed-reason rules (asked in chat 25 Dec 2026). Then build Part C.
 
 ## Waiting on the Owner
 

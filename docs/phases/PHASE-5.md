@@ -184,7 +184,7 @@ Questions 3 and 4 are for the café's accountant: official invoices have their o
 
 ## Result of Parts A and B, 25 Dec 2026
 
-Built and committed on `dineflow` in two parts. **Waiting for the Owner's review.** Part C (voids and refunds) is not built.
+Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Part C (voids and refunds) is not built.
 
 - Full suite: 144 passed, 0 failed, 0 skipped (126 before, 18 new).
 - At the same moment, tested with a second process: the same counter sale sent twice, two payments for one order, and a payment while the order is being cancelled. At most one payment is recorded.

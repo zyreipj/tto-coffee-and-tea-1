@@ -73,3 +73,7 @@ The Owner approved the Phase 4 result in chat. Online cancelling stays off until
 The business questions in the plan were not answered. Parts A and B are built with the listed demo settings. Part C (voids and refunds) waits for the refund, void and typed-reason rules.
 
 Still pending: the business values in section 16 of the master plan.
+
+## 25 Dec 2026: Phase 5 Parts A and B approved
+
+"approved A and B", by the Owner in chat. **[Confirmed / Approved]** The Owner asked for a recommendation on the Part C rules (refunds, voids, typed reasons). They are not decided until the Owner approves them.
