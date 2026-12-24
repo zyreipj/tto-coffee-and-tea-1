@@ -2,15 +2,14 @@
 
 Updated 24 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built and tested locally; see [phases/PHASE-2.md](phases/PHASE-2.md). Waiting for the Owner's approval.
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step after approval:** plan Phase 3 (catalog and public website). Re-read its part of the master plan first. Start it in a new session.
+- **Next step:** plan Phase 3 (catalog and public website). Re-read its part of the master plan first. Start it in a new session.
 
 ## Waiting on the Owner
 
-1. Approve Phase 2.
-2. The final privacy wording (`/privacy` is a marked draft).
-3. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+1. The final privacy wording (`/privacy` is a marked draft).
+2. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
 

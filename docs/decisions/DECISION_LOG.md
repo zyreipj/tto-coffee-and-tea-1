@@ -33,4 +33,8 @@ The Owner looked at the screens locally and approved Phase 1 in chat. This cover
 - **D5, hosting method:** decided before anything goes online, instead of before Phase 2.
 - **Starting permissions:** the table in the [Phase 2 plan](../phases/PHASE-2.md), as editable demo defaults.
 
+## 24 Dec 2026: Phase 2 approved
+
+The Owner approved the Phase 2 result in chat. The privacy page stays a draft: its wording is not approved yet.
+
 Still pending: the business values in section 16 of the master plan.

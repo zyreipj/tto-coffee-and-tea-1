@@ -76,7 +76,7 @@ PIN sign-in, customer QR code, POS selling, points, the activity search screen, 
 
 ## Result, 24 Dec 2026
 
-Built and committed on `dineflow`. **[Awaiting Approval]**
+Built and committed on `dineflow`. **[Confirmed / Approved]** by the Owner on 24 Dec 2026.
 
 - Full suite: 107 passed, 0 failed, 0 skipped (91 before, 16 new). It covers every protected route against all four roles.
 - Upgrade, undo (`scripts/undo/`, newest first) and upgrade again: tested on a copy of the earlier database with existing accounts and an order.
