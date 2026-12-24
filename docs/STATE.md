@@ -2,9 +2,11 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md). Phase 6 (kitchen screen, and taking one item off an order): built, tested locally and approved; see [phases/PHASE-6.md](phases/PHASE-6.md).
+- **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
+- **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
+- **Phase 7** (points, rewards, sticker cards): planned, waiting for approval: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** plan Phase 7 (points, stickers, discounts), in a new session. No code before the Owner approves that plan.
+- **Next step:** the Owner approves or changes the Phase 7 plan. No code before that. Then build Part A in a new session.
 
 ## Waiting on the Owner
 
@@ -12,6 +14,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+5. The Phase 7 plan: four decisions on how it works and ten business questions, each with a suggested demo setting.
 
 ## Warnings
 
