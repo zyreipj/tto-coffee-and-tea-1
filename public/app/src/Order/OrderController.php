@@ -147,10 +147,30 @@ final class OrderController
             return \Tto\App::notFound();
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
+        $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
         $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true,
+            'canCancel' => $o['status'] === 'new' && OrderService::customersCanCancel(),
+            'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));
         $res->headers['Cache-Control'] = 'no-store, private'; // personal: never kept by a browser or proxy cache
         return $res;
+    }
+
+    /** POST /order/{token}/cancel. Public because guests have no account; the private link is the key. */
+    public static function cancel(Request $req, array $params): Response
+    {
+        if (!RateLimit::allow('cancel', $req->ip)) {
+            return RateLimit::tooMany(false);
+        }
+        $o = Orders::findByToken((string) ($params['token'] ?? ''));
+        if ($o === null) {
+            return \Tto\App::notFound();
+        }
+        $r = OrderService::cancelByCustomer($o);
+        if (!$r['ok'] && $r['status'] !== 'cancelled') { // already cancelled: the page says so
+            Session::flash($r['message'], 'error');
+        }
+        return Response::redirect(url('/order/' . $o['public_token']));
     }
 
     public const STATUS_POLL_MIN_SECONDS = 1.0; // P7: one request a second per session

@@ -32,6 +32,13 @@ final class Status
         'no_show' => 'Not picked up',
     ];
 
+    /** @param ?string $by from Orders::cancelledBy() */
+    public static function forCustomer(string $status, ?string $by): string
+    {
+        $who = ['customer' => 'Cancelled by you', 'team' => 'Cancelled by the café'];
+        return $status === 'cancelled' && isset($who[$by]) ? $who[$by] : (self::CUSTOMER_LABELS[$status] ?? $status);
+    }
+
     public static function canChange(string $from, string $to): bool
     {
         return in_array($to, self::TRANSITIONS[$from] ?? [], true);

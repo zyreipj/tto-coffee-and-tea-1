@@ -1,7 +1,7 @@
 <?php
 /**
  * The order board, rendered on the page and again for the polling endpoint (team/orders.php).
- * @var array<string, list<array>> $orders @var array $ordering @var list<array> $products
+ * @var array<string, list<array>> $orders @var list<array> $cancelled @var array $ordering @var list<array> $products
  */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
@@ -40,6 +40,7 @@ $next = [
 </div>
 <p class="muted xs switch-note" id="switch-note"><?= e($note) ?></p>
 
+<?php foreach ($cancelled as $c): ?><div class="notice error mb" data-cancelled="<?= (int) $c['id'] ?>"><?= icon('alert') ?><span><b><?= e($c['order_number']) ?></b> for <?= e($c['customer_name']) ?> was cancelled by the customer at <?= e(Board::when((string) $c['changed_at'])) ?>. Don't make it.</span></div><?php endforeach; ?>
 <div class="cols3">
 <?php foreach (Status::ACTIVE as $status): $list = $orders[$status]; ?>
 <section class="col" aria-labelledby="col-<?= e($status) ?>">

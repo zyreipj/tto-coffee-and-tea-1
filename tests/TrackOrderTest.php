@@ -56,8 +56,8 @@ check('ORDER PAGE shows the order and its current status, and updates on its own
     $c = makeOrder([['Butter Croissant', null, [], 1, '']], 'Ana Reyes', '2026-12-01 10:45');
     staffPost('/staff/orders/' . (int) $c['id'] . '/status', ['from_status' => 'new', 'to_status' => 'cancelled', 'reason' => 'unavailable', '_ajax' => '1']);
     $cp = orderPage((string) $c['public_token'])->body;
-    truthy(str_contains($cp, 'This order was cancelled.') && str_contains($cp, 'Reason: An item ran out') && str_contains($cp, 'Total (not charged)') && str_contains($cp, 'data-final'), 'cancelled page with the reason');
-    $seen[] = 'cancelled: This order was cancelled. Reason: An item ran out';
+    truthy(str_contains($cp, 'The café cancelled this order.') && str_contains($cp, 'Reason: An item ran out') && str_contains($cp, 'Total (not charged)') && str_contains($cp, 'data-final'), 'cancelled page with the reason');
+    $seen[] = 'cancelled: The café cancelled this order. Reason: An item ran out';
 
     $js = (string) file_get_contents(TTO_PUBLIC . '/assets/js/site.js');
     truthy(str_contains($js, 'var STATUS_MS = 10000') && str_contains($js, 'document.hidden') && str_contains($js, "hasAttribute('data-final')"), 'site.js checks every 10 s, only while visible, and stops at a final status');

@@ -56,7 +56,7 @@ final class Details
     /** @return array<string,string> every setting on the café details screen */
     public static function values(): array
     {
-        $v = ['cafe_address' => self::address(), 'cafe_phone' => self::phone(), 'cafe_details_are_samples' => self::areSamples() ? '1' : '0'];
+        $v = ['cafe_address' => self::address(), 'cafe_phone' => self::phone(), 'cafe_details_are_samples' => self::areSamples() ? '1' : '0', 'customer_can_cancel' => \Tto\Order\OrderService::customersCanCancel() ? '1' : '0'];
         foreach (array_keys(self::SOCIAL) as $key) {
             $v[$key] = Settings::get($key);
         }
@@ -67,7 +67,7 @@ final class Details
     public static function validate(array $in): array
     {
         $text = static fn (string $k): string => is_string($in[$k] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $in[$k])) : '';
-        $d = ['cafe_address' => $text('cafe_address'), 'cafe_phone' => $text('cafe_phone'), 'cafe_details_are_samples' => !empty($in['cafe_details_are_samples']) ? '1' : '0'];
+        $d = ['cafe_address' => $text('cafe_address'), 'cafe_phone' => $text('cafe_phone'), 'cafe_details_are_samples' => !empty($in['cafe_details_are_samples']) ? '1' : '0', 'customer_can_cancel' => !empty($in['customer_can_cancel']) ? '1' : '0'];
         $errors = [];
         if ($d['cafe_address'] === '' || mb_strlen($d['cafe_address']) > 160) {
             $errors['cafe_address'] = 'Enter an address of up to 160 characters.';

@@ -18,5 +18,8 @@ $aria = static fn (string $f): string => isset($errors[$f]) ? ' aria-invalid="tr
 <?php foreach (Details::SOCIAL as $key => [$label, $host]): ?>
 <div class="field<?= isset($errors[$key]) ? ' err' : '' ?>"><label for="<?= e($key) ?>"><?= e($label) ?></label><input id="<?= e($key) ?>" name="<?= e($key) ?>" type="url" value="<?= e($values[$key]) ?>" maxlength="200" placeholder="https://www.<?= e($host) ?>/…"<?= $aria($key) ?>><?= $err($key) ?></div>
 <?php endforeach; ?>
+<h2 class="h-md">Online orders</h2>
+<div class="toggles"><label class="tg"><input class="sr-check" type="checkbox" name="customer_can_cancel" value="1" aria-describedby="cancel-hint"<?= $values['customer_can_cancel'] === '1' ? ' checked' : '' ?>><span class="box"><?= icon('check') ?></span>Customers can cancel online</label></div>
+<p class="hint" id="cancel-hint">Only until the café starts preparing the order. When this is off, customers are asked to call.</p>
 <div class="actions mt"><button class="btn primary" type="submit">Save</button></div>
 </form>

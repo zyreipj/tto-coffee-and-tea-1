@@ -233,3 +233,73 @@ check('ORDER HISTORY: earlier rows are filled in, and rows the earlier code writ
     same(200, pollBoard()->status);
     Clock::fix(null);
 });
+
+check('CANCELLING ONLINE: off at first; then only while new, only with the link, and the team is told', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $staff = staffSession();
+    $o = makeOrder([['Butter Croissant', null, [], 1, '']], 'Ana Reyes', '2026-12-01 10:30');
+    [$id, $t] = [(int) $o['id'], (string) $o['public_token']];
+    $path = "/order/$t/cancel";
+    same('0', \Tto\Settings::get('customer_can_cancel'), 'starts off');
+    truthy(!str_contains(orderPage($t)->body, '/cancel"') && str_contains(get('/order-policy')->body, 'Not decided yet.'), 'no button while off');
+    same([303, 'new'], [customerPost($path, [])->status, statusOf($id)], 'refused while off');
+    truthy(str_contains(orderPage($t)->body, 'be cancelled on the website. Please call the café.'), 'and says so');
+    truthy(!str_contains(orderPage($t)->body, 'role="alert"'), 'once');
+
+    \Tto\Settings::set('customer_can_cancel', '1', null);
+    truthy(str_contains(orderPage($t)->body, 'action="' . $path . '"') && str_contains(orderPage($t)->body, 'Yes, cancel my order'), 'button and confirmation');
+    truthy(str_contains(get('/order-policy')->body, 'until the café starts preparing it'), 'the draft policy follows');
+    same([403, 'new'], [post($path, [], false)->status, statusOf($id)], 'needs the form token');
+    same(404, customerPost('/order/' . str_repeat('0', 64) . '/cancel', [])->status, 'a guessed link');
+    same(404, customerPost("/order/{$o['order_number']}/cancel", [])->status, 'an order number');
+    same('new', statusOf($id), 'opening the address does nothing');
+
+    $cursor = json_decode(pollBoard()->body, true)['cursor'];
+    same([303, 'cancelled'], [customerPost($path, [])->status, statusOf($id)], 'cancelled');
+    $page = orderPage($t)->body;
+    truthy(str_contains($page, 'You cancelled this order.') && !str_contains($page, 'Reason:') && !str_contains($page, '/cancel"') && str_contains($page, 'data-final'), 'the page says so');
+    $j = json_decode(pollBoard($cursor)->body, true);
+    same([true, ['TTO-0001', 'Ana Reyes']], [$j['changed'], array_slice(array_values($j['cancelled'][0]), 1)], 'the orders screen is told');
+    truthy(str_contains($j['html'], 'was cancelled by the customer at') && str_contains($j['html'], 'Don&#039;t make it') || str_contains($j['html'], "Don't make it"), 'and shows it');
+    $late = OrderService::changeStatus($id, 'new', 'preparing', 'team', $staff, 'orders_screen');
+    same([false, 'cancelled'], [$late['ok'], statusOf($id)], '"Start preparing" just after it is refused');
+    $h = Db::pdo()->query("SELECT changed_by, actor_type, source FROM order_status_history WHERE order_id = $id ORDER BY id DESC LIMIT 1")->fetch();
+    same(['changed_by' => null, 'actor_type' => 'customer', 'source' => 'website'], $h);
+    $a = auditRows('order.status_changed');
+    same([1, 'customer', null], [count($a), $a[0]['actor_type'], $a[0]['actor_id']], 'one record, by a guest');
+    customerPost($path, []);
+    same(1, count(auditRows('order.status_changed')), 'twice is once');
+    Db::pdo()->exec("UPDATE order_status_history SET changed_at = NOW() - INTERVAL 16 MINUTE WHERE order_id = $id");
+    same([], json_decode(pollBoard()->body, true)['cancelled'], 'the notice goes away after 15 minutes');
+
+    foreach (['preparing', 'ready', 'picked_up'] as $status) {
+        $n = makeOrder([['Butter Croissant', null, [], 1, '']], 'Bea', '2026-12-01 10:30');
+        $seen = orderPage((string) $n['public_token'])->body;
+        Db::pdo()->exec("UPDATE orders SET status = '$status' WHERE id = " . (int) $n['id']); // the café was first
+        customerPost("/order/{$n['public_token']}/cancel", []);
+        same($status, statusOf((int) $n['id']), "not once it is $status");
+        truthy(str_contains($seen, 'Yes, cancel my order') && str_contains(orderPage((string) $n['public_token'])->body, 'has already started on your order'), 'told to call');
+        truthy(!str_contains(orderPage((string) $n['public_token'])->body, 'Yes, cancel my order'), 'no button any more');
+    }
+    Clock::fix(null);
+});
+
+check('THE CANCEL SWITCH: only the owner changes it, on Café details, and it is recorded', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    ownerSession();
+    $form = ['cafe_address' => 'Sample St., Brgy. Sample, Santa Rosa, Laguna', 'cafe_phone' => '(sample) 0000 000 0000', 'cafe_details_are_samples' => '1'];
+    truthy(str_contains(get('/admin/cafe')->body, 'name="customer_can_cancel" value="1" aria-describedby="cancel-hint">'), 'off');
+    foreach (['1' => true, '' => false] as $value => $on) {
+        same(303, post('/admin/cafe', $form + ['customer_can_cancel' => (string) $value])->status);
+        same($on, OrderService::customersCanCancel());
+        $rows = auditRows('cafe.details_changed');
+        same($on, json_decode((string) end($rows)['details'], true)['customer_can_cancel'], 'recorded');
+    }
+    staffSession();
+    same([403, false], [post('/admin/cafe', $form + ['customer_can_cancel' => '1'])->status, OrderService::customersCanCancel()], 'a cashier is refused');
+    Clock::fix(null);
+});

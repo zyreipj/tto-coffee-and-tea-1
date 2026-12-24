@@ -38,6 +38,17 @@ final class Board
         return $out;
     }
 
+    public const SHOW_CANCELLED_MINUTES = 15;
+
+    /** Orders customers cancelled online a short while ago, so they don't just vanish from the screen. @return list<array<string,mixed>> */
+    public static function cancelledByCustomers(): array
+    {
+        return Db::pdo()->query(
+            "SELECT h.id, h.changed_at, o.order_number, o.customer_name FROM order_status_history h JOIN orders o ON o.id = h.order_id
+             WHERE h.to_status = 'cancelled' AND h.actor_type = 'customer' AND h.changed_at >= NOW() - INTERVAL " . self::SHOW_CANCELLED_MINUTES . ' MINUTE ORDER BY h.id DESC'
+        )->fetchAll();
+    }
+
     /**
      * Changes when anything on the board changes: a new order or status change (history), the pause
      * switch, sold-out items, or ordering opening/closing.
@@ -48,7 +59,7 @@ final class Board
         $hist = (string) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM order_status_history')->fetchColumn();
         $sold = implode(',', array_column(array_filter(self::products(), static fn ($p) => (int) $p['is_sold_out'] === 1), 'id'));
         $state = \Tto\Cafe\Ordering::state(\Tto\Clock::now());
-        return substr(hash('sha256', implode('|', [$hist, Settings::get('ordering_paused', '0'), $sold, $state['state'], $state['accepting'] ? 1 : 0])), 0, 20);
+        return substr(hash('sha256', implode('|', [$hist, implode(',', array_column(self::cancelledByCustomers(), 'id')), Settings::get('ordering_paused', '0'), $sold, $state['state'], $state['accepting'] ? 1 : 0])), 0, 20);
     }
 
     /** "Iced, oat milk, extra shot. Note: “Less ice”" */

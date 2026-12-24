@@ -55,6 +55,7 @@ final class StaffController
             'changed' => true,
             'cursor' => $cursor,
             'orders' => $ids,
+            'cancelled' => array_map(static fn (array $c): array => ['id' => (int) $c['id'], 'number' => $c['order_number'], 'name' => $c['customer_name']], $d['cancelled']),
             'html' => View::partial('team/board', $d),
         ]);
     }
@@ -83,6 +84,7 @@ final class StaffController
     {
         return [
             'orders' => Board::active(),
+            'cancelled' => Board::cancelledByCustomers(),
             'ordering' => Ordering::state(\Tto\Clock::now()),
             'products' => Board::products(),
             'cursor' => Board::cursor(),

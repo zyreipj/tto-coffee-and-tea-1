@@ -3,7 +3,7 @@
  * The customer's order page, reached only with the unguessable link (docs/SECURITY.md): first name,
  * items, pickup time and status. No phone number, surname or order note. It refreshes itself by
  * polling /order/{token}/status.json every 10 seconds while the tab is visible (site.js).
- * @var array<string,mixed> $order
+ * @var array<string,mixed> $order @var bool $canCancel @var ?array $flash
  */
 defined('TTO_PUBLIC') || exit;
 
@@ -24,7 +24,7 @@ $headline = match ($status) {
     'preparing' => $hi("Thanks, %s! We're preparing your order.", "We're preparing your order."),
     'ready' => $hi('Your order is ready for pickup, %s.', 'Your order is ready for pickup.'),
     'picked_up' => $hi('Enjoy, %s! Your order was picked up.', 'Enjoy! Your order was picked up.'),
-    'cancelled' => 'This order was cancelled.',
+    'cancelled' => ['customer' => 'You cancelled this order.', 'team' => 'The café cancelled this order.'][$order['cancelled_by'] ?? ''] ?? 'This order was cancelled.',
     default => $hi("Thanks, %s! We've got your order.", "Thanks! We've got your order."),
 };
 $sub = match ($status) {
@@ -36,12 +36,13 @@ $sub = match ($status) {
 $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$step];
 ?>
 <section class="section tight"><div class="wrap narrow">
+<?php if (!empty($flash)): ?><div class="notice <?= $flash['kind'] === 'error' ? 'error' : 'ok' ?> mb" role="alert"><?= icon($flash['kind'] === 'error' ? 'alert' : 'check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 <div class="status-hero on-dark" data-order-status="<?= e($status) ?>" data-status-url="<?= e(url('/order/' . $order['public_token'] . '/status.json')) ?>" data-updated="<?= e((string) ($order['updated_at'] ?? '')) ?>"<?= $final ? ' data-final' : '' ?>>
 <div aria-live="polite" aria-atomic="true" data-status-live>
 <p class="small muted-on-dark">Order <?= e((string) $order['order_number']) ?></p>
 <h1><?= e($headline) ?></h1>
 <p class="on-dark-text no-mb"><?= e($sub) ?></p>
-<?php if ($status === 'cancelled' && (string) ($order['cancelled_reason'] ?? '') !== ''): ?><p class="on-dark-text mt no-mb">Reason: <?= e((string) $order['cancelled_reason']) ?></p><?php endif; ?>
+<?php if ($status === 'cancelled' && ($order['cancelled_by'] ?? '') !== 'customer' && (string) ($order['cancelled_reason'] ?? '') !== ''): ?><p class="on-dark-text mt no-mb">Reason: <?= e((string) $order['cancelled_reason']) ?></p><?php endif; ?>
 </div>
 <?php if ($status !== 'cancelled'): ?>
 <div class="progress" role="img" aria-label="<?= $status === 'picked_up' ? 'All steps done: picked up' : 'Step ' . ($step + 1) . ' of 3: ' . e($stepLabel) ?>">
@@ -60,5 +61,12 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <?php if (!$final): ?><p class="muted xs mt cash-line"><?= icon('cash') ?>Cash or GCash at the counter.</p><?php endif; ?>
 <?php if ($final): ?><p class="muted xs no-mb">Pickup was <?= e($pickupWhen) ?>.</p><?php endif; ?>
 </div>
+<?php if ($canCancel): ?>
+<details class="cancel-order mt"><summary class="btn quiet sm">Cancel order</summary>
+<form class="panel" method="post" action="<?= e(url('/order/' . $order['public_token'] . '/cancel')) ?>"><?= \Tto\Auth\Csrf::field() ?>
+<p><b>Cancel order <?= e((string) $order['order_number']) ?>?</b> You can't undo this. You can cancel until the café starts preparing it.</p>
+<button class="btn danger sm" type="submit">Yes, cancel my order</button>
+</form></details>
+<?php endif; ?>
 <p class="muted small mt cash-line"><?= icon('phone') ?>Need to change something? Call the café: <?= e(\Tto\Settings::get('cafe_phone', '(sample) 0000 000 0000')) ?>.</p>
 </div></section>

@@ -88,7 +88,8 @@ final class CafeController
                 \Tto\Settings::set($name, $value, (int) Auth::user()['id']);
             }
             if ($changed !== []) {
-                \Tto\Audit\Audit::record('cafe.details_changed', null, null, ['fields' => array_keys($changed)]);
+                \Tto\Audit\Audit::record('cafe.details_changed', null, null, ['fields' => array_keys($changed)]
+                    + (isset($changed['customer_can_cancel']) ? ['customer_can_cancel' => $changed['customer_can_cancel'] === '1'] : []));
             }
         });
         Session::flash('Café details saved. The website shows them now.');

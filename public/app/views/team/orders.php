@@ -9,5 +9,5 @@ defined('TTO_PUBLIC') || exit;
 <?php if (!empty($flash)): ?><div class="notice <?= ($flash['kind'] ?? 'ok') === 'error' ? 'error' : 'ok' ?> mb" role="<?= ($flash['kind'] ?? 'ok') === 'error' ? 'alert' : 'status' ?>"><?= icon(($flash['kind'] ?? 'ok') === 'error' ? 'alert' : 'check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 <div class="sr" aria-live="polite" data-board-live></div>
 <div data-board data-cursor="<?= e($cursor) ?>" data-poll="<?= e(url('/staff/orders.json')) ?>">
-<?= \Tto\View\View::partial('team/board', ['orders' => $orders, 'ordering' => $ordering, 'products' => $products]) ?>
+<?= \Tto\View\View::partial('team/board', ['orders' => $orders, 'ordering' => $ordering, 'products' => $products, 'cancelled' => $cancelled]) ?>
 </div>

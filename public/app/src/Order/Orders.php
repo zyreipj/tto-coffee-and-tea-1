@@ -121,6 +121,14 @@ final class Orders
         return count($ids);
     }
 
+    /** Who cancelled it: "team", "customer", or null when it isn't cancelled or isn't known. */
+    public static function cancelledBy(int $orderId): ?string
+    {
+        $s = Db::pdo()->prepare("SELECT actor_type FROM order_status_history WHERE order_id = ? AND to_status = 'cancelled' ORDER BY id DESC LIMIT 1");
+        $s->execute([$orderId]);
+        return $s->fetchColumn() ?: null;
+    }
+
     /** When the order's status last changed (the latest history row), for the order page's polling. */
     public static function statusUpdatedAt(int $orderId): string
     {

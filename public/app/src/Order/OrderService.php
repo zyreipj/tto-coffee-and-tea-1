@@ -8,6 +8,7 @@ use Tto\Branch;
 use Tto\Cafe\Ordering;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Settings;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -19,6 +20,7 @@ final class OrderService
 {
     /** Dine-in and delivery aren't approved, so they are refused here, not only left out of the page. */
     public const ORDER_TYPES = ['pickup'];
+    public const CANCELLED_ONLINE = 'Cancelled online by the customer';
 
     /**
      * Checks the cart and saves the order in one step: the items, groups and extras are locked first,
@@ -116,6 +118,30 @@ final class OrderService
         }
         $done = ['preparing' => ' is being prepared.', 'ready' => ' is ready for pickup.', 'picked_up' => ' is picked up.', 'cancelled' => ' is cancelled.'];
         return ['ok' => true, 'message' => $number . $done[$to], 'status' => $to];
+    }
+
+    /** Whether the owner lets customers cancel online. Off until the cancellation policy is set. */
+    public static function customersCanCancel(): bool
+    {
+        return Settings::get('customer_can_cancel', '0') === '1';
+    }
+
+    /**
+     * A customer cancels their own order, only before the café starts on it.
+     * @param array<string,mixed> $order from Orders::findByToken(): the private link is the key
+     * @return array{ok: bool, message: string, status: ?string}
+     */
+    public static function cancelByCustomer(array $order): array
+    {
+        if (!self::customersCanCancel()) {
+            return ['ok' => false, 'message' => "Orders can't be cancelled on the website. Please call the café.", 'status' => (string) $order['status']];
+        }
+        $actor = $order['customer_id'] === null ? null : (int) $order['customer_id'];
+        $r = self::changeStatus((int) $order['id'], 'new', 'cancelled', 'customer', $actor, 'website', self::CANCELLED_ONLINE);
+        if (!$r['ok'] && $r['status'] !== 'cancelled') {
+            $r['message'] = "The café has already started on your order, so it can't be cancelled here. Please call the café.";
+        }
+        return $r;
     }
 
     /**

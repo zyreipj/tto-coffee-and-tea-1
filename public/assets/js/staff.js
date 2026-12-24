@@ -14,6 +14,9 @@
   var known = {};
   board.querySelectorAll('[data-order]').forEach(function (c) { known[c.getAttribute('data-order')] = true; });
 
+  var gone = {};
+  board.querySelectorAll('[data-cancelled]').forEach(function (c) { gone[c.getAttribute('data-cancelled')] = true; });
+
   function say(msg) { if (!live) return; live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
   function clock() { return new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Manila' }); }
   function setStatus(msg, warn) { if (!statusEl) return; statusEl.textContent = msg; statusEl.classList.toggle('warn', !!warn); }
@@ -84,10 +87,12 @@
       var tag = card.querySelector('[data-tag]');
       if (tag) tag.innerHTML = ' <span class="tag-new">Just in</span>';
     });
-    if (fresh.length) {
-      beep();
-      say(fresh.map(function (o) { return 'New order ' + o.number + ' for ' + o.name + ', pickup ' + o.pickup + '.'; }).join(' '));
-    }
+    var news = fresh.map(function (o) { return 'New order ' + o.number + ' for ' + o.name + ', pickup ' + o.pickup + '.'; });
+    (data.cancelled || []).forEach(function (c) {
+      if (!gone[c.id]) news.push('Order ' + c.number + ' for ' + c.name + ' was cancelled by the customer.');
+      gone[c.id] = true;
+    });
+    if (news.length) { beep(); say(news.join(' ')); }
     setTitle();
   }
 

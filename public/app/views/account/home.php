@@ -2,8 +2,8 @@
 /** @var ?array $customer @var list<array> $orders */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
+use Tto\Order\Status;
 use Tto\View\View;
-$labels = \Tto\Order\Status::CUSTOMER_LABELS;
 ?>
 <section class="section"><div class="wrap narrow">
 <?= View::partial('account/flash', ['flash' => $flash ?? null]) ?>
@@ -17,7 +17,7 @@ $labels = \Tto\Order\Status::CUSTOMER_LABELS;
 <section class="panel" aria-labelledby="orders-h"><h2 id="orders-h" class="h-md">Your orders</h2>
 <?php if ($orders === []): ?><p class="muted">Orders you place while signed in appear here.</p><a class="btn primary sm" href="<?= e(url('/order')) ?>">Order for pickup</a>
 <?php else: ?><ul class="order-list"><?php foreach ($orders as $o): ?>
-<li><a href="<?= e(url('/order/' . $o['public_token'])) ?>"><b><?= e($o['order_number']) ?></b><span class="muted small"><?= e((new DateTimeImmutable($o['created_at']))->format('j M Y')) ?> · <?= e($labels[$o['status']] ?? $o['status']) ?></span><span class="small"><?= e($o['summary'] ?? '') ?></span></a><b class="price"><?= e(peso((int) $o['total'])) ?></b></li>
+<li><a href="<?= e(url('/order/' . $o['public_token'])) ?>"><b><?= e($o['order_number']) ?></b><span class="muted small"><?= e((new DateTimeImmutable($o['created_at']))->format('j M Y')) ?> · <?= e(Status::forCustomer((string) $o['status'], $o['cancelled_by'])) ?></span><span class="small"><?= e($o['summary'] ?? '') ?></span></a><b class="price"><?= e(peso((int) $o['total'])) ?></b></li>
 <?php endforeach; ?></ul><?php endif; ?></section>
 <section class="panel mt-lg"><h2 class="h-md">Rewards</h2><p class="muted no-mb">Points and sticker cards will live here. The rules haven't been set, so nothing is being earned yet.</p></section>
 <?php endif; ?>

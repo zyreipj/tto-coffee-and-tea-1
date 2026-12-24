@@ -32,6 +32,7 @@ return static function (Router $r): void {
     $r->post('/cart/add', [Order::class, 'add']);
     $r->post('/cart/update', [Order::class, 'update']);
     $r->get('/order/{token}', [Order::class, 'page']);
+    $r->post('/order/{token}/cancel', [Order::class, 'cancel']);
     $r->get('/order/{token}/status.json', [Order::class, 'statusJson']);
     // Customer accounts (docs/phases/PHASE-2.md); customer() routes need a signed-in customer
     $r->get('/account', [Account::class, 'home']);
