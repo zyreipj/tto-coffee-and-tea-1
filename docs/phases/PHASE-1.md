@@ -29,7 +29,7 @@ Full test suite; access tests for every new route; offline page free of personal
 
 ## Result, 24 Dec 2026
 
-Built and committed on `dineflow`. **[Awaiting Approval]**
+Built and committed on `dineflow`. **[Confirmed / Approved]** by the Owner on 24 Dec 2026.
 
 - Full suite: 91 passed, 0 failed, 0 skipped (85 before, 6 new).
 - Browser, local: no sideways scrolling on the pages measured at 390, 768 and 1280 px (POS, kitchen, overview, orders and About, not every page at every width). POS and kitchen buttons are at least 44 px tall at 390 px. Status colours pass 4.5:1.

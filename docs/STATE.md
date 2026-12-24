@@ -2,16 +2,15 @@
 
 Updated 24 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** DineFlow Phase 1 built and tested locally on branch `dineflow`. Waiting for the Owner's approval.
+- **Status:** Phase 1 approved. Phase 2 is planned in [phases/PHASE-2.md](phases/PHASE-2.md), not started.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step after approval:** Phase 2 (roles, permissions, customer sign-in, devices). Re-read its part of the master plan first.
+- **Next step:** on the Owner's go-ahead, build Phase 2 Part A (roles, devices, activity records), then Part B (customer accounts).
 
 ## Waiting on the Owner
 
-1. Approve Phase 1.
-2. Check in hPanel whether SSH can be turned on (decides D5).
-3. Approve a separate test address and database (D2).
-4. Set the rule for how long member details are kept (D7).
+1. Go-ahead for Phase 2 and its starting permissions.
+2. The rule for how long member details are kept (D7), before Part B.
+3. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
 

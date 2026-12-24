@@ -21,4 +21,8 @@ The Owner approved the Phase 0 audit and its recommendations in chat ("Approve a
 
 Rewards is part of the customer app, not a separate web app.
 
+## 24 Dec 2026: Phase 1 approved
+
+The Owner looked at the screens locally and approved Phase 1 in chat. This covers planning Phase 2 ([plan](../phases/PHASE-2.md)); its decisions are still open.
+
 Still pending: the business values in section 16 of the master plan.
