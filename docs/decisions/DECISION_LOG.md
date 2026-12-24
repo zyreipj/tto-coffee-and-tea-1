@@ -58,4 +58,8 @@ The Owner approved the Phase 3 result in chat. The privacy, terms and order poli
 - **Customers cancelling online** is built for orders the café hasn't started, with a switch only the Owner can change. It starts off until the cancellation policy is set.
 - **Payments** are recorded from Phase 5, with the POS. Until then "picked up" counts as a sale.
 
+## 25 Dec 2026: Phase 4 approved
+
+The Owner approved the Phase 4 result in chat. Online cancelling stays off until the cancellation policy is set. Whether typed cancel reasons are also removed after 30 days is not decided.
+
 Still pending: the business values in section 16 of the master plan.

@@ -148,7 +148,7 @@ These don't block the phase. Nothing is invented; the website leaves them out or
 
 ## Result, 25 Dec 2026
 
-Built and committed on `dineflow` in two parts. **Waiting for the Owner's approval.**
+Built and committed on `dineflow` in two parts. **[Confirmed / Approved]** by the Owner on 25 Dec 2026.
 
 - Full suite: 126 passed, 0 failed, 0 skipped (118 before, 8 new).
 - At the same moment, tested with a second process and a second database connection: a price change, a sold-out mark, a hidden group and a hidden extra made just before an order all stop it. Made while the order is being saved, they wait. The same form sent twice makes one order.

@@ -2,13 +2,13 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built and tested locally, waiting for approval; see [phases/PHASE-4.md](phases/PHASE-4.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** after the Owner approves Phase 4, plan Phase 5 (POS tablet) in a new session. Re-read its part of the master plan first.
+- **Next step:** plan Phase 5 (POS tablet) in a new session. Re-read its part of the master plan first.
 
 ## Waiting on the Owner
 
-1. Approval of the Phase 4 result, and whether to also remove typed cancel reasons after 30 days.
+1. Whether to also remove typed cancel reasons after 30 days, with the guest details.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. For Phase 5: refund, tax and receipt rules.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
