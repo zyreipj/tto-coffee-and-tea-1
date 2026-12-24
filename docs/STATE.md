@@ -2,17 +2,16 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md). Phase 6 (kitchen screen, and taking one item off an order): built and tested locally, waiting for approval; see [phases/PHASE-6.md](phases/PHASE-6.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md). Phase 6 (kitchen screen, and taking one item off an order): built, tested locally and approved; see [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves the Phase 6 result. Then record it in the decision log and plan Phase 7.
+- **Next step:** plan Phase 7 (points, stickers, discounts), in a new session. No code before the Owner approves that plan.
 
 ## Waiting on the Owner
 
-1. Approval of the Phase 6 result (kitchen screen and taking one item off).
-2. Refund rules checked with the accountant or DTI before real use.
-3. The final privacy, terms and order policy wording (all marked drafts).
-4. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
-5. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+1. Refund rules checked with the accountant or DTI before real use.
+2. The final privacy, terms and order policy wording (all marked drafts).
+3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
+4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
 

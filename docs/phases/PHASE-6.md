@@ -1,6 +1,6 @@
 # Phase 6: Kitchen screen
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with both decisions on how it works and all six suggested demo settings, so Parts A and B are both built. The result is at the end and waits for approval.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with both decisions on how it works and all six suggested demo settings, so Parts A and B are both built. The result is at the end.
 
 ## Objective
 
@@ -198,7 +198,7 @@ Nothing below is assumed. "Suggested demo setting" is what gets built if you app
 
 ## Result of Parts A and B, 25 Dec 2026
 
-Built and committed on `dineflow` (`9657e1c` and `1cd4fa5`). Waiting for the Owner's approval.
+Built and committed on `dineflow` (`9657e1c` and `1cd4fa5`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026, which closes Phase 6.
 
 - Full suite: 166 passed, 0 failed, 0 skipped (14 new, in `VisitorWorkflowTest.php`).
 - Tested with a second process at the same moment: two taps on one item, the last two items, "All ready" against one item, a tap against a cancellation and a full refund, an undo against "picked up", and taking an item off against a payment and a tap.
