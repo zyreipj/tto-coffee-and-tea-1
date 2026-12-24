@@ -7,6 +7,7 @@ use Tto\Http\Response;
 use Tto\Http\Router;
 use Tto\Menu\ListController as MenuLists;
 use Tto\Menu\MenuController as Menu;
+use Tto\Ops\KitchenController as Kitchen;
 use Tto\Ops\PosController as Pos;
 use Tto\Order\OrderController as Order;
 use Tto\Team\TeamController as Team;
@@ -102,7 +103,10 @@ return static function (Router $r): void {
     $r->post('/pos/orders/{id}/ask', [Pos::class, 'ask'], 'pos.use', 'pos');
     $r->get('/pos/orders/{id}/receipt', [Pos::class, 'receipt'], 'pos.use', 'pos');
     $r->get('/pos/payments', [Pos::class, 'payments'], 'pos.use', 'pos');
-    $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], 'kds.use', 'kds');
+    $r->get('/kds', [Kitchen::class, 'show'], 'kds.use', 'kds');
+    $r->get('/kds/orders.json', [Kitchen::class, 'poll'], 'kds.use', 'kds');
+    $r->post('/kds/items/{id}/status', [Kitchen::class, 'item'], 'kds.use', 'kds');
+    $r->post('/kds/orders/{id}/status', [Kitchen::class, 'order'], 'kds.use', 'kds');
 
     // Owner and manager
     $r->get('/admin', [\Tto\Ops\OpsController::class, 'overview'], 'reports.view');

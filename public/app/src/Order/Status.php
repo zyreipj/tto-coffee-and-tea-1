@@ -10,7 +10,7 @@ final class Status
 {
     public const ACTIVE = ['new', 'preparing', 'ready'];
 
-    /** Anything else is refused. */
+    /** What a person can ask for; anything else is refused. An order also goes from ready back to preparing when the kitchen undoes an item. */
     public const TRANSITIONS = [
         'new' => ['preparing', 'cancelled'],
         'preparing' => ['ready', 'cancelled'],
@@ -20,7 +20,7 @@ final class Status
     /** On the team's order screen. */
     public const LABELS = ['new' => 'New', 'preparing' => 'Being prepared', 'ready' => 'Ready for pickup', 'picked_up' => 'Picked up', 'cancelled' => 'Cancelled'];
 
-    /** Short column headings on the kitchen screen. */
+    /** Short headings on the kitchen screen. */
     public const KITCHEN_LABELS = ['new' => 'New', 'preparing' => 'Preparing', 'ready' => 'Ready'];
 
     /** In the customer's account. */

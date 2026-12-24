@@ -23,45 +23,6 @@
   function newCount() { return board.querySelectorAll('.ocard.new').length; }
   function setTitle() { var n = newCount(); document.title = (n ? '(' + n + ' new) ' : '') + baseTitle; }
 
-  // ---- Sound: browsers only allow it after a tap on the page, so staff turn it on with one tap.
-  var AC = window.AudioContext || window.webkitAudioContext;
-  var soundBtn = document.querySelector('[data-sound]');
-  var soundLabel = document.querySelector('[data-sound-label]');
-  var ctx = null, soundOn = false;
-  function store(v) { try { localStorage.setItem('tto-sound', v ? '1' : '0'); } catch (e) {} }
-  function stored() { try { return localStorage.getItem('tto-sound') === '1'; } catch (e) { return false; } }
-  function unlock() {
-    if (!AC) return;
-    if (!ctx) ctx = new AC();
-    if (ctx.state === 'suspended') ctx.resume();
-  }
-  function showSound() {
-    if (!soundBtn) return;
-    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    var blocked = soundOn && (!ctx || ctx.state !== 'running');
-    soundLabel.textContent = !soundOn ? 'Turn on sound for new orders' : (blocked ? 'Sound on: tap anywhere to allow it' : 'Sound on for new orders');
-  }
-  function beep() {
-    if (!soundOn || !ctx || ctx.state !== 'running') return;
-    [[880, 0], [1320, 0.16]].forEach(function (n) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + n[1];
-      o.frequency.value = n[0]; o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.15);
-    });
-  }
-  if (AC && soundBtn) {
-    soundBtn.hidden = false;
-    soundOn = stored();
-    soundBtn.addEventListener('click', function () {
-      soundOn = !soundOn; store(soundOn);
-      if (soundOn) { unlock(); setTimeout(function () { beep(); showSound(); }, 60); }
-      showSound();
-    });
-    document.addEventListener('pointerdown', function () { if (soundOn) { unlock(); setTimeout(showSound, 60); } }, true);
-    showSound();
-  }
-
   // ---- Replace the board, keeping open panels (sold-out list, a cancel form) open.
   function typing() {
     var a = document.activeElement;
@@ -92,7 +53,7 @@
       if (!gone[c.id]) news.push('Order ' + c.number + ' for ' + c.name + ' was cancelled by the customer.');
       gone[c.id] = true;
     });
-    if (news.length) { beep(); say(news.join(' ')); }
+    if (news.length) { window.TtoSound.beep(); say(news.join(' ')); }
     setTitle();
   }
 

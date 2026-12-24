@@ -50,17 +50,18 @@ final class Board
     }
 
     /**
-     * Changes when anything on the board changes: a new order or status change (history), a payment, the pause
-     * switch, sold-out items, or ordering opening/closing.
+     * Changes when anything on the board or the POS's open orders changes: an order, its items or payment, the
+     * pause switch, sold-out items, or ordering opening/closing. It is built from each order's own status and
+     * version, not from the newest record, so two changes saved in any order are both noticed.
      */
     public static function cursor(): string
     {
         $pdo = Db::pdo();
-        $hist = (string) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM order_status_history')->fetchColumn();
-        $paid = (string) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM payment_events')->fetchColumn();
+        $orders = (string) json_encode($pdo->query("SELECT o.id, o.status, o.prep_version, o.payment_status, (SELECT p.id FROM payments p WHERE p.live_order_id = o.id) FROM orders o
+            WHERE o.status IN ('new', 'preparing', 'ready') OR (o.status = 'picked_up' AND o.payment_status = 'voided') ORDER BY o.id")->fetchAll(\PDO::FETCH_NUM));
         $sold = implode(',', array_column(array_filter(self::products(), static fn ($p) => (int) $p['is_sold_out'] === 1), 'id'));
         $state = \Tto\Cafe\Ordering::state(\Tto\Clock::now());
-        return substr(hash('sha256', implode('|', [$hist, implode(',', array_column(self::cancelledByCustomers(), 'id')), Settings::get('ordering_paused', '0'), $paid, $sold, $state['state'], $state['accepting'] ? 1 : 0])), 0, 20);
+        return substr(hash('sha256', implode('|', [$orders, implode(',', array_column(self::cancelledByCustomers(), 'id')), Settings::get('ordering_paused', '0'), $sold, $state['state'], $state['accepting'] ? 1 : 0])), 0, 20);
     }
 
     /** "Iced, oat milk, extra shot. Note: “Less ice”" */

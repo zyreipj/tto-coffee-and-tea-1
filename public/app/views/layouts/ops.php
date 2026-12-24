@@ -26,7 +26,8 @@ $links = array_filter([['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitch
 <link rel="stylesheet" href="<?= e(asset('css/ops.css')) ?>">
 <script><?= Security::INLINE_JS_FLAG ?></script>
 <script src="<?= e(asset('js/ops.js')) ?>" defer></script>
-<script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
+<?php foreach ($scripts ?? [] as $src): ?><script src="<?= e(asset($src)) ?>" defer></script>
+<?php endforeach; ?><script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
 </head>
 <body class="ops ops-<?= e($surface) ?>">
 <a class="skip" href="#main">Skip to content</a>

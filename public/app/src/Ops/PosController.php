@@ -150,7 +150,7 @@ final class PosController
             }
             Session::flash('No open order has that number, and none was paid today.', 'error');
         }
-        return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'orders' => self::openOrders(), 'cursor' => Board::cursor()]);
+        return self::page('ops/pos-orders', 'orders', ['title' => 'Open orders', 'cursor' => Board::cursor(), 'orders' => self::openOrders()]);
     }
 
     /** GET /pos/orders.json?since=<cursor> */

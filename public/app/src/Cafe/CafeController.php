@@ -7,6 +7,7 @@ use Tto\Auth\Auth;
 use Tto\Auth\Session;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Order\Preparation;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -32,7 +33,8 @@ final class CafeController
         return Response::redirect(url('/staff'));
     }
 
-    public static function hours(Request $req, array $errors = [], ?array $rows = null, int $status = 200): Response
+    /** @param array<string,mixed> $typed kitchen times as typed */
+    public static function hours(Request $req, array $errors = [], ?array $rows = null, int $status = 200, array $typed = [], ?string $timesError = null): Response
     {
         return Response::html(View::render('team/hours', [
             'title' => 'Opening hours',
@@ -40,6 +42,8 @@ final class CafeController
             'rows' => $rows ?? Hours::week(),
             'errors' => $errors,
             'lastOrder' => \Tto\Settings::int('last_order_minutes_before_close', 30),
+            'times' => array_replace(Preparation::times(), array_filter(array_intersect_key($typed, Preparation::TIMES), 'is_string')),
+            'timesError' => $timesError,
             'flash' => Session::takeFlash(),
         ], 'layouts/app'), $status);
     }
@@ -47,10 +51,19 @@ final class CafeController
     public static function saveHours(Request $req): Response
     {
         $v = Hours::validate($req->post);
-        if ($v['errors']) {
-            return self::hours($req, $v['errors'], $v['rows'], 422);
+        $kitchen = Preparation::validateTimes($req->post);
+        if ($v['errors'] || $kitchen['error'] !== null) {
+            return self::hours($req, $v['errors'], $v['rows'], 422, $req->post, $kitchen['error']);
         }
-        \Tto\Db::tx(static function () use ($v): void {
+        \Tto\Db::tx(static function () use ($v, $kitchen): void {
+            $was = Preparation::times();
+            $times = array_diff_assoc($kitchen['times'], $was);
+            foreach ($times as $name => $minutes) {
+                \Tto\Settings::set($name, (string) $minutes, (int) Auth::user()['id']);
+            }
+            if ($times !== []) {
+                \Tto\Audit\Audit::record('kitchen.times_changed', null, null, ['from' => array_intersect_key($was, $times), 'to' => $times]);
+            }
             $line = static fn (array $r): string => $r['is_open'] ? $r['opens_at'] . '-' . $r['closes_at'] : 'closed';
             $before = array_map($line, array_column(Hours::week(), null, 'weekday'));
             Hours::save($v['rows'], (int) Auth::user()['id']);

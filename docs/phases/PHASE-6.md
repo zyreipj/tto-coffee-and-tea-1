@@ -1,6 +1,6 @@
 # Phase 6: Kitchen screen
 
-Plan written 25 Dec 2026. **Waiting for the Owner's approval.** No application code is written yet.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with both decisions on how it works and all six suggested demo settings, so Parts A and B are both built.
 
 ## Objective
 

@@ -1,6 +1,7 @@
 <?php
 /**
  * @var array<int, array{weekday:int, opens_at:string, closes_at:string, is_open:bool}> $rows
+ * @var array<string,int|string> $times @var ?string $timesError
  * @var array<int,string> $errors @var int $lastOrder @var ?array $flash
  */
 defined('TTO_PUBLIC') || exit;
@@ -20,4 +21,10 @@ use Tto\Cafe\Hours;
 <?php endforeach; ?>
 </tbody></table></div>
 <p class="muted xs mt">Untick a day to close for the whole day. The hours were set up with the sample hours agreed for this project (7:00 AM to 9:00 PM every day).</p>
+<fieldset class="panel mt-lg"><legend class="h-md">Kitchen waiting times</legend>
+<p class="muted small">In minutes. These only add labels on the kitchen screen. An online order is always "Late" after its pickup time.</p>
+<?php if ($timesError !== null): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($timesError) ?></span></div><?php endif; ?>
+<?php foreach (\Tto\Order\Preparation::TIMES as $k => [$label]): ?><div class="field"><label for="<?= e($k) ?>"><?= e($label) ?></label><input id="<?= e($k) ?>" name="<?= e($k) ?>" inputmode="numeric" maxlength="3" value="<?= e((string) $times[$k]) ?>"></div>
+<?php endforeach; ?></fieldset>
+<button class="btn primary mt" type="submit">Save hours</button>
 </form>

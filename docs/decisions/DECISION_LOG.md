@@ -92,3 +92,16 @@ Before real use, the refund rules are to be checked with the accountant or DTI.
 ## 25 Dec 2026: Phase 5 Part C approved, Phase 5 closed
 
 "Approve Part C", by the Owner in chat. **[Confirmed / Approved]** All three parts of Phase 5 are approved. The receipt, tax and payment questions in the plan stay open and block real use, not building.
+
+## 25 Dec 2026: Phase 6 plan approved
+
+"Approve all", by the Owner in chat. **[Confirmed / Approved]** The [Phase 6 plan](../phases/PHASE-6.md) with its two proposals:
+
+- **Orders screen:** "Start preparing" and "Mark ready" stay and move all items of the order together.
+- **Undoing "ready":** allowed on the kitchen screen until the order is picked up.
+
+The six suggested settings are approved as editable demo defaults, not café policy:
+
+- **Waiting times:** counter orders "Waiting long" after 10 minutes and "Late" after 15; online orders "Due soon" 10 minutes before pickup and "Late" after the pickup time.
+- **Taking one item off an order (Part B):** after asking the customer. A manager or the owner when it is paid, with the refund; anyone who manages orders when it isn't.
+- **Kitchen screen:** no customer names, every item shown, orders for later today shown at once, and a new-order sound that is off until someone turns it on.

@@ -194,6 +194,7 @@ check('EVERY STATUS CHANGE, allowed or refused: one history row and one activity
         foreach ([...$all, 'accepted', ''] as $to) {
             $pay = $to === 'picked_up' ? 'paid' : 'unpaid'; // picking up needs a payment, cancelling needs none
             $pdo->exec("UPDATE orders SET status = '$from', payment_status = '$pay', cancelled_reason = NULL WHERE id = $id");
+            $pdo->exec("UPDATE order_items SET prep_status = '" . (['new' => 'queued', 'picked_up' => 'ready'][$from] ?? $from) . "' WHERE order_id = $id");
             [$h, $a] = $count();
             $ok = in_array("$from>$to", $allowed, true);
             $r = OrderService::changeStatus($id, $from, $to, 'team', $staff, 'orders_screen', 'Ana Reyes called');

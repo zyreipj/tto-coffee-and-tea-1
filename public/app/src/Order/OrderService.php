@@ -14,8 +14,8 @@ use Tto\Settings;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The only place that creates orders or changes their status. The website, the orders screen and the
- * POS use it; the kitchen screen will too.
+ * The only place that creates orders or changes the status of an order or its items. The website, the
+ * orders screen, the POS and the kitchen screen use it.
  */
 final class OrderService
 {
@@ -84,11 +84,13 @@ final class OrderService
     /**
      * Moves an order on. Only allowed changes, and only if the order is still in the status the person
      * saw ($from), so two screens can't move it twice. Saved with its history row and activity record.
+     * "Preparing" and "ready" move all items of the order together, and the order follows.
      *
      * @param 'team'|'customer'|'system' $actorType
+     * @param ?int $version the orders.prep_version the person saw, when the screen sends it
      * @return array{ok: bool, message: string, status: ?string} status is the one the order has now
      */
-    public static function changeStatus(int $orderId, string $from, string $to, string $actorType, ?int $actorId, string $source, string $reason = ''): array
+    public static function changeStatus(int $orderId, string $from, string $to, string $actorType, ?int $actorId, string $source, string $reason = '', ?int $version = null): array
     {
         $s = Db::pdo()->prepare('SELECT order_number, status FROM orders WHERE id = ?');
         $s->execute([$orderId]);
@@ -100,40 +102,188 @@ final class OrderService
         if (!Status::canChange($from, $to)) {
             return ['ok' => false, 'message' => 'That change isn\'t allowed. Orders go new, being prepared, ready, picked up, or are cancelled.', 'status' => (string) $o['status']];
         }
+        if (in_array($to, ['preparing', 'ready'], true)) {
+            return self::changeAllItems($orderId, $from, $to, $version, new Actor($actorType, $actorId, $source));
+        }
         $reason = trim(preg_replace('/\s+/', ' ', $reason) ?? '');
         if ($to === 'cancelled' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 200)) {
             return ['ok' => false, 'message' => "Give a reason for cancelling $number.", 'status' => (string) $o['status']];
         }
         $reason = $to === 'cancelled' ? $reason : null;
-        $changed = Db::tx(static function (\PDO $pdo) use ($orderId, $from, $to, $actorType, $actorId, $source, $reason, $number): bool {
+        $by = new Actor($actorType, $actorId, $source);
+        $changed = self::retryOnce(static fn (): bool => Db::tx(static function (\PDO $pdo) use ($orderId, $from, $to, $by, $reason, $number): bool {
             // An order is handed over only when it's paid, and a paid one can't be cancelled until the
             // money is given back: PaymentService::refund() and void(). Checked on the locked row.
             $held = "payment_status IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "')";
             $paid = ['cancelled' => " AND (payment_status IS NULL OR NOT $held)", 'picked_up' => " AND $held"][$to] ?? '';
-            $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ? WHERE id = ? AND status = ?' . $paid);
+            $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ?, prep_version = prep_version + 1 WHERE id = ? AND status = ?' . $paid);
             $u->execute([$to, $reason, $orderId, $from]);
             if ($u->rowCount() !== 1) {
                 return false;
             }
-            self::addHistory($pdo, $orderId, $from, $to, $actorType, $actorId, $source, $reason);
-            $details = ['number' => $number, 'from' => $from, 'to' => $to, 'source' => $source];
-            if ($reason !== null) {
-                // A typed reason can contain a name, and activity records are never deleted.
-                $details['reason'] = $actorType === 'customer' ? 'customer' : (array_search($reason, Status::CANCEL_REASONS, true) ?: 'other');
+            if ($to === 'cancelled') {
+                foreach (self::lockItems($pdo, $orderId) as $it) {
+                    if (in_array($it['prep_status'], ['queued', 'preparing', 'ready'], true)) {
+                        self::setItem($pdo, $it, 'cancelled', $by);
+                    }
+                }
             }
-            Audit::recordAs($actorType, $actorId, 'order.status_changed', 'order', $orderId, $details);
+            self::recordStatus($pdo, $orderId, $number, $from, $to, $by, $reason);
             return true;
-        });
+        }));
         if (!$changed) {
             $s->execute([$orderId]);
             $now = (string) $s->fetch()['status'];
             if ($now === $from) {
                 return ['ok' => false, 'message' => $to === 'picked_up' ? "$number isn't paid yet. Take the payment on the POS first." : "$number is paid, so it can't be cancelled.", 'status' => $now];
             }
-            return ['ok' => false, 'message' => $number . ' was already changed to "' . Status::LABELS[$now] . '" on another screen.', 'status' => $now];
+            return ['ok' => false, 'message' => self::alreadyChanged($number, $now), 'status' => $now];
         }
-        $done = ['preparing' => ' is being prepared.', 'ready' => ' is ready for pickup.', 'picked_up' => ' is picked up.', 'cancelled' => ' is cancelled.'];
-        return ['ok' => true, 'message' => $number . $done[$to], 'status' => $to];
+        return ['ok' => true, 'message' => $number . self::DONE[$to], 'status' => $to];
+    }
+
+    private const DONE = ['new' => ' is new again.', 'preparing' => ' is being prepared.', 'ready' => ' is ready for pickup.', 'picked_up' => ' is picked up.', 'cancelled' => ' is cancelled.'];
+
+    private static function alreadyChanged(string $number, string $now): string
+    {
+        return $number . ' was already changed to "' . Status::LABELS[$now] . '" on another screen.';
+    }
+
+    /**
+     * One item is started, ready, or (undo) back to preparing, and the order's status follows. Refused
+     * when the item changed since the person saw it ($version), unless it already is what they asked for.
+     * @return array{ok: bool, message: string, status: ?string} status is the order's
+     */
+    public static function changeItem(int $itemId, int $version, string $to, Actor $by): array
+    {
+        $s = Db::pdo()->prepare('SELECT i.order_id FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.id = ? AND o.branch_id = ?'); // never changes
+        $s->execute([$itemId, Branch::currentId()]);
+        $orderId = (int) $s->fetchColumn();
+        if ($orderId === 0) {
+            return ['ok' => false, 'message' => 'That item no longer exists.', 'status' => null];
+        }
+        return self::prepare($orderId, static function (\PDO $pdo, array $o, array &$items) use ($itemId, $version, $to, $by): ?string {
+            $it = $items[$itemId];
+            $name = $it['product_name'] . ' in ' . $o['order_number'];
+            if ($it['prep_status'] === $to) {
+                return ''; // tapped twice, or on two screens
+            }
+            if ($it['prep_status'] === 'cancelled') {
+                return "$name was cancelled. Don't make it.";
+            }
+            if ((int) $it['prep_version'] !== $version) {
+                return $name . ' was already changed to "' . Preparation::LABELS[$it['prep_status']] . '" on another screen.';
+            }
+            if (!in_array($to, Preparation::TRANSITIONS[$it['prep_status']] ?? [], true)) {
+                return "That change isn't allowed. Items go to do, preparing, ready.";
+            }
+            self::setItem($pdo, $it, $to, $by);
+            if ($it['prep_status'] === 'ready') {
+                Audit::recordAs($by->type, $by->id, 'order.item_ready_undone', 'order', (int) $o['id'], ['number' => $o['order_number'], 'item' => $it['product_name'], 'source' => $by->source]);
+            }
+            $items[$itemId]['prep_status'] = $to;
+            return null;
+        }, $by);
+    }
+
+    /**
+     * Starts or finishes every item of an order at once.
+     * @param ?string $from the order status the person saw; null for the kitchen, where asking again is harmless
+     * @param ?int $version the orders.prep_version they saw
+     * @return array{ok: bool, message: string, status: ?string}
+     */
+    public static function changeAllItems(int $orderId, ?string $from, string $to, ?int $version, Actor $by): array
+    {
+        return self::prepare($orderId, static function (\PDO $pdo, array $o, array &$items) use ($from, $to, $version, $by): ?string {
+            if ($from === null && $o['status'] === $to) {
+                return '';
+            }
+            if ($from !== null && $o['status'] !== $from) {
+                return self::alreadyChanged($o['order_number'], $o['status']);
+            }
+            if (!in_array($to, ['preparing', 'ready'], true) || !Status::canChange($o['status'], $to)) {
+                return "That change isn't allowed. Start the order first, then mark it ready.";
+            }
+            if ($version !== null && (int) $o['prep_version'] !== $version) {
+                return $o['order_number'] . ' changed on another screen. Check its items, then try again.';
+            }
+            foreach ($items as $id => $it) {
+                if (in_array($it['prep_status'], $to === 'ready' ? ['queued', 'preparing'] : ['queued'], true)) {
+                    self::setItem($pdo, $it, $to, $by);
+                    $items[$id]['prep_status'] = $to;
+                }
+            }
+            return null;
+        }, $by);
+    }
+
+    /**
+     * Locks an open order, then its items, runs $fn, and lets the order's status follow from the items.
+     * This is the only way an order becomes "preparing" or "ready".
+     * @param callable(\PDO, array<string,mixed>, array<int,array<string,mixed>>&): ?string $fn null when it
+     *        changed something, '' when there was nothing to do, or why it is refused
+     * @return array{ok: bool, message: string, status: ?string}
+     */
+    private static function prepare(int $orderId, callable $fn, Actor $by): array
+    {
+        return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by): array {
+            $s = $pdo->prepare('SELECT id, order_number, status, prep_version FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
+            $s->execute([$orderId, Branch::currentId()]);
+            $o = $s->fetch();
+            if (!$o) {
+                return ['ok' => false, 'message' => 'That order no longer exists.', 'status' => null];
+            }
+            $number = (string) $o['order_number'];
+            $no = static fn (string $m): array => ['ok' => false, 'message' => $m, 'status' => (string) $o['status']];
+            if ($by->source === 'kitchen' && $o['status'] === 'cancelled') {
+                return $no("$number was cancelled. Stop making it.");
+            }
+            if (!in_array($o['status'], Status::ACTIVE, true)) {
+                return $no(self::alreadyChanged($number, (string) $o['status']));
+            }
+            $items = self::lockItems($pdo, $orderId);
+            $problem = $fn($pdo, $o, $items);
+            if ($problem === '') {
+                return ['ok' => true, 'message' => "$number is up to date.", 'status' => (string) $o['status']];
+            }
+            if ($problem !== null) {
+                return $no($problem);
+            }
+            $now = Preparation::orderStatus(array_column($items, 'prep_status')) ?? (string) $o['status'];
+            $pdo->prepare('UPDATE orders SET status = ?, prep_version = prep_version + 1 WHERE id = ?')->execute([$now, $orderId]);
+            if ($now === $o['status']) {
+                return ['ok' => true, 'message' => $number . ': ' . (Preparation::progressText($items) ?? 'updated') . '.', 'status' => $now];
+            }
+            self::recordStatus($pdo, $orderId, $number, (string) $o['status'], $now, $by, null);
+            return ['ok' => true, 'message' => $number . self::DONE[$now], 'status' => $now];
+        }));
+    }
+
+    /** Call it only when the order is locked. @return array<int,array<string,mixed>> by item id */
+    private static function lockItems(\PDO $pdo, int $orderId): array
+    {
+        $s = $pdo->prepare('SELECT id, order_id, product_name, quantity, line_total, prep_status, prep_version FROM order_items WHERE order_id = ? ORDER BY id FOR UPDATE');
+        $s->execute([$orderId]);
+        return array_column($s->fetchAll(), null, 'id');
+    }
+
+    /** @param array<string,mixed> $it from lockItems() */
+    private static function setItem(\PDO $pdo, array $it, string $to, Actor $by): void
+    {
+        $pdo->prepare('UPDATE order_items SET prep_status = ?, prep_version = prep_version + 1 WHERE id = ?')->execute([$to, $it['id']]);
+        $pdo->prepare('INSERT INTO order_item_events (order_id, order_item_id, from_status, to_status, actor_type, actor_id, device_id, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$it['order_id'], $it['id'], $it['prep_status'], $to, $by->type, $by->type === 'team' ? $by->id : null, $by->deviceId, $by->source]);
+    }
+
+    private static function recordStatus(\PDO $pdo, int $orderId, string $number, string $from, string $to, Actor $by, ?string $reason): void
+    {
+        self::addHistory($pdo, $orderId, $from, $to, $by->type, $by->id, $by->source, $reason);
+        $details = ['number' => $number, 'from' => $from, 'to' => $to, 'source' => $by->source];
+        if ($reason !== null) {
+            // A typed reason can contain a name, and activity records are never deleted.
+            $details['reason'] = $by->type === 'customer' ? 'customer' : (array_search($reason, Status::CANCEL_REASONS, true) ?: 'other');
+        }
+        Audit::recordAs($by->type, $by->id, 'order.status_changed', 'order', $orderId, $details);
     }
 
     /**
@@ -236,6 +386,10 @@ final class OrderService
         PaymentService::save($pdo, $id, $number, $priced['total'] * 100, $counter['payment'], $key, $user, $counter['device_id'], 'pos');
         if ($counter['hand_over']) {
             // Nothing to prepare: the only way an order skips the kitchen, and only while it's being made.
+            $by = new Actor('team', $user, 'pos', $counter['device_id']);
+            foreach (self::lockItems($pdo, $id) as $it) {
+                self::setItem($pdo, $it, 'ready', $by);
+            }
             $pdo->prepare("UPDATE orders SET status = 'picked_up' WHERE id = ?")->execute([$id]);
             self::addHistory($pdo, $id, 'new', 'picked_up', 'team', $user, 'pos', null);
             Audit::recordAs('team', $user, 'order.status_changed', 'order', $id, ['number' => $number, 'from' => 'new', 'to' => 'picked_up', 'source' => 'pos']);
@@ -249,8 +403,8 @@ final class OrderService
             ->execute([$orderId, $from, $to, $actorType === 'team' ? $actorId : null, $actorType, $source, $reason]);
     }
 
-    /** @param callable():array<string,mixed> $fn @return array<string,mixed> */
-    public static function retryOnce(callable $fn): array
+    /** @template T @param callable():T $fn @return T */
+    public static function retryOnce(callable $fn): mixed
     {
         try {
             return $fn();

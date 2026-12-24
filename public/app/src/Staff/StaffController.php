@@ -26,7 +26,7 @@ final class StaffController
             'title' => 'Orders',
             'tab' => 'orders',
             'flash' => Session::takeFlash(),
-            'scripts' => ['js/staff.js'],
+            'scripts' => ['js/sound.js', 'js/staff.js'],
         ], 'layouts/app'));
     }
 
@@ -62,7 +62,7 @@ final class StaffController
 
     public static function status(Request $req, array $params): Response
     {
-        $r = OrderService::changeStatus((int) ($params['id'] ?? 0), $req->input('from_status'), $req->input('to_status'), 'team', (int) Auth::user()['id'], 'orders_screen', self::reason($req));
+        $r = OrderService::changeStatus((int) ($params['id'] ?? 0), $req->input('from_status'), $req->input('to_status'), 'team', (int) Auth::user()['id'], 'orders_screen', self::reason($req), ctype_digit($req->input('version')) ? (int) $req->input('version') : null);
         return self::done($req, $r['ok'], $r['message'], $r['ok'] ? 200 : 409);
     }
 
@@ -83,11 +83,11 @@ final class StaffController
     private static function data(): array
     {
         return [
+            'cursor' => Board::cursor(), // read first, so a change made meanwhile is sent again, never missed
             'orders' => Board::active(),
             'cancelled' => Board::cancelledByCustomers(),
             'ordering' => Ordering::state(\Tto\Clock::now()),
             'products' => Board::products(),
-            'cursor' => Board::cursor(),
         ];
     }
 
