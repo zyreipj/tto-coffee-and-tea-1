@@ -2,13 +2,13 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md). Phase 6 (kitchen screen): plan written, not approved, no code yet; see [phases/PHASE-6.md](phases/PHASE-6.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet): built, tested locally and approved (counter sales, payments, voids, refunds, cashier corrections and requests); see [phases/PHASE-5.md](phases/PHASE-5.md). Phase 6 (kitchen screen, and taking one item off an order): built and tested locally, waiting for approval; see [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves the Phase 6 plan. Then record it in the decision log and build Part A. Part B (taking one item off an order) also needs question 2 answered.
+- **Next step:** the Owner approves the Phase 6 result. Then record it in the decision log and plan Phase 7.
 
 ## Waiting on the Owner
 
-1. Approval of the Phase 6 plan: two decisions, and question 2 for Part B.
+1. Approval of the Phase 6 result (kitchen screen and taking one item off).
 2. Refund rules checked with the accountant or DTI before real use.
 3. The final privacy, terms and order policy wording (all marked drafts).
 4. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
@@ -20,6 +20,10 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - Read sold out through `Menu` or `Menu\Availability`, never from `products.is_sold_out`; that column is only for the earlier code.
 - Ordering checks use `is_shown` (item and group), not `is_active`.
 - Create orders and change statuses only through `Order/OrderService`. Record payments only through `Payment/PaymentService`, in centavos.
+- "Preparing" and "ready" follow the items. Never set them on `orders` directly; use `changeItem()` or `changeAllItems()`. Lock the order, then its items, then the payment.
+- A paid order's total never changes. Take an item off it only through `PaymentService::refundItem()`.
+- The kitchen screen reads only through `Ops/Kitchen`, which leaves out names, phones and money. Keep it that way.
+- Undo migrations newest first: undoing 0022 relies on 0023 having been undone.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.
 - `Summary::forDay()` amounts are in centavos. An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
@@ -29,4 +33,4 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - The live site is also the published case study. Never deploy DineFlow over it.
 - Stage files by name; never `git commit -a`.
 - The database user can only use `tto_local` and `tto_test`. To run tests in parts, see the note at the top of `tests/run.php`.
-- When DineFlow first reaches Hostinger, check that `/sw.js` is served with `Cache-Control: no-cache`, not the 7-day rule for `.js` files.
+- When DineFlow first reaches Hostinger, check that `/sw.js` is served with `Cache-Control: no-cache`, not the 7-day rule for `.js` files. It also didn't register in the local browser check of Phase 6; the cause isn't known.

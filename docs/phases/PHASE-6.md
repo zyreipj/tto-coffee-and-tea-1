@@ -1,6 +1,6 @@
 # Phase 6: Kitchen screen
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with both decisions on how it works and all six suggested demo settings, so Parts A and B are both built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with both decisions on how it works and all six suggested demo settings, so Parts A and B are both built. The result is at the end and waits for approval.
 
 ## Objective
 
@@ -148,7 +148,7 @@ New, additive migrations, each with an undo script of the same name in `scripts/
 - **Changed code:** `Order/OrderService` (the only place that changes items), `Order/Orders`, `Staff/Board` (kitchen query, change marker), `Staff/StaffController`, `Ops/OpsController`, `Ops/PosController`, `Cafe/CafeController`, `routes.php`. Part B: `Payment/PaymentService`, `Payment/PaymentController`, `Order/Summary`.
 - **Views and scripts:** kitchen screen and ticket, orders board, POS open orders, opening hours (waiting times); a new `kds.js`; `staff.js`, `ops.css`. Part B: payment details, receipt, order page.
 - **New routes,** all with `kds.use` and a registered kitchen device: `GET /kds/orders.json`, `POST /kds/items/{id}/status`, `POST /kds/orders/{id}/status`. No new public route.
-- **Tests:** new `VisitorKitchenTest.php`; `order-worker.php` learns item changes. The orders screen, POS, access and migration tests change.
+- **Tests:** new `VisitorWorkflowTest.php`; `order-worker.php` learns item changes. The orders screen, POS, access and migration tests change.
 
 **Technical note.** Locks keep the Phase 5 order: the order, then its items, then its payment, before any plain read. `changeStatus()` stays the entry point for "picked up" and "cancelled"; for "preparing" and "ready" it moves the items.
 
@@ -195,3 +195,29 @@ Nothing below is assumed. "Suggested demo setting" is what gets built if you app
 | 4 | **Items with nothing to make,** such as beans and tea bags: should the kitchen see them? | No | Yes, everything is shown, so nothing is forgotten |
 | 5 | **Online orders for later today:** show them at once, or only near the pickup time? | No | At once, sorted by pickup time |
 | 6 | **Sound:** should the kitchen screen play one for new orders? | No | A switch like the one on the orders screen, off until someone turns it on. It covers counter and online orders |
+
+## Result of Parts A and B, 25 Dec 2026
+
+Built and committed on `dineflow` (`9657e1c` and `1cd4fa5`). Waiting for the Owner's approval.
+
+- Full suite: 166 passed, 0 failed, 0 skipped (14 new, in `VisitorWorkflowTest.php`).
+- Tested with a second process at the same moment: two taps on one item, the last two items, "All ready" against one item, a tap against a cancellation and a full refund, an undo against "picked up", and taking an item off against a payment and a tap.
+- Browser, on a separate throwaway database: the kitchen screen at 1180, 768 and 390 px; starting an item with the keyboard; quick double taps; an outdated ticket; a simulated lost connection and recovery; taking an item off an unpaid order at 1280 px and a paid one at 390 px; the orders screen, customer page and waiting-time settings.
+- Fixed after the browser check: an empty message bar at the top of the kitchen screen.
+- The local database `tto_local` is upgraded.
+
+### Choices made while building
+
+- **Reasons for taking an item off:** it ran out, the customer doesn't want it any more, or it was the wrong item. The customer sees "Not available" for the first and "Taken off your order" for the others.
+- **A paid order keeps its original total,** and the refund is shown beside it, so payments and the daily check still agree. An unpaid order gets a new, lower total.
+- **If the total changed while a cashier was taking the payment,** the payment is refused and the new total is shown.
+- **If earlier refunds leave too little** to give back the item's full price, taking it off is refused. The ordinary refund is still there.
+- **An item taken off before payment** isn't on the slip or in the day's top items. One taken off after payment stays on both, with its refund, like any other refund.
+- **A manager answers a cashier's open request** by taking the item off, the same as with an ordinary refund.
+- **New code not named in the plan:** `Ops/Kitchen` (the kitchen's own queries), `Order/Actor` (who made a change, and on which screen) and `sound.js` (shared with the orders screen).
+- **New routes in Part B:** `POST /staff/orders/{id}/remove-item` (`orders.manage`) and `POST /admin/payments/{id}/remove-item` (`payments.refund`).
+
+### Not checked
+
+- A real tablet and its sound, a real network cut, a screen reader, and Hostinger.
+- The offline page's helper (`sw.js`) didn't register in the browser used for this check, although the file loads. Phase 6 didn't change it, and the cause isn't known. The kitchen screen worked without it.
