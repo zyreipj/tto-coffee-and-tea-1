@@ -7,7 +7,7 @@ use Tto\Db;
 
 defined('TTO_PUBLIC') || exit;
 
-/** Placing and reading orders. */
+/** Checkout fields, reading orders and removing old customer details. OrderService creates and changes orders. */
 final class Orders
 {
     public const MAX_ORDERS_PER_WINDOW = 5; // per visitor address in 10 minutes (P7)
@@ -141,48 +141,5 @@ final class Orders
             $it['extras'] = $e->fetchAll();
         }
         return $items;
-    }
-
-    /**
-     * Creates the order from the priced cart in one transaction. A repeated idempotency key returns
-     * the order that key already created (double click, back-and-resend), never a second order.
-     * @param array{lines: list<array<string,mixed>>, total:int} $priced
-     * @param array<string,string> $c checkout data
-     * @return array{order: array<string,mixed>, created: bool}
-     */
-    public static function place(array $priced, array $c, string $key, ?int $customerId = null): array
-    {
-        $pdo = Db::pdo();
-        if ($existing = self::findByKey($key)) {
-            return ['order' => $existing, 'created' => false];
-        }
-        $token = bin2hex(random_bytes(32));
-        $pdo->beginTransaction();
-        try {
-            $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, customer_name, customer_phone, note, pickup_at, total, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                ->execute([\Tto\Branch::currentId(), $customerId, $token, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key]);
-            $id = (int) $pdo->lastInsertId();
-            $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
-            $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);
-            $insItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_name, unit_price, temperature, quantity, note, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-            $insExtra = $pdo->prepare('INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, extra_price) VALUES (?, ?, ?, ?)');
-            foreach ($priced['lines'] as $l) {
-                $insItem->execute([$id, $l['product_id'], $l['name'], $l['unit_price'], $l['temperature'], $l['quantity'], $l['note'], $l['line_total']]);
-                $itemId = (int) $pdo->lastInsertId();
-                foreach ($l['extras'] as $x) {
-                    $insExtra->execute([$itemId, $x['id'], $x['name'], $x['price']]);
-                }
-            }
-            $pdo->prepare("INSERT INTO order_status_history (order_id, from_status, to_status) VALUES (?, NULL, 'new')")->execute([$id]);
-            $pdo->commit();
-        } catch (\PDOException $e) {
-            $pdo->rollBack();
-            // Two submits racing with the same key: the other one won; show its order.
-            if ($e->getCode() === '23000' && ($existing = self::findByKey($key))) {
-                return ['order' => $existing, 'created' => false];
-            }
-            throw $e;
-        }
-        return ['order' => self::findByKey($key), 'created' => true];
     }
 }

@@ -12,11 +12,11 @@ use Tto\Clock;
 use Tto\Db;
 use Tto\Http\Request;
 use Tto\Order\Cart;
-use Tto\Order\Orders;
+use Tto\Order\OrderService;
 use Tto\Settings;
 
 /**
- * Creates an order the way checkout does (priced from the menu, stored by Orders::place) without
+ * Creates an order the way checkout does (priced from the menu, stored by OrderService::place) without
  * leaving the signed-in staff session. @param list<array{0:string,1:?string,2:list<string>,3:int,4:string}> $lines
  */
 function makeOrder(array $lines, string $name, string $pickup, string $note = ''): array
@@ -28,8 +28,11 @@ function makeOrder(array $lines, string $name, string $pickup, string $note = ''
             throw new RuntimeException($err);
         }
     }
-    $r = Orders::place(Cart::priced(), ['name' => $name, 'phone' => '0917 123 4567', 'note' => $note, 'pickup' => $pickup], bin2hex(random_bytes(16)));
+    $r = OrderService::place(Cart::lines(), ['name' => $name, 'phone' => '0917 123 4567', 'note' => $note, 'pickup' => $pickup], bin2hex(random_bytes(16)));
     Cart::clear();
+    if ($r['order'] === null) {
+        throw new RuntimeException((string) $r['error']);
+    }
     return $r['order'];
 }
 

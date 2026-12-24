@@ -5,6 +5,7 @@
  */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
+use Tto\Order\Status;
 use Tto\Staff\Board;
 
 $taking = !$ordering['paused'];
@@ -40,9 +41,9 @@ $next = [
 <p class="muted xs switch-note" id="switch-note"><?= e($note) ?></p>
 
 <div class="cols3">
-<?php foreach (Board::ACTIVE as $status): $list = $orders[$status]; ?>
+<?php foreach (Status::ACTIVE as $status): $list = $orders[$status]; ?>
 <section class="col" aria-labelledby="col-<?= e($status) ?>">
-<h2 id="col-<?= e($status) ?>"><?= e(Board::LABELS[$status]) ?> <span class="n"><?= count($list) ?></span></h2>
+<h2 id="col-<?= e($status) ?>"><?= e(Status::LABELS[$status]) ?> <span class="n"><?= count($list) ?></span></h2>
 <?php if ($list === []): ?><p class="muted small col-empty"><?= $status === 'new' ? 'No new orders.' : ($status === 'preparing' ? 'Nothing being prepared.' : 'Nothing waiting for pickup.') ?></p><?php endif; ?>
 <?php foreach ($list as $o): [$to, $label, $cls] = $next[$status]; $num = (string) $o['order_number']; ?>
 <article class="ocard <?= $status === 'preparing' ? 'prep' : e($status) ?>" data-order="<?= (int) $o['id'] ?>" aria-labelledby="o<?= (int) $o['id'] ?>">
@@ -54,13 +55,13 @@ $next = [
 <?php endforeach; ?>
 </ul>
 <?php if ((string) $o['note'] !== ''): ?><div class="note"><?= icon('note') ?><span>“<?= e($o['note']) ?>”</span></div><?php endif; ?>
-<p class="ometa xs muted"><?= e(peso((int) $o['total'])) ?> to pay at pickup · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Board::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
+<p class="ometa xs muted"><?= e(peso((int) $o['total'])) ?> to pay at pickup · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Status::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
 <div class="acts">
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="<?= e($to) ?>"><button class="btn <?= e($cls) ?>" type="submit"><?= e($label) ?><span class="sr"> <?= e($num) ?></span></button></form>
 <details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="cancelled">
 <fieldset class="plain"><legend class="small"><b>Why cancel <?= e($num) ?>?</b></legend>
-<?php foreach (Board::CANCEL_REASONS as $k => $r): ?><label class="reason"><input type="radio" name="reason" value="<?= e($k) ?>" required> <?= e($r) ?></label><?php endforeach; ?>
+<?php foreach (Status::CANCEL_REASONS as $k => $r): ?><label class="reason"><input type="radio" name="reason" value="<?= e($k) ?>" required> <?= e($r) ?></label><?php endforeach; ?>
 <label class="reason"><input type="radio" name="reason" value="other"> Other</label>
 <label class="sr" for="ro<?= (int) $o['id'] ?>">Other reason</label><input class="reason-other" id="ro<?= (int) $o['id'] ?>" name="reason_other" maxlength="200" placeholder="Other reason">
 </fieldset>

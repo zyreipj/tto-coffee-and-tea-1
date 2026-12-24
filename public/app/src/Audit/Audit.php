@@ -29,6 +29,15 @@ final class Audit
         self::write('customer', $customerId, $action, 'customer', $customerId, $details);
     }
 
+    /**
+     * For a change whose maker is already known, such as a guest (no id) or the system.
+     * @param 'team'|'customer'|'system' $actorType @param array<string,mixed> $details
+     */
+    public static function recordAs(string $actorType, ?int $actorId, string $action, ?string $subjectType = null, ?int $subjectId = null, array $details = []): void
+    {
+        self::write($actorType, $actorId, $action, $subjectType, $subjectId, $details);
+    }
+
     /** @param array<string,mixed> $details */
     private static function write(string $actorType, ?int $actorId, string $action, ?string $subjectType, ?int $subjectId, array $details): void
     {

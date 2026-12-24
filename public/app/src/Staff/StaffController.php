@@ -9,6 +9,8 @@ use Tto\Cafe\Ordering;
 use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\Menu\Menu;
+use Tto\Order\OrderService;
+use Tto\Order\Status;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -59,7 +61,7 @@ final class StaffController
 
     public static function status(Request $req, array $params): Response
     {
-        $r = Board::changeStatus((int) ($params['id'] ?? 0), $req->input('from_status'), $req->input('to_status'), (int) Auth::user()['id'], self::reason($req));
+        $r = OrderService::changeStatus((int) ($params['id'] ?? 0), $req->input('from_status'), $req->input('to_status'), 'team', (int) Auth::user()['id'], 'orders_screen', self::reason($req));
         return self::done($req, $r['ok'], $r['message'], $r['ok'] ? 200 : 409);
     }
 
@@ -93,7 +95,7 @@ final class StaffController
         if ($key === 'other') {
             return $req->input('reason_other');
         }
-        return Board::CANCEL_REASONS[$key] ?? '';
+        return Status::CANCEL_REASONS[$key] ?? '';
     }
 
     /** JSON for the screen's script, or flash and back to the board without JavaScript. */

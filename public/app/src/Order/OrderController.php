@@ -18,7 +18,7 @@ defined('TTO_PUBLIC') || exit;
 final class OrderController
 {
     /** The order page: the summary and checkout. */
-    public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null): Response
+    public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null, array $changes = [], ?array $priced = null): Response
     {
         $now = \Tto\Clock::now();
         $customer = \Tto\Customer\CustomerAuth::user();
@@ -42,7 +42,8 @@ final class OrderController
             'active' => 'order',
             'canonical' => '/order',
             'description' => "Order T'TO coffee, tea and pastries for pickup in Santa Rosa, Laguna. Choose hot or iced and extras, pick a time, and pay at the counter.",
-            'cart' => Cart::priced(),
+            'cart' => $priced ?? Cart::priced(),
+            'changes' => $changes,
             'itemError' => $itemError,
             'slots' => Pickup::slots($now),
             'ordering' => Ordering::state($now),
@@ -116,14 +117,23 @@ final class OrderController
         } elseif ($priced['problems']) {
             $errors['form'] = $priced['problems'][0];
         }
+        $shown = $req->post['shown'] ?? [];
         if ($errors) {
-            return self::show($req, $errors, $v['data'], 422);
+            // The page comes back with today's prices, so say what changed even when something else is wrong.
+            $changes = $priced['lines'] === [] || !isset($req->post['shown']) ? [] : Cart::changes($priced, $shown);
+            return self::show($req, $errors, $v['data'], 422, null, $changes, $priced);
         }
         if (Orders::recentAttempts($req->ip) >= Orders::MAX_ORDERS_PER_WINDOW) {
             return self::show($req, ['form' => 'You have sent several orders in a few minutes. Please wait a little, or call the café.'], $v['data'], 429);
         }
-        Orders::recordAttempt($req->ip);
-        $r = Orders::place($priced, $v['data'], $key, \Tto\Customer\CustomerAuth::user()['id'] ?? null);
+        // Checked again while saving: prices, sold out, opening hours and the pause switch.
+        $r = OrderService::place(Cart::lines(), $v['data'], $key, \Tto\Customer\CustomerAuth::user()['id'] ?? null, $shown, $req->input('order_type', 'pickup'));
+        if ($r['order'] === null) {
+            return self::show($req, ['form' => (string) $r['error']], $v['data'], 422, null, $r['changes'], $r['priced']);
+        }
+        if ($r['created']) {
+            Orders::recordAttempt($req->ip);
+        }
         Cart::clear();
         Session::forget('_checkout_key');
         return Response::redirect(url('/order/' . $r['order']['public_token']));

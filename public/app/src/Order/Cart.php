@@ -18,6 +18,7 @@ final class Cart
     public const MAX_QTY = 20;   // per line (P7)
     public const MAX_LINES = 30; // per order (P7)
     public const MAX_NOTE = 120;
+    public const CHANGED_MESSAGE = "We haven't sent your order yet, because it changed while this page was open. Check the total, then send it again.";
 
     /** @return array<string, array{product_id:int, temperature:?string, extra_ids:list<int>, quantity:int, note:string}> */
     public static function lines(): array
@@ -110,6 +111,15 @@ final class Cart
      */
     public static function priced(): array
     {
+        return self::price(self::lines());
+    }
+
+    /**
+     * @param array<string,array<string,mixed>> $cart lines as stored by add()
+     * @return array{lines: list<array<string,mixed>>, total:int, problems: list<string>}
+     */
+    public static function price(array $cart): array
+    {
         $out = [];
         $total = 0;
         $problems = [];
@@ -117,7 +127,7 @@ final class Cart
         foreach (Db::pdo()->query('SELECT id, name, price, is_active FROM extras')->fetchAll() as $x) {
             $extras[(int) $x['id']] = $x;
         }
-        foreach (self::lines() as $key => $l) {
+        foreach ($cart as $key => $l) {
             $p = self::product((int) $l['product_id']);
             $problem = null;
             if ($p === null || (int) $p['is_shown'] !== 1) {
@@ -159,6 +169,47 @@ final class Cart
             ];
         }
         return ['lines' => $out, 'total' => $total, 'problems' => $problems];
+    }
+
+    /** What the order page showed for a line; sent back with the form, and only ever compared. */
+    public static function shownValue(array $pricedLine): string
+    {
+        return $pricedLine['quantity'] . 'x' . $pricedLine['unit_price'];
+    }
+
+    /**
+     * What differs between the order now and what the page showed, in words. Empty when nothing does.
+     * @param array{lines: list<array<string,mixed>>} $priced @param mixed $shown line key => shownValue(), from the browser
+     * @return list<string>
+     */
+    public static function changes(array $priced, mixed $shown): array
+    {
+        if (!is_array($shown) || $shown === []) {
+            return ['Check the items and the total.'];
+        }
+        $out = [];
+        foreach ($priced['lines'] as $l) {
+            $was = $shown[$l['key']] ?? null;
+            unset($shown[$l['key']]);
+            if ($l['problem'] !== null) {
+                continue; // it has its own message
+            }
+            if (!is_string($was) || !preg_match('/^(\d{1,2})x(\d{1,6})$/', $was, $m)) {
+                $out[] = $l['name'] . ' was added to your order.';
+                continue;
+            }
+            if ((int) $m[2] !== $l['unit_price']) {
+                $with = $l['extras'] ? ' with ' . mb_strtolower(implode(' and ', array_column($l['extras'], 'name'))) : '';
+                $out[] = $l['name'] . $with . ' is now ' . peso($l['unit_price']) . ' (was ' . peso((int) $m[2]) . ').';
+            }
+            if ((int) $m[1] !== $l['quantity']) {
+                $out[] = $l['name'] . ': the quantity is now ' . $l['quantity'] . ' (was ' . (int) $m[1] . ').';
+            }
+        }
+        if ($shown !== []) {
+            $out[] = count($shown) === 1 ? 'An item was removed from your order.' : count($shown) . ' items were removed from your order.';
+        }
+        return array_values(array_unique($out));
     }
 
     /** @return array<string,mixed>|null */

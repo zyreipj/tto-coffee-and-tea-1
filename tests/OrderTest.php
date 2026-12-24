@@ -9,6 +9,7 @@ use Tto\Db;
 use Tto\Http\Request;
 use Tto\Order\Cart;
 use Tto\Order\Orders;
+use Tto\Order\OrderService;
 use Tto\Order\Pickup;
 
 /** A fixed café time: Tuesday 1 Dec 2026, 8:02 AM Manila. */
@@ -47,7 +48,11 @@ function extraId(string $name): int
 function checkoutForm(array $over = []): array
 {
     App::handle(new Request('GET', '/order')); // renders the form and its one-time key
-    return $over + ['checkout_key' => (string) Session::get('_checkout_key'), 'name' => 'Mika Santos', 'phone' => '0917 123 4567', 'pickup' => '2026-12-01 08:30', 'note' => "I'll be in a blue car."];
+    $shown = [];
+    foreach (Cart::priced()['lines'] as $l) {
+        $shown[$l['key']] = Cart::shownValue($l); // what the page has just shown
+    }
+    return $over + ['shown' => $shown, 'checkout_key' => (string) Session::get('_checkout_key'), 'name' => 'Mika Santos', 'phone' => '0917 123 4567', 'pickup' => '2026-12-01 08:30', 'note' => "I'll be in a blue car."];
 }
 
 function orderCount(): int
@@ -166,9 +171,9 @@ check('a DOUBLE SUBMIT creates only one order and both land on the same order pa
     same([303, 303], [$a->status, $b->status]);
     same($a->headers['Location'], $b->headers['Location'], 'same order page');
     same($before + 1, orderCount(), 'exactly one order');
-    // Even a race inside Orders::place with the same key returns the existing order.
+    // Even a race inside OrderService::place with the same key returns the existing order.
     $o = Orders::findByKey($form['checkout_key']);
-    $again = Orders::place(['lines' => [], 'total' => 0], ['name' => 'x', 'phone' => 'x', 'note' => '', 'pickup' => '2026-12-01 09:00'], $form['checkout_key']);
+    $again = OrderService::place([], ['name' => 'x', 'phone' => 'x', 'note' => '', 'pickup' => '2026-12-01 09:00'], $form['checkout_key']);
     same([false, (int) $o['id']], [$again['created'], (int) $again['order']['id']]);
     echo "          two POST /order with one form -> both 303 to {$a->headers['Location']}; orders +1\n";
 });

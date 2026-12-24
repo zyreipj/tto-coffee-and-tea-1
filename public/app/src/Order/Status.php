@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+namespace Tto\Order;
+
+defined('TTO_PUBLIC') || exit;
+
+/** The order statuses, their names, and the only changes allowed (docs/phases/PHASE-4.md). */
+final class Status
+{
+    public const ACTIVE = ['new', 'preparing', 'ready'];
+
+    /** Anything else is refused. */
+    public const TRANSITIONS = [
+        'new' => ['preparing', 'cancelled'],
+        'preparing' => ['ready', 'cancelled'],
+        'ready' => ['picked_up', 'cancelled'],
+    ];
+
+    /** On the team's order screen. */
+    public const LABELS = ['new' => 'New', 'preparing' => 'Being prepared', 'ready' => 'Ready for pickup', 'picked_up' => 'Picked up', 'cancelled' => 'Cancelled'];
+
+    /** Short column headings on the kitchen screen. */
+    public const KITCHEN_LABELS = ['new' => 'New', 'preparing' => 'Preparing', 'ready' => 'Ready'];
+
+    /** In the customer's account. */
+    public const CUSTOMER_LABELS = ['new' => 'Received', 'preparing' => 'Preparing', 'ready' => 'Ready for pickup', 'picked_up' => 'Picked up', 'cancelled' => 'Cancelled'];
+
+    public const CANCEL_REASONS = [
+        'customer' => 'The customer asked to cancel',
+        'unavailable' => 'An item ran out',
+        'no_show' => 'Not picked up',
+    ];
+
+    public static function canChange(string $from, string $to): bool
+    {
+        return in_array($to, self::TRANSITIONS[$from] ?? [], true);
+    }
+}

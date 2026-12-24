@@ -10,8 +10,8 @@ use Tto\Clock;
 use Tto\Db;
 use Tto\Http\Request;
 use Tto\Order\Orders;
+use Tto\Order\OrderService;
 use Tto\Order\Summary;
-use Tto\Staff\Board;
 
 /** Places an order and backdates it to $at (Manila), then moves it through to $status. */
 function sampleOrder(array $lines, string $name, string $at, string $status, int $staffId, string $reason = ''): array
@@ -24,7 +24,7 @@ function sampleOrder(array $lines, string $name, string $at, string $status, int
     $steps = ['new' => 'preparing', 'preparing' => 'ready', 'ready' => 'picked_up'];
     foreach ($path as $from) {
         $to = $status === 'cancelled' ? 'cancelled' : $steps[$from];
-        $r = Board::changeStatus($id, $from, $to, $staffId, $reason);
+        $r = OrderService::changeStatus($id, $from, $to, 'team', $staffId, 'orders_screen', $reason);
         if (!$r['ok']) {
             throw new RuntimeException($r['message']);
         }

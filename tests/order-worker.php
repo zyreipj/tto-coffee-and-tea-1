@@ -1,0 +1,23 @@
+<?php
+/**
+ * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
+ * at the same moment. Input (JSON): lines, shown, key. Output (JSON): order, created, error, changes.
+ */
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+define('TTO_PUBLIC', dirname(__DIR__) . '/public');
+require TTO_PUBLIC . '/app/bootstrap.php';
+
+\Tto\Config::set('DB_NAME', getenv('DB_TEST_NAME') ?: 'tto_test');
+foreach (['PORT', 'USER', 'PASS'] as $k) {
+    if (getenv('DB_TEST_' . $k) !== false) {
+        \Tto\Config::set('DB_' . $k, (string) getenv('DB_TEST_' . $k));
+    }
+}
+\Tto\Clock::fix(new DateTimeImmutable('2026-12-01 08:02:00', new DateTimeZone('Asia/Manila')));
+$in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
+$r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], null, $in['shown']);
+echo json_encode(['order' => $r['order']['id'] ?? null, 'created' => $r['created'], 'error' => $r['error'], 'changes' => $r['changes']], JSON_THROW_ON_ERROR);

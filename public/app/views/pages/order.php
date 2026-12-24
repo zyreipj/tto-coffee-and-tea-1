@@ -1,6 +1,7 @@
 <?php
 /**
  * @var array{lines: list<array>, total:int, problems: list<string>} $cart
+ * @var list<string> $changes what changed since the page the customer sent
  * @var ?string $itemError why an item that is no longer on the menu couldn't be added @var list<array{value:string,label:string}> $slots
  * @var array $ordering (Tto\Cafe\Ordering::state)
  * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash
@@ -67,8 +68,11 @@ $describe = static function (array $l) use ($tempLabel): string {
 <?php if ($cart['lines'] !== [] && $open): ?>
 <hr class="rule">
 <?php if (isset($errors['form'])): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($errors['form']) ?></span></div><?php endif; ?>
+<?php if ($changes): ?><div class="notice paused mb"<?= isset($errors['form']) ? '' : ' role="alert"' ?>><?= icon('note') ?><div><b>What changed</b><ul class="changes"><?php foreach ($changes as $c): ?><li><?= e($c) ?></li><?php endforeach; ?></ul>The total is now <?= e(peso((int) $cart['total'])) ?>.</div></div><?php endif; ?>
 <form method="post" action="<?= e(url('/order')) ?>" novalidate data-checkout><?= Csrf::field() ?>
 <input type="hidden" name="checkout_key" value="<?= e($checkoutKey) ?>">
+<?php foreach ($cart['lines'] as $l): ?><input type="hidden" name="shown[<?= e($l['key']) ?>]" value="<?= e(Cart::shownValue($l)) ?>"><?php endforeach; ?>
+
 <div class="field<?= isset($errors['name']) ? ' err' : '' ?>"><label for="nm">Your name</label><input id="nm" name="name" value="<?= e($old['name'] ?? '') ?>" autocomplete="name" maxlength="60"<?= $aria('name') ?> required><?= $err('name') ?></div>
 <div class="field<?= isset($errors['phone']) ? ' err' : '' ?>"><label for="ph">Mobile number</label><input id="ph" name="phone" value="<?= e($old['phone_raw'] ?? '') ?>" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567"<?= $aria('phone') ?> required><?= $err('phone') ?></div>
 <div class="field<?= isset($errors['pickup']) ? ' err' : '' ?>"><label for="tm">Pickup time</label><select id="tm" name="pickup"<?= $aria('pickup') ?>>

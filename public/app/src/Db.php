@@ -56,7 +56,9 @@ final class Db
             $pdo->commit();
             return $r;
         } catch (\Throwable $e) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) { // the database may have undone it already, after a deadlock
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }

@@ -3,7 +3,7 @@
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\View\View;
-$labels = ['new' => 'Received', 'preparing' => 'Preparing', 'ready' => 'Ready for pickup', 'picked_up' => 'Picked up', 'cancelled' => 'Cancelled'];
+$labels = \Tto\Order\Status::CUSTOMER_LABELS;
 ?>
 <section class="section"><div class="wrap narrow">
 <?= View::partial('account/flash', ['flash' => $flash ?? null]) ?>
