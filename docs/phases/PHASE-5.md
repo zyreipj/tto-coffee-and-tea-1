@@ -195,7 +195,7 @@ Built and committed on `dineflow` in two parts. **Waiting for the Owner's review
 ### Choices made while building
 
 - **The payment has its own screen** after "Pay", so typing a name or amount isn't lost when the order changes.
-- **A counter order in a customer's account** says "Ordered at the counter".
+- **A counter order's own page,** opened from the customer's account, says "Ordered at the counter".
 - **Cancel** is hidden on paid orders until refunds exist.
 - **Customer searches** are limited to 20 in 10 minutes per tablet session.
 - **The GCash reference** can have 4 to 40 letters and numbers.

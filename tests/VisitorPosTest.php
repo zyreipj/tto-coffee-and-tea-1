@@ -306,7 +306,7 @@ check('PAYMENT TABLES: open orders become unpaid, finished ones stay unrecorded,
     $me = posSession();
     $pdo = Db::pdo();
     $undo = static function () use ($pdo): void {
-        foreach (['0019_create_payments.sql', '0018_add_counter_orders.sql'] as $f) {
+        foreach (['0020_add_payment_history_permission.sql', '0019_create_payments.sql', '0018_add_counter_orders.sql'] as $f) {
             foreach (\Tto\Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$f")) as $sql) {
                 $pdo->exec($sql);
             }
@@ -316,9 +316,12 @@ check('PAYMENT TABLES: open orders become unpaid, finished ones stay unrecorded,
     $open = makeOrder([['Butter Croissant', null, [], 1, '']], 'Ana', '2026-12-01 10:30');
     $done = makeOrder([['Butter Croissant', null, [], 1, '']], 'Ben', '2026-12-01 10:30');
     $pdo->exec("UPDATE orders SET status = 'picked_up' WHERE id = {$done['id']}");
+    $may = static fn (): array => $pdo->query("SELECT r.code FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE rp.permission_code = 'payments.view' ORDER BY r.code")->fetchAll(PDO::FETCH_COLUMN);
     $undo();
     same([], $pdo->query("SHOW TABLES LIKE 'payment%'")->fetchAll(), 'no payments: removed');
+    same([], $may(), 'payment history permission removed');
     $up();
+    same(['manager', 'owner'], $may(), 'and back');
     same(['unpaid', null], $pdo->query('SELECT payment_status FROM orders ORDER BY id')->fetchAll(PDO::FETCH_COLUMN), 'open and finished');
     same(['website', 'website'], $pdo->query('SELECT channel FROM orders')->fetchAll(PDO::FETCH_COLUMN));
     posAdd('Butter Croissant');
