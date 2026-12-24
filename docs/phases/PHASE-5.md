@@ -1,6 +1,6 @@
 # Phase 5: POS tablet
 
-Plan written 25 Dec 2026. **Waiting for the Owner's approval.** Nothing in it is built yet.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with the three decisions on how it works. The business questions are still open, so Part C waits.
 
 ## Objective
 

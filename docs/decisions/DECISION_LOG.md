@@ -62,4 +62,14 @@ The Owner approved the Phase 3 result in chat. The privacy, terms and order poli
 
 The Owner approved the Phase 4 result in chat. Online cancelling stays off until the cancellation policy is set. Whether typed cancel reasons are also removed after 30 days is not decided.
 
+## 25 Dec 2026: Phase 5 plan approved
+
+"Approve the plan", by the Owner in chat. **[Confirmed / Approved]** The [Phase 5 plan](../phases/PHASE-5.md) with its three proposals:
+
+- **Counter orders** are paid before they're made.
+- **Online orders** must be paid before "Picked up".
+- **"Hand over now"** marks a counter order with nothing to prepare as picked up when it is paid.
+
+The business questions in the plan were not answered. Parts A and B are built with the listed demo settings. Part C (voids and refunds) waits for the refund, void and typed-reason rules.
+
 Still pending: the business values in section 16 of the master plan.

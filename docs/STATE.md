@@ -2,15 +2,15 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet) is planned, not approved and not built; see [phases/PHASE-5.md](phases/PHASE-5.md).
+- **Status:** Phase 1 approved. Phase 2 (roles, devices, activity records, customer accounts) is built, tested locally and approved; see [phases/PHASE-2.md](phases/PHASE-2.md). Phase 3 (catalog and public website) is built, tested locally and approved. Phase 4 (order engine and customer ordering) is built, tested locally and approved; see [phases/PHASE-4.md](phases/PHASE-4.md). Phase 5 (POS tablet) plan is approved; Parts A and B are being built, Part C waits; see [phases/PHASE-5.md](phases/PHASE-5.md).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves or changes the Phase 5 plan. Then build Part A. Write no Phase 5 code before that.
+- **Next step:** build Phase 5 Part A, then Part B. Part C needs the Owner's answers first.
 
 ## Waiting on the Owner
 
 1. Whether to also remove typed cancel reasons after 30 days, with the guest details.
 2. The final privacy, terms and order policy wording (all marked drafts).
-3. The Phase 5 plan: its three decisions and ten business questions. Refund, void and typed-reason rules (1, 2, 10) block Part C only. A service charge would change Part A. Receipt and tax rules block real use, not building.
+3. The business questions in the Phase 5 plan. Refund, void and typed-reason rules (1, 2, 10) block Part C only. A service charge would change Part A. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 
 ## Warnings
