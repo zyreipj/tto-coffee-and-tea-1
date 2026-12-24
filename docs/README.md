@@ -4,6 +4,8 @@
 
 For T'TO Coffee and Tea. Project code: TTO-COFFEE-AND-TEA-1. Concept project / demonstration business (a fictional café used to run CONSTNTDEV's workflow end to end).
 
+> **DineFlow (from 24 Dec 2026):** start with [STATE.md](STATE.md), then [decisions/DECISION_LOG.md](decisions/DECISION_LOG.md) and the current file in [phases/](phases/). The documents below describe the original site and stay as history.
+
 ## Reading order
 
 1. PRODUCT.md

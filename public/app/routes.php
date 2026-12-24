@@ -30,12 +30,17 @@ return static function (Router $r): void {
     $r->post('/cart/update', [Order::class, 'update']);
     $r->get('/order/{token}', [Order::class, 'page']);
     $r->get('/order/{token}/status.json', [Order::class, 'statusJson']);
+    $r->get('/account', [\Tto\Account\AccountController::class, 'home']);
+    // App shell (docs/phases/PHASE-1.md)
+    $r->get('/{app}.webmanifest', [\Tto\Pwa\PwaController::class, 'manifest']);
+    $r->get('/sw.js', [\Tto\Pwa\PwaController::class, 'serviceWorker']);
+    $r->get('/offline', [\Tto\Pwa\PwaController::class, 'offline']);
     // Search basics: staging is never indexed, and production only with SEARCH_INDEXING=on (off for T'TO,
     // a fictional café: Owner decision 19 Nov 2026). When it's on, the public pages are indexed, and order links,
     // team screens and the cart are not (they're private or change per visitor).
     $r->get('/robots.txt', static fn () => Response::text(
         Config::allowsIndexing()
-            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
+            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\nDisallow: /admin$\nDisallow: /pos\nDisallow: /kds\nDisallow: /account\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
             : "User-agent: *\nDisallow: /\n"
     ));
     $r->get('/sitemap.xml', [\Tto\Pages\PagesController::class, 'sitemap']);
@@ -60,8 +65,11 @@ return static function (Router $r): void {
     $r->post('/staff/orders/{id}/status', [\Tto\Staff\StaffController::class, 'status'], $staff);
     $r->post('/staff/products/{id}/sold-out', [\Tto\Staff\StaffController::class, 'soldOut'], $staff);
     $r->post('/staff/ordering', [\Tto\Cafe\CafeController::class, 'setOrdering'], $staff);
+    $r->get('/pos', [\Tto\Ops\OpsController::class, 'pos'], $staff);
+    $r->get('/kds', [\Tto\Ops\OpsController::class, 'kds'], $staff);
 
     // Owner only
+    $r->get('/admin', [\Tto\Ops\OpsController::class, 'overview'], $owner);
     $r->get('/admin/menu', [Menu::class, 'editor'], $owner);
     $r->post('/admin/menu', [Menu::class, 'create'], $owner);
     $r->post('/admin/menu/{id}', [Menu::class, 'update'], $owner);

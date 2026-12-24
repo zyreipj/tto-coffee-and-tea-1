@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+
+// DineFlow Phase 1: the customer, POS, kitchen and owner areas, and the app shell.
+// Runs after StaffBoardTest and SummaryTest (name order); uses makeOrder(), staffSession(), teamSignIn(), pid().
+
+use Tto\App;
+use Tto\Auth\Users;
+use Tto\Clock;
+use Tto\Http\Request;
+use Tto\Menu\Menu;
+
+check('AREAS: each one opens only for the right people, and sign-in returns to it', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    newVisitor();
+    same(200, get('/account')->status, 'the customer area is public');
+    foreach (['/pos', '/kds', '/admin'] as $p) {
+        $r = get($p);
+        same(303, $r->status, "$p for a visitor");
+        same('/team/login?next=' . rawurlencode($p), $r->headers['Location'], "$p remembers where to return");
+    }
+    Users::create('Mika', 'surf-owner@tto.test', 'owner-password-123', 'owner');
+    Users::create('Jun', 'surf-staff@tto.test', 'staff-password-123', 'staff');
+    foreach (['surf-staff@tto.test' => ['staff-password-123', 403], 'surf-owner@tto.test' => ['owner-password-123', 200]] as $email => [$pw, $admin]) {
+        teamSignIn($email, $pw);
+        same(200, get('/pos')->status, "$email POS");
+        same(200, get('/kds')->status, "$email kitchen");
+        same($admin, get('/admin')->status, "$email overview");
+    }
+    newVisitor();
+    get('/team/login');
+    same('/pos', post('/team/login', ['email' => 'surf-staff@tto.test', 'password' => 'staff-password-123', 'next' => '/pos'])->headers['Location'], 'back to the POS after signing in');
+    foreach (['/posh', '//evil.example', '/pos/../x', 'https://evil.example/pos'] as $bad) {
+        newVisitor();
+        get('/team/login');
+        same('/staff', post('/team/login', ['email' => 'surf-staff@tto.test', 'password' => 'staff-password-123', 'next' => $bad])->headers['Location'], "return address $bad is ignored");
+    }
+});
+
+check('AREAS: one main heading each, noindex, CSRF on every form, no inline styles or handlers', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    Users::create('Mika', 'surf-owner@tto.test', 'owner-password-123', 'owner');
+    teamSignIn('surf-owner@tto.test', 'owner-password-123');
+    foreach (['/account', '/pos', '/kds', '/admin', '/offline'] as $p) {
+        $b = get($p)->body;
+        same(1, substr_count($b, '<h1'), "$p h1");
+        same(substr_count($b, '<form'), substr_count($b, 'name="_csrf"'), "$p CSRF");
+        truthy(str_contains($b, 'content="noindex, nofollow"'), "$p noindex");
+        truthy(!preg_match('/\s(style|on[a-z]+)="/', $b), "$p has nothing the CSP would block");
+    }
+});
+
+check('POS shows the real menu: 25 items, a hidden item left out, a sold-out item labelled', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    staffSession();
+    same(25, substr_count(get('/pos')->body, '<li class="pos-item'));
+    Menu::setSoldOut(pid('Butter Croissant'), true);
+    \Tto\Db::pdo()->prepare('UPDATE products SET is_active = 0 WHERE id = ?')->execute([pid('Café Mocha')]);
+    $b = get('/pos')->body;
+    same(24, substr_count($b, '<li class="pos-item'));
+    same(1, substr_count($b, 'Sold out'));
+    truthy(!str_contains($b, 'Café Mocha'), 'hidden item is not shown');
+    Clock::fix(null);
+});
+
+check('KITCHEN shows items, choices and notes, but never the customer name or phone', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    staffSession();
+    truthy(substr_count(get('/kds')->body, 'No orders here.') === 3, 'empty state in each column');
+    $o = makeOrder([['Matcha Latte', 'iced', ['Oat milk'], 2, 'less ice']], 'Zenaida Quizon', '2026-12-01 10:30', 'Please pack separately');
+    $b = get('/kds')->body;
+    foreach ([$o['order_number'], '2 × Matcha Latte', 'Iced, oat milk', 'less ice', 'Please pack separately', '10:30 AM'] as $want) {
+        truthy(str_contains($b, $want), "kitchen shows $want");
+    }
+    foreach (['Zenaida', 'Quizon', '0917'] as $never) {
+        truthy(!str_contains($b, $never), "kitchen must not show $never");
+    }
+    Clock::fix(null);
+});
+
+check('APP SHELL: manifests, icons and service worker are valid; only the offline page and its files are stored', function () {
+    foreach (['tto' => '/', 'pos' => '/pos', 'kds' => '/kds'] as $app => $start) {
+        $r = App::handle(new Request('GET', "/$app.webmanifest"));
+        same(200, $r->status);
+        same('application/manifest+json; charset=utf-8', $r->headers['Content-Type']);
+        $m = json_decode($r->body, true, 8, JSON_THROW_ON_ERROR);
+        same([$start, $start], [$m['start_url'], $m['scope']], $app);
+        foreach ($m['icons'] as $i) {
+            $size = getimagesize(TTO_PUBLIC . parse_url($i['src'], PHP_URL_PATH));
+            same($i['sizes'], $size[0] . 'x' . $size[1], $i['src']);
+        }
+    }
+    $sw = App::handle(new Request('GET', '/sw.js'));
+    same(['text/javascript; charset=utf-8', 'no-cache'], [$sw->headers['Content-Type'], $sw->headers['Cache-Control']]);
+    truthy((bool) preg_match('/const SHELL = (\[.*?\]);/', $sw->body, $mm), 'file list');
+    foreach (json_decode($mm[1], true) as $i => $f) {
+        truthy($i === 0 ? $f === '/offline' : (str_starts_with($f, '/assets/') && is_file(TTO_PUBLIC . parse_url($f, PHP_URL_PATH))), "stored file $f");
+    }
+    truthy(!str_contains($sw->body, 'cache.put') && !str_contains($sw->body, '.put('), 'pages are never stored while browsing');
+});
+
+check('APP SHELL: the offline page is the same for everyone, and an unknown manifest is not found', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    newVisitor();
+    $visitor = get('/offline')->body;
+    staffSession();
+    \Tto\Order\Cart::add(pid('Butter Croissant'), null, [], 2, '');
+    same($visitor, get('/offline')->body, 'nothing about the person or their order');
+    same(404, get('/other.webmanifest')->status);
+    Clock::fix(null);
+});

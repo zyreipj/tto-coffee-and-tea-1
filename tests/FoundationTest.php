@@ -161,6 +161,7 @@ check('migration file splitting ignores comments and blank statements', function
 
 check('migrations apply once, in order, on a test database', function () {
     $name = getenv('DB_TEST_NAME') ?: 'tto_test';
+    testDatabaseServer();
     if (!Config::has('DB_USER')) {
         return 'skip';
     }

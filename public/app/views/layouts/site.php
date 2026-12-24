@@ -45,6 +45,8 @@ $shareImage = absolute_url('assets/img/share/tto-share.jpg');
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2E1708">
 <link rel="icon" type="image/png" href="<?= e(asset('img/logo/favicon-64.png')) ?>">
+<link rel="apple-touch-icon" href="<?= e(asset('img/app/apple-180.png')) ?>">
+<link rel="manifest" href="<?= e(url('/tto.webmanifest')) ?>">
 <link rel="preload" href="<?= e(url('assets/fonts/fraunces-normal-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= e(url('assets/fonts/source-sans-3-normal-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
@@ -53,6 +55,7 @@ $shareImage = absolute_url('assets/img/share/tto-share.jpg');
 <script><?= Security::INLINE_JS_FLAG ?></script>
 <script src="<?= e(asset('js/tto.js')) ?>" defer></script>
 <script src="<?= e(asset('js/site.js')) ?>" defer></script>
+<script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
 </head>
 <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
 <?= \Tto\View\View::partial('partials/header', ['active' => $active]) ?>

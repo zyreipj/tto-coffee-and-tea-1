@@ -192,6 +192,6 @@ final class TeamController
     /** Only local team paths are allowed as a return address (no open redirects). */
     private static function safeNext(string $next): string
     {
-        return preg_match('#^/(staff|admin)(/[A-Za-z0-9/_-]*)?$#', $next) ? $next : '';
+        return preg_match('#^/(staff|admin|pos|kds)(/[A-Za-z0-9/_-]*)?$#', $next) ? $next : '';
     }
 }

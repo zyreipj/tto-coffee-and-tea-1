@@ -3,6 +3,9 @@
  * T'TO test runner (no dependencies):  php tests/run.php
  * Database tests use the DB_TEST_NAME database (default tto_test) with the .env user, and are
  * skipped when the database isn't reachable.
+ *
+ * To run parts at the same time, give each its own database: TEST_ONLY=OrderTest,MenuTest runs the
+ * checks of those files only, and DB_TEST_NAME, DB_TEST_PORT, DB_TEST_USER and DB_TEST_PASS say where.
  */
 declare(strict_types=1);
 
@@ -15,10 +18,14 @@ require TTO_PUBLIC . '/app/bootstrap.php';
 $passed = 0;
 $failed = [];
 $skipped = [];
+$only = array_filter(explode(',', (string) getenv('TEST_ONLY')));
 
 function check(string $name, callable $fn): void
 {
-    global $passed, $failed, $skipped;
+    global $passed, $failed, $skipped, $only, $file;
+    if ($only !== [] && !in_array(basename($file, '.php'), $only, true)) {
+        return; // another part runs it; the file is still loaded because later files use its helpers
+    }
     try {
         $r = $fn();
         if ($r === 'skip') {
@@ -48,6 +55,16 @@ function truthy(bool $cond, string $msg): void
     }
 }
 
+/** Applies DB_TEST_PORT, DB_TEST_USER and DB_TEST_PASS when they're set. */
+function testDatabaseServer(): void
+{
+    foreach (['PORT', 'USER', 'PASS'] as $k) {
+        if (getenv('DB_TEST_' . $k) !== false) {
+            \Tto\Config::set('DB_' . $k, (string) getenv('DB_TEST_' . $k));
+        }
+    }
+}
+
 /**
  * Points the app at the empty test database (DB_TEST_NAME, default tto_test) and rebuilds it from
  * the migrations. Returns false when it isn't reachable, so database tests can skip.
@@ -62,6 +79,7 @@ function useTestDatabase(): bool
         return $ready = false;
     }
     \Tto\Config::set('DB_NAME', getenv('DB_TEST_NAME') ?: 'tto_test');
+    testDatabaseServer();
     \Tto\Db::reset();
     try {
         $pdo = \Tto\Db::pdo();

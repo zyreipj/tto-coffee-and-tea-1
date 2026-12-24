@@ -9,7 +9,7 @@ defined('TTO_PUBLIC') || exit;
 <p class="intro d2" data-in>We serve espresso drinks, matcha, tea and freshly baked pastries to the neighbours, students, workers and families who stop by every day.</p>
 <div class="actions d3" data-in><a class="btn light" href="<?= e(url('/order')) ?>"><?= icon('bag') ?>Order for pickup</a><a class="btn outline" href="<?= e(url('/menu')) ?>">See the menu</a></div>
 </div>
-<div class="arch mascot-arch d1" data-in><img src="<?= e(asset('img/logo/badge-760.jpg')) ?>" alt="Tito, the T'TO mascot, in his black hat with a cup of coffee" width="380" height="443" fetchpriority="high"></div>
+<div class="arch mascot-arch d1" data-in><img src="<?= e(asset('img/logo/badge.webp')) ?>" alt="Tito, the T'TO mascot, in his black hat with a cup of coffee" width="380" height="443" fetchpriority="high"></div>
 </div></section>
 
 <section class="section"><div class="wrap split even align-center">

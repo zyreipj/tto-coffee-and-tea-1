@@ -199,3 +199,11 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .site-footer h2.foot-h{color:var(--crema);font-size:var(--fs-md)}
 
 @media (prefers-reduced-motion:reduce){.js .mobile-nav:not([hidden]){animation:none}.ocard.just-in{animation:none;box-shadow:0 0 0 3px var(--brass-soft),var(--e1)}}
+
+/* DineFlow Phase 1: badge without the black box, owner overview and customer account */
+.badge-arch,.arch.mascot-arch{background:#3A1E0C}
+.link-cards{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.link-cards .panel{display:flex;flex-direction:column;gap:var(--s1);height:100%;text-decoration:none;color:var(--espresso)}
+.link-cards .panel:hover{box-shadow:var(--e2)}
+.account-cards{display:grid;gap:var(--s4);margin-top:var(--s5)}
+@media (min-width:768px){.account-cards{grid-template-columns:1fr 1fr}}
