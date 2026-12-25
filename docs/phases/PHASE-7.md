@@ -243,7 +243,7 @@ Built and committed on `dineflow` (`5751e94`). **[Confirmed / Approved]** by the
 
 ## Result of Part B, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waiting for the Owner's approval.** Part C is not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
+Built and committed on `dineflow` (`79970f2`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Part C is not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
 
 - Full suite: 193 passed, 0 failed, 0 skipped (15 new, in `VisitorRewardTest.php`). It was run in parts at the same time, each on its own throwaway database.
 - Every row of the table under "What happens when an order changes" was tested for both reward kinds, except stickers.
