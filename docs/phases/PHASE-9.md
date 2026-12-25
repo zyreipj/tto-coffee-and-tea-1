@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). Parts C to E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built and tested locally, and waits for approval:** see [Result of Part C](#result-of-part-c-25-dec-2026). Parts D and E are not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -343,3 +343,37 @@ Built and committed on `dineflow` (`e899999`, `45b6daa`). **[Confirmed / Approve
 - A real phone or tablet, a screen reader, and browsers other than the built-in one.
 - Hostinger: speed there may differ.
 - `tto_local`: the pages weren't opened on it.
+
+## Result of Part C, 25 Dec 2026
+
+Built and committed on `dineflow`. **Waiting for the Owner's approval.** Parts D and E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+
+- **Built:** the page Activity (`/admin/activity`), for the owner only, with a tab in the team menu and a link on the overview. All 57 kinds of record in the code have plain text, including the points, rewards and sticker records from Phase 7.
+- **The migration `0028_add_activity_permission`** adds the permission `activity.view` for the owner. Undoing it removes the permission and keeps every record. Undoing and upgrading again is tested.
+- **Full suite:** 230 passed, 0 failed, 0 skipped (7 new, in `VisitorActivityTest.php`), run in ten parts at the same time, each on its own throwaway database. An earlier run had one failure, in the Phase 7 test "A REWARD AT THE COUNTER". It looks for "400" in the whole page, and most likely found it in a random form code. It wasn't changed, and passed in the final run.
+- **Hidden details:** each kind of record was tested with planted emails, phone numbers, a password, a link and unknown details, also in place of each allowed detail. None appeared on the page or in its source.
+- **Records can't be changed:** there is one address and it only reads. A test fails if any other code reads, changes or deletes the records, or if the app writes a kind without plain text.
+- **Speed,** with a year of generated records (259,000, about 7 for each of 100 orders a day), measured locally: every search takes less than 0.1 seconds, by period, kind, team member or order number, also over a full year. Only paging to the very last of 5,184 pages takes 1 to 2 seconds. No index was needed.
+- **Browser,** on a separate throwaway database with those records and an example of every kind: measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. The periods, search, paging and order number were used with the keyboard only, and the focus was visible.
+- **Fixed after the browser check:** the owner's team menu has 14 screens now and no longer fitted at 1280 px, so its spacing is a little smaller. On narrower screens it slides sideways, as before. The focus on lists is clearer.
+
+### Choices made while building
+
+- **Two more kinds to search by** than planned: "Points, rewards and stickers" and "Customer accounts". Otherwise those records could only be found under "All kinds". The plan had left the points records for Part E.
+- **An order number searches all days,** as on the Payments page. The period is hidden meanwhile.
+- **"Done by"** finds what a team member did, not what was done to their account.
+- **Names of items, devices, rewards and campaigns** are shown as typed, unless they look like an email, a link, a phone number or a code. Then they are hidden too.
+- **A campaign's description,** like a menu text, is only shown as changed.
+- **A points or sticker correction** shows the old and new balance, but never whose it is.
+- **The screen** is saved with orders, payments at the counter and rewards. For other kinds it is the screen where that change is made. Sold out can be set on two screens, so it says "Orders or Menu".
+- **Names of team members, groups, rewards and devices** that a record holds only as a number are today's names.
+
+### Good to know
+
+- **Not everything on the menu is recorded.** A new name, price, or showing and hiding is. A change to an item's description, group or photo has never been recorded, so it isn't on the page. That wasn't changed here.
+
+### Not checked
+
+- A real phone or tablet, a screen reader, and browsers other than the built-in one.
+- Hostinger: speed there may differ.
+- `tto_local`: the page wasn't opened on it, and it needs `0028` first.

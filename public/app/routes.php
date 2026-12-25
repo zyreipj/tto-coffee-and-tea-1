@@ -162,6 +162,7 @@ return static function (Router $r): void {
     // Owner only
     $r->get('/admin/cafe', [\Tto\Cafe\CafeController::class, 'details'], 'cafe.manage');
     $r->post('/admin/cafe', [\Tto\Cafe\CafeController::class, 'saveDetails'], 'cafe.manage');
+    $r->get('/admin/activity', [\Tto\Audit\ActivityController::class, 'show'], 'activity.view'); // read-only: there is no other activity route
     $r->get('/admin/team', [Team::class, 'team'], 'team.manage');
     $r->post('/admin/team', [Team::class, 'create'], 'team.manage');
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], 'team.manage');

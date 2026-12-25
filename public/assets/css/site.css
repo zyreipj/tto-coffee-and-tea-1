@@ -32,7 +32,8 @@
 .link-btn{background:none;border:0;padding:4px 2px;color:var(--crema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
 .login h1{font-size:var(--fs-xl)}
 .login-logo{height:56px;width:auto;margin-bottom:var(--s5)}
-@media (min-width:768px) and (max-width:1320px){.app-nav .wrap{gap:0}.app-nav a{padding:10px 12px}}
+@media (min-width:768px){.app-nav .wrap{gap:0}.app-nav a{padding:10px 12px}}
+@media (min-width:768px) and (max-width:1320px){.app-nav a{padding:10px}} /* the owner's 14 screens fit at 1280 */
 .notice.error{background:#F8E3E0;color:var(--danger)}
 .notice{flex-wrap:nowrap;align-items:flex-start}
 .notice .icon{flex:none;margin-top:2px}
@@ -99,7 +100,7 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 /* Opening hours (admin-hours design) and the staff pause switch */
 .time-in{width:130px;min-height:44px;padding:10px;border:1.5px solid #D9C4A3;border-radius:12px;font:inherit;color:var(--ink);background:var(--white)}
 /* Time and date pickers: browsers don't apply :focus-visible to them when tabbing in, so :focus (Test the site, keyboard check) */
-.time-in:focus,.time-in:focus-visible,.time-in:focus-within,.day-form input:focus,.day-form input:focus-within{outline:3px solid var(--leaf-dark);outline-offset:2px}
+.time-in:focus,.time-in:focus-visible,.time-in:focus-within,.day-form input:focus,.day-form input:focus-within,.day-form select:focus{outline:3px solid var(--leaf-dark);outline-offset:2px}
 .hours-table th[scope="row"]{text-align:left;font-weight:400;background:var(--white);color:var(--ink);font-size:var(--fs-base)}
 .hours-table tr:last-child th[scope="row"]{border-bottom:0}
 @media (max-width:640px){
@@ -314,3 +315,13 @@ fieldset.plain .toggles{margin-top:var(--s2)}
   .fig tfoot tr{border-bottom:0;border-top:2px solid var(--line);background:#FCF7EE}
 }
 @media (max-width:520px){.panel .fig tr{padding:var(--s3);column-gap:var(--s2)}.panel .fig td.num{font-size:var(--fs-sm)}} /* room for amounts of ten million and more */
+
+/* Activity records (Phase 9) */
+.activity-form select{max-width:min(100%,320px)}
+.activity-form input{height:44px}
+.activity-list{list-style:none;margin:0;padding-top:var(--s2);padding-bottom:var(--s2)}
+.activity-list > li{padding:var(--s3) 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.activity-list > li:first-child{border-top:0}
+.activity-list p{margin:0}
+.activity-list .what{font-weight:600}
+.activity-list li ul{margin:var(--s1) 0;padding-left:1.2em}

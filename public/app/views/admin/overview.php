@@ -17,6 +17,7 @@ $links = [
     ['/admin/loyalty', 'Points', 'How customers collect points, and corrections.', 'loyalty.manage'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
     ['/admin/team', 'Team', 'Staff accounts, roles and passwords.', 'team.manage'],
+    ['/admin/activity', 'Activity', 'Who changed what, and when.', 'activity.view'],
     ['/pos', 'POS', 'Counter orders and payments.', 'pos.use'],
     ['/kds', 'Kitchen', 'What to prepare, for the kitchen tablet.', 'kds.use'],
 ];
