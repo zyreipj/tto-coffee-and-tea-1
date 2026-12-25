@@ -140,3 +140,7 @@ Before real use: ask DTI about a promotion permit, and the accountant about rewa
 ## 25 Dec 2026: Phase 7 Part C approved
 
 "Approve Part C", by the Owner in chat. **[Confirmed / Approved]** Sticker campaigns are approved with the choices listed in the [result](../phases/PHASE-7.md). The items under "Not checked in Part C" there stay open, and the demo campaign stays switched off until the owner turns it on. Phase 7 is finished. Phase 9 is next, as planned.
+
+## 25 Dec 2026: Phase 9 Part A approved
+
+"Approve Part A", by the Owner in chat. **[Confirmed / Approved]** The sales report and overview are approved with the choices listed in the [result](../phases/PHASE-9.md). A full year's report takes about 3 seconds locally instead of the plan's 2. This was reported with the request for approval, and no change was asked for. The items under "Not checked" there stay open. Parts B to E are not built.

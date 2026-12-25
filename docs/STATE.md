@@ -5,9 +5,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
-- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built and tested locally and waits for approval: [phases/PHASE-9.md](phases/PHASE-9.md). Parts B to E are not built.
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Parts B to E are not built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves Phase 9 Part A. Then build Part B (items, groups, preparation times) in a new session.
+- **Next step:** build Phase 9 Part B (items, groups, preparation times) in a new session. The [plan](phases/PHASE-9.md) is approved. Its migration needs the next free number and an undo script.
 
 ## Waiting on the Owner
 
@@ -16,7 +16,6 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 5. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
-6. Approval of Phase 9 Part A, and whether about 3 seconds for a full year's report is fine.
 
 ## Warnings
 

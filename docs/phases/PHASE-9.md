@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built and tested locally, and waits for the Owner's approval:** see [Result of Part A](#result-of-part-a-25-dec-2026). Parts B to E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). Parts B to E are not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -279,12 +279,12 @@ The questions about VAT, service charge and receipts from Phase 5 are still open
 
 ## Result of Part A, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waits for the Owner's approval.** Parts B to E are not built. No migration, nothing pushed or deployed.
+Built and committed on `dineflow` (`40d0313`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Parts B to E are not built. No migration, nothing pushed or deployed.
 
 - **Full suite:** 216 passed, 0 failed, 0 skipped (9 new, in `VisitorReportTest.php`), run in ten parts at the same time, each on its own throwaway database.
 - **The worked example** gives exactly the amounts typed in by hand. A made-up month with every kind of case adds up by day, method and channel, and matches the daily summary.
 - **Past days didn't change.** The daily summary of 366 days (36,500 generated orders) was worked out with the earlier and the new code: no differences.
-- **Speed, slower than the plan's 2 seconds for a year.** With 100 orders a day, a full year takes about 3 seconds locally: 1.4 for the figures and 1.8 for the matching check. A month takes about 0.2 seconds and a day 0.02. As agreed, nothing such as an index was added; this is for the Owner to weigh.
+- **Speed, slower than the plan's 2 seconds for a year.** With 100 orders a day, a full year takes about 3 seconds locally: 1.4 for the figures and 1.8 for the matching check. A month takes about 0.2 seconds and a day 0.02. As agreed, nothing such as an index was added. The Owner was told before approving and asked for no change.
 - **Browser,** on a separate throwaway database: overview, Reports and daily summary measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. Also looked at: a full year, a wrong date, a second branch, mismatches made on purpose. The period, branch and payment lists were used with the keyboard only, and the focus was always visible.
 - **Fixed after the browser check:** on a phone the net sales column was cut off, and amounts of a million pesos and more made the overview too wide.
 
