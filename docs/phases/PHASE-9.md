@@ -1,6 +1,8 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **Waiting for the Owner's approval.** Nothing is built. After approval, building starts only when Phase 7 is finished, or when the Owner says otherwise.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. Nothing is built. Building starts when Phase 7 is finished, or when the Owner says otherwise.
+
+**Check when building starts.** The approved [Phase 7 plan](PHASE-7.md) leaves ₱0 orders (fully covered by a reward) out of the average order, so that definition below changes with it. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
 ## Objective
 
