@@ -307,3 +307,28 @@ Built and committed on `dineflow` (`40d0313`). **[Confirmed / Approved]** by the
 - `tto_local`: the pages weren't opened on it.
 
 Two existing tests are touchy, with or without Part A. Several privacy tests look for "0917" in the whole page and fail if a stylesheet's version number happens to contain it; saving that file again fixes it. "UNDO keeps today's sold-out marks" fails when the suite is split into 15 parts, but not in 10.
+
+## Part B so far, 25 Dec 2026 (not finished)
+
+Coded with tests on `dineflow`. Full suite: 223 passed, 0 failed, 0 skipped (7 new). Not checked in a browser and not approved. Nothing pushed or deployed.
+
+- **Built:** the pages Items and groups, and Preparation times; the top five items and the groups on the overview; migration `0027_add_report_fields` with its undo script.
+- **The migration only adds indexes.** Phase 7 (`0024`) already added `order_items.category_id` and saves it with each new line. Undoing `0027` leaves that column, because points use it.
+- **Speed** with a year of generated orders (100 a day), measured locally: items 0.4 seconds, extras 0.1, preparation times 2.8. A month of preparation times takes about 0.5, a day 0.02. The preparation page is over the plan's 2 seconds for a full year, after its queries were rewritten (5.6 before).
+- **Generated year:** the items and the groups each add up to gross sales exactly.
+
+### Choices made while building
+
+- An item sold in two groups in one period shows both, the latest first. Its sales count in the group saved with each line.
+- An item with only a refund in the period is listed with quantity 0.
+- The daily summary's top items use the same list, so a renamed item is one row there too.
+- "Slow" means the "Late" minutes or longer, as on the kitchen screen, with today's setting.
+- An order cancelled after it was ready still counts, so past days don't change.
+- Two of the same item in one order line count as one measurement.
+- Time until started is shown for online orders too, with a note that a long wait is normal.
+
+### Still to do
+
+1. Browser check at 390, 768, 1180 x 820 and 1280 px and by keyboard, on a throwaway database, also with a full year's amounts.
+2. Tell the Owner the speed of a year's preparation times.
+3. Turn this section into the Part B result, update `STATE.md`, commit, and ask the Owner to approve Part B.

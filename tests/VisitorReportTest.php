@@ -15,6 +15,7 @@ use Tto\Order\OrderService;
 use Tto\Order\Summary;
 use Tto\Payment\PaymentService;
 use Tto\Payment\Reconciliation;
+use Tto\Report\Items;
 use Tto\Report\Period;
 use Tto\Report\Sales;
 
@@ -82,6 +83,10 @@ function addsUp(Period $p, string $what = ''): array
         }
     }
     same($total, array_intersect_key($s, $total), "$what: the days");
+    $i = Items::forPeriod($p);
+    same([$s['gross'], $s['gross'], $s['gross']], [$i['gross'], array_sum(array_column($i['items'], 'amount')), array_sum(array_column($i['groups'], 'amount'))], "$what: the items and the groups");
+    same([$i['qty'], $i['qty']], [array_sum(array_column($i['items'], 'qty')), array_sum(array_column($i['groups'], 'qty'))], "$what: quantities");
+    same([$s['refunds'], $i['refunds']], [$i['refunds'] + $i['other_refunds'], array_sum(array_column($i['items'], 'refunds'))], "$what: refunds of items and others");
     same([$s['refunds'], $s['refund_count']], [array_sum(array_column($s['refund_kinds'], 'amount')), array_sum(array_column($s['refund_kinds'], 'n'))], "$what: refunds by reason");
     return $s;
 }
@@ -422,14 +427,15 @@ check('REPORTS, ACCESS: owner and manager only, payments only for people who may
     [, $p] = soldAtCounter(['hand_over' => '1']);
     PaymentService::refund($p, 1000, 'quality', '', true, aKey(), $me);
     onDay('2026-12-01');
-    $paths = ['/admin', '/admin/reports', '/admin/summary'];
+    $paths = ['/admin', '/admin/reports', '/admin/summary', '/admin/reports/items', '/admin/reports/preparation'];
+    $all = static fn (int $status): array => array_fill(0, count($paths), $status);
     $statuses = static fn (): array => array_map(static fn (string $path): int => App::handle(new Request('GET', $path, [], ['period' => 'today']))->status, $paths);
-    same([403, 403, 403], $statuses(), 'cashier');
+    same($all(403), $statuses(), 'cashier');
     truthy(!str_contains(get('/staff')->body, '>Reports</a>'), 'no tab for a cashier');
     asRole($me, 'kitchen');
-    same([403, 403, 403], $statuses(), 'kitchen');
+    same($all(403), $statuses(), 'kitchen');
     asRole($me, 'manager');
-    same([200, 200, 200], $statuses(), 'manager');
+    same($all(200), $statuses(), 'manager');
     $b = reportPage('/admin/reports');
     truthy(str_contains($b, '<a href="/admin/reports" class="on" aria-current="page">Reports</a>') && str_contains($b, 'Show the payments') && str_contains($b, "/admin/payments/$p\""), 'tab and payments');
     truthy(!preg_match('/\s(style|on[a-z]+)="/', $b) && !str_contains($b, 'method="post" action="/admin/reports'), 'read-only, and nothing the CSP would block');
@@ -441,9 +447,9 @@ check('REPORTS, ACCESS: owner and manager only, payments only for people who may
     $b = reportPage('/admin/reports');
     truthy(str_contains($b, 'Refunds: 1, ₱10') && !str_contains($b, 'Show the payments') && !str_contains($b, '/admin/payments'), 'the totals stay, without the payments behind them');
     asRole($me, 'cashier');
-    same([403, 403, 403], $statuses(), 'after the role change');
+    same($all(403), $statuses(), 'after the role change');
     newVisitor();
-    same([303, 303, 303], $statuses(), 'signed out');
+    same($all(303), $statuses(), 'signed out');
     Clock::fix(null);
 });
 

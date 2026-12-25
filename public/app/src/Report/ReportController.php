@@ -13,7 +13,7 @@ use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
 
-/** GET /admin/reports?period=last7, or ?from=YYYY-MM-DD&to=YYYY-MM-DD. Read-only. */
+/** GET /admin/reports, /admin/reports/items and /admin/reports/preparation, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD. Read-only. */
 final class ReportController
 {
     public static function sales(Request $req): Response
@@ -24,14 +24,37 @@ final class ReportController
         ], 'layouts/app'));
     }
 
+    /** ?sort=quantity, or by amount */
+    public static function items(Request $req): Response
+    {
+        [$period, $branches] = self::period($req);
+        $sort = ($req->query['sort'] ?? '') === 'quantity' ? 'quantity' : 'amount';
+        return Response::html(View::render('admin/report-items', [
+            'title' => 'Items and groups', 'tab' => 'reports', 'period' => $period, 'branches' => $branches, 'sort' => $sort,
+            'sold' => Items::forPeriod($period, $sort), 'extras' => Items::extras($period),
+        ], 'layouts/app'));
+    }
+
+    public static function preparation(Request $req): Response
+    {
+        [$period, $branches] = self::period($req);
+        return Response::html(View::render('admin/report-preparation', ['title' => 'Preparation times', 'tab' => 'reports', 'period' => $period, 'branches' => $branches, 't' => PrepTimes::forPeriod($period)], 'layouts/app'));
+    }
+
+    /** @return array{Period, array<int,string>} the period asked for, and the branches to choose from */
+    private static function period(Request $req): array
+    {
+        $branches = self::branches();
+        return [Period::fromQuery($req->query, Clock::now(), $branches), $branches];
+    }
+
     /**
-     * What the overview and the reports share.
+     * What the overview and the sales report share.
      * @return array{period: Period, branches: array<int,string>, s: array<string,mixed>, issues: list<array<string,mixed>>, link: bool} link: whether figures may link to their payments
      */
     public static function read(Request $req): array
     {
-        $branches = self::branches();
-        $period = Period::fromQuery($req->query, Clock::now(), $branches);
+        [$period, $branches] = self::period($req);
         return ['period' => $period, 'branches' => $branches, 's' => Sales::forPeriod($period), 'issues' => Reconciliation::forPeriod($period), 'link' => self::mayLink($period)];
     }
 

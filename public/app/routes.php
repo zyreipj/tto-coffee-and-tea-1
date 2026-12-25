@@ -133,6 +133,8 @@ return static function (Router $r): void {
     $r->post('/admin/hours', [\Tto\Cafe\CafeController::class, 'saveHours'], 'hours.manage');
     $r->get('/admin/summary', [\Tto\Order\SummaryController::class, 'show'], 'reports.view');
     $r->get('/admin/reports', [\Tto\Report\ReportController::class, 'sales'], 'reports.view');
+    $r->get('/admin/reports/items', [\Tto\Report\ReportController::class, 'items'], 'reports.view');
+    $r->get('/admin/reports/preparation', [\Tto\Report\ReportController::class, 'preparation'], 'reports.view');
     $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
     $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
     $r->post('/admin/payments/{id}/refund', [\Tto\Payment\PaymentController::class, 'refund'], 'payments.refund');

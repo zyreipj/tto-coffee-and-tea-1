@@ -50,7 +50,7 @@ check('AREAS: one main heading each, noindex, CSRF on every form, no inline styl
     teamSignIn('surf-owner@tto.test', 'owner-password-123');
     Devices::register('Counter', 'pos', 1);
     Devices::register('Bar', 'kds', 1);
-    foreach (['/account', '/admin/devices', '/pos', '/kds', '/kds?show=done', '/admin', '/admin/reports', '/admin/summary', '/admin/hours', '/offline'] as $p) {
+    foreach (['/account', '/admin/devices', '/pos', '/kds', '/kds?show=done', '/admin', '/admin/reports', '/admin/reports/items', '/admin/reports/preparation', '/admin/summary', '/admin/hours', '/offline'] as $p) {
         $b = get($p)->body;
         same(1, substr_count($b, '<h1'), "$p h1");
         same(substr_count($b, '<form') - substr_count($b, 'method="get"'), substr_count($b, 'name="_csrf"'), "$p CSRF"); // a search form changes nothing

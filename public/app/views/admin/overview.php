@@ -1,9 +1,10 @@
 <?php
-/** @var \Tto\Report\Period $period @var array<int,string> $branches @var array<string,mixed> $s from Sales::forPeriod(), amounts in centavos @var list<array> $issues @var bool $link */
+/** @var \Tto\Report\Period $period @var array<int,string> $branches @var array<string,mixed> $s from Sales::forPeriod(), amounts in centavos @var list<array> $issues @var bool $link @var array<string,mixed> $sold from Items::forPeriod() */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Payment\Money;
 use Tto\Payment\Requests;
+use Tto\Report\Items;
 use Tto\View\View;
 $links = [
     ['/staff', 'Orders', 'New and active orders, sold-out items and the pause switch.', 'orders.manage'],
@@ -11,7 +12,7 @@ $links = [
     ['/admin/hours', 'Opening hours', 'When the café and online ordering are open.', 'hours.manage'],
     ['/admin/cafe', 'Café details', 'Address, phone and social links.', 'cafe.manage'],
     ['/admin/summary', 'Daily summary', 'One day at a time, for closing the day.', 'reports.view'],
-    ['/admin/reports', 'Reports', 'Sales, refunds and payments for any period.', 'reports.view'],
+    ['/admin/reports', 'Reports', 'Sales, items and preparation times for any period.', 'reports.view'],
     ['/admin/payments', 'Payments', 'Every payment, by day or order number.', 'payments.view'],
     ['/admin/loyalty', 'Points', 'How customers collect points, and corrections.', 'loyalty.manage'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
@@ -21,6 +22,11 @@ $links = [
 ];
 $lines = static function (array $rows): string {
     return implode('', array_map(static fn (array $r): string => '<div class="line"><span>' . e($r[0]) . '</span><b class="num">' . e($r[1]) . '</b></div>', array_filter($rows)));
+};
+$top = Items::top($sold['items']);
+$bars = static function (array $items): string { // width classes in 5% steps (no inline styles: CSP)
+    $most = max([1, ...array_column($items, 'amount')]);
+    return '<div class="bars">' . implode('', array_map(static fn (array $i, int $n): string => '<div class="bar"><span>' . e($i['name']) . '</span><span class="b" aria-hidden="true"><i class="w-' . (int) (round($i['amount'] / $most * 20) * 5) . ' bd' . $n . '"></i></span><span class="num"><b>' . e(Money::format($i['amount'])) . '</b> · ' . number_format($i['qty']) . ' sold</span></div>', $items, array_keys($items))) . '</div>';
 };
 ?>
 <div class="toolbar summary-head"><div><h1>Overview</h1><p class="muted small no-mb"><?= e($period->label()) ?><?= $period->includesToday() ? ', so far' : '' ?></p></div></div>
@@ -45,8 +51,13 @@ $lines = static function (array $rows): string {
     $s['free'] > 0 ? ['With nothing to pay, because of a reward', number_format($s['free'])] : null,
     ['Active members', number_format($s['members'])],
 ]) ?></div>
+<div class="panel"><h2 class="h-md">Top items</h2>
+<?php if ($top === []): ?><p class="muted no-mb">Nothing sold<?= $period->includesToday() ? ' yet' : '' ?>.</p><?php else: ?><?= $bars($top) ?>
+<p class="muted xs mt no-mb">By amount, at menu prices, before discounts and refunds.</p><?php endif; ?></div>
+<div class="panel"><h2 class="h-md">Groups</h2>
+<?php if ($sold['groups'] === []): ?><p class="muted no-mb">Nothing sold<?= $period->includesToday() ? ' yet' : '' ?>.</p><?php else: ?><?= $lines(array_map(static fn (array $g): array => [$g['name'] . ', ' . Items::share($g['amount'], $sold['gross']), Money::format($g['amount'])], $sold['groups'])) ?><?php endif; ?></div>
 </div>
 <?php if ($issues === []): ?><div class="mt"><?= View::partial('partials/mismatches', ['issues' => $issues, 'link' => $link]) ?></div><?php endif; ?>
-<p class="mt"><a href="<?= e(url('/admin/reports') . $period->query()) ?>">See the full report</a></p>
+<p class="mt"><a href="<?= e(url('/admin/reports') . $period->query()) ?>">See the full report</a> · <a href="<?= e(url('/admin/reports/items') . $period->query()) ?>">See all items</a></p>
 <h2 class="h-md mt-lg">Screens</h2>
 <ul class="link-cards"><?php foreach ($links as [$href, $label, $text, $permission]): if (!Auth::can($permission)) { continue; } ?><li><a class="panel" href="<?= e(url($href)) ?>"><b><?= e($label) ?></b><span class="muted small"><?= e($text) ?></span></a></li><?php endforeach; ?></ul>

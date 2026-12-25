@@ -290,6 +290,9 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .fig tbody th,.fig tfoot th{background:none;font-size:inherit;color:inherit}
 .fig td{white-space:nowrap}
 .fig tr:last-child th{border-bottom:0}
+.fig tbody th[scope="row"]{font-weight:600;overflow-wrap:anywhere}
+.fig tbody th .small{font-weight:400}
+.fig tr.part th{padding-top:var(--s4);font-weight:700;border-top:1px solid var(--line)}
 .fig tfoot th,.fig tfoot td{font-weight:700;border-top:2px solid var(--line);background:#FCF7EE}
 .day-table .b{display:block;height:8px;margin-top:6px;border-radius:999px;background:#F1E6D4;overflow:hidden}
 .day-table .b i{display:block;height:100%;background:var(--coffee);border-radius:999px}
@@ -304,6 +307,8 @@ fieldset.plain .toggles{margin-top:var(--s2)}
   .fig tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2) var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
   .fig tbody tr:last-child{border-bottom:0}
   .fig tbody th[scope="row"],.fig tfoot th[scope="row"]{grid-column:1 / -1;width:auto;padding:0;border:0;background:none;font-weight:600}
+  .fig tr.part{padding:var(--s4) var(--s4) var(--s2);border-bottom:0}
+  .fig tr.part th{grid-column:1 / -1;padding:0;border:0}
   .fig tbody td.num,.fig tfoot td.num{padding:0;border:0;text-align:left;background:none}
   .fig td::before{content:attr(data-l);display:block;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
   .fig tfoot tr{border-bottom:0;border-top:2px solid var(--line);background:#FCF7EE}

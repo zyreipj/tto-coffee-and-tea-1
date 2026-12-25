@@ -22,6 +22,7 @@ $kinds = [
 ];
 ?>
 <div class="toolbar summary-head"><div><h1>Reports</h1><p class="muted small no-mb"><?= e($period->label()) ?><?= $period->includesToday() ? ', so far' : '' ?></p></div></div>
+<?= View::partial('partials/report-tabs', ['on' => '', 'period' => $period]) ?>
 <?= View::partial('partials/period-form', ['period' => $period, 'branches' => $branches, 'path' => '/admin/reports']) ?>
 <?php if ($issues !== []): ?><?= View::partial('partials/mismatches', ['issues' => $issues, 'link' => $link]) ?><?php endif; ?>
 

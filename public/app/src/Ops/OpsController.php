@@ -5,6 +5,7 @@ namespace Tto\Ops;
 
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Report\Items;
 use Tto\Report\ReportController;
 use Tto\View\View;
 
@@ -15,6 +16,7 @@ final class OpsController
 {
     public static function overview(Request $req): Response
     {
-        return Response::html(View::render('admin/overview', ReportController::read($req) + ['title' => 'Overview', 'tab' => 'overview'], 'layouts/app'));
+        $data = ReportController::read($req);
+        return Response::html(View::render('admin/overview', $data + ['sold' => Items::forPeriod($data['period']), 'title' => 'Overview', 'tab' => 'overview'], 'layouts/app'));
     }
 }

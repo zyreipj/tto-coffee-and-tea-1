@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tto\Order;
 
 use Tto\Db;
+use Tto\Report\Items;
 use Tto\Report\Period;
 use Tto\Report\Sales;
 
@@ -40,14 +41,6 @@ final class Summary
     {
         $p = Period::ofDay($day, $branch);
         $s = Sales::forPeriod($p);
-        [$sold, $args] = Sales::soldOrders($p);
-        $top = Db::pdo()->prepare(
-            "SELECT i.product_name AS name, SUM(i.quantity) AS qty, SUM(i.line_total) AS amount
-             FROM ($sold) sold JOIN order_items i ON i.order_id = sold.id
-             WHERE " . Orders::SOLD . '
-             GROUP BY i.product_name ORDER BY qty DESC, amount DESC, name LIMIT ' . self::TOP_ITEMS
-        );
-        $top->execute($args);
         $c = Db::pdo()->prepare(
             "SELECT o.order_number, o.created_at, o.total, o.cancelled_reason FROM orders o
              WHERE o.status = 'cancelled' AND " . Period::ORDERS . ' ORDER BY o.created_at'
@@ -55,7 +48,7 @@ final class Summary
         $c->execute($p->forOrders());
         return $s + [
             'rewards' => $s['discounts'],
-            'top' => array_map(static fn ($r) => ['name' => (string) $r['name'], 'qty' => (int) $r['qty'], 'amount' => (int) $r['amount']], $top->fetchAll()),
+            'top' => array_map(static fn (array $i): array => ['name' => $i['name'], 'qty' => $i['qty'], 'amount' => intdiv($i['amount'], 100)], Items::top(Items::forPeriod($p, 'quantity')['items'], self::TOP_ITEMS)),
             'cancelled_orders' => $c->fetchAll(),
         ];
     }
