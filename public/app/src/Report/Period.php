@@ -17,10 +17,11 @@ final class Period
 
     public const CHOICES = ['today' => 'Today', 'yesterday' => 'Yesterday', 'last7' => 'Last 7 days', 'month' => 'This month', 'last_month' => 'Last month'];
 
-    /** Conditions for queries that call orders o, payments p and refunds r. Each takes the values of the method below it. */
+    /** Conditions for queries that call orders o, payments p, refunds r, and rows of points, stickers or used rewards t. Each takes the values of the method below it. */
     public const ORDERS = 'COALESCE(o.branch_id, ?) = ? AND o.created_at >= ? AND o.created_at < ?';
     public const PAYMENTS = 'p.branch_id = ? AND p.paid_at >= ? AND p.paid_at < ?';
     public const REFUNDS = 'p.branch_id = ? AND r.refunded_at >= ? AND r.refunded_at < ?';
+    public const LOYALTY = 't.branch_id = ? AND t.created_at >= ? AND t.created_at < ?';
 
     private function __construct(
         public readonly \DateTimeImmutable $first,
@@ -116,7 +117,7 @@ final class Period
         return [Branch::currentId(), ...$this->forPayments()];
     }
 
-    /** @return list<int|string> for PAYMENTS and REFUNDS */
+    /** @return list<int|string> for PAYMENTS, REFUNDS and LOYALTY */
     public function forPayments(): array
     {
         return [$this->branch, $this->first->format('Y-m-d 00:00:00'), $this->last->modify('+1 day')->format('Y-m-d 00:00:00')];

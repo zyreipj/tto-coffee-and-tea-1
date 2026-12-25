@@ -523,17 +523,33 @@ final class LoyaltyService
     /** Writes off balances past their last day. Runs when a team member signs in (no cron on the hosting plan). @return int accounts */
     public static function expireDue(int $max = 200): int
     {
-        $n = 0;
+        $due = array_slice(self::due(), 0, $max);
+        foreach ($due as $a) {
+            self::expireNow((int) $a['customer_id']);
+        }
+        return count($due);
+    }
+
+    /** The open accounts whose balance is past its last day, but not written off yet. @return list<array<string,mixed>> */
+    private static function due(): array
+    {
         $s = Db::pdo()->prepare('SELECT * FROM loyalty_accounts WHERE balance > 0 AND customer_id IS NOT NULL AND last_activity_at < ? - INTERVAL ' . Rules::MIN_EXPIRY_MONTHS . ' MONTH');
         $s->execute([PaymentService::now()]);
         $versions = Rules::versions();
-        foreach ($s->fetchAll() as $a) {
-            if ($n < $max && self::isExpired($a, $versions)) {
-                self::expireNow((int) $a['customer_id']);
-                $n++;
-            }
-        }
-        return $n;
+        return array_values(array_filter($s->fetchAll(), static fn (array $a): bool => self::isExpired($a, $versions)));
+    }
+
+    /**
+     * The points customers can use now, for the reports. It only reads: points past their last day are left out,
+     * also when they aren't written off yet.
+     * @return array{points:int, accounts:int, owed:int, owing:int} owed: points below zero, on "owing" accounts
+     */
+    public static function held(): array
+    {
+        $t = array_map('intval', Db::pdo()->query('SELECT COALESCE(SUM(GREATEST(balance, 0)), 0) AS points, COUNT(IF(balance > 0, 1, NULL)) AS accounts, COALESCE(-SUM(LEAST(balance, 0)), 0) AS owed, COUNT(IF(balance < 0, 1, NULL)) AS owing
+            FROM loyalty_accounts WHERE customer_id IS NOT NULL')->fetch());
+        $due = self::due();
+        return ['points' => $t['points'] - (int) array_sum(array_column($due, 'balance')), 'accounts' => $t['accounts'] - count($due)] + $t;
     }
 
     /** Balances that differ from their rows. It only reports. @return list<array{id:int, balance:int, rows:int}> */

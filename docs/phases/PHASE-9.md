@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d-25-dec-2026). Part E is not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d-25-dec-2026). **Part E is built and tested locally, and waits for approval:** see [Result of Part E](#result-of-part-e-25-dec-2026).
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -424,3 +424,61 @@ Built and committed on `dineflow` (`552f1f1`). **[Confirmed / Approved]** by the
 - A real phone or tablet, a screen reader, and browsers other than the built-in one.
 - Hostinger: speed there may differ.
 - `tto_local`: the pages weren't opened on it, and it needs `0029` first.
+
+## Result of Part E, 25 Dec 2026
+
+Built and committed on `dineflow` (`COMMIT`). **Waiting for the Owner's approval.** It is the last part of Phase 9. Nothing pushed or deployed, and `tto_local` was not upgraded.
+
+- **Built:** the page Discounts and loyalty (`/admin/reports/loyalty`) for the owner and managers, a panel with the same figures on the overview, and a fifth file for a spreadsheet, for the owner only.
+- **No migration.** The tables of Phase 7 have what is needed, and `0030` stays free.
+- **Full suite:** 247 passed, 0 failed, 0 skipped (8 new, in `VisitorReportLoyaltyTest.php`), run in ten parts at the same time, each on its own throwaway database.
+- **The amounts match** the ones typed in by hand and the saved rows, in total and for each day: refunds, voids of both kinds, a payment taken again, cancelled orders, items taken off before and after paying, expired points, balances below zero, deleted accounts, a second branch and empty periods. Discounts always equal "Discounts" in the sales report.
+- **The tests notice mistakes:** the code was broken on purpose in five places, in a copy. Four were noticed; the fifth showed a missing test, about a full card used on an order that is cancelled after the account was deleted. That test was added.
+- **Privacy and safety:** no customer's name, contact details or note on the page or in the file, and no team member in the file. A reward or campaign name that looks like a formula is harmless in the file. Opened in Excel: no formulas, amounts are numbers and dates are dates.
+- **Speed,** with a year of generated records (36,500 orders, 9,100 used rewards, 34,280 rows of points, 16,426 of stickers), measured locally. All of it stays under 2 seconds.
+
+| | Year | Month | Day |
+|---|---|---|---|
+| Page, all its figures | 1.3 to 1.4 s | 0.2 s | 0.03 s |
+| File (9,144 rows, 0.8 MB for the year) | 1.3 to 1.5 s | 0.2 s | 0.04 s |
+| Added to the overview | 0.4 s | 0.1 s | 0.02 s |
+
+- **Browser,** on a separate throwaway database with that year: the new page, the overview and Items and groups measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. The periods, dates, download button and list of orders were reached with the keyboard only, and the focus was always visible.
+- **Fixed after the browser check:** on a phone, "×" and its number could end up on two lines.
+
+### What Part E needed from Phase 7, checked in the code and tables
+
+| # | Needed | Found |
+|---|---|---|
+| 1 | Discount saved on the order | Yes: `orders.discount`, in whole pesos. It only changes with the order itself, when an item is taken off before paying or a payment is voided |
+| 2 | Item prices stay at the menu price | Yes. `orders.total` is what is paid |
+| 3 | Kind and name of each discount as they were | Yes, in `reward_redemptions` |
+| 4 | A free item at its normal price | Yes |
+| 5 | How a discount is split over the items | **No.** Only which item was free. So the item list stays before discounts and now says why |
+| 6 | Changes after a void, refund or item taken off, as new rows | Yes for points and stickers. A used reward keeps one row with the times it was used and returned |
+| 7 | Points and sticker rows that are only added to | Yes. **One gap:** the row of a full card has no branch. The branch of the sticker that filled it is used, which is saved just before it |
+| 8 | Names of the activity records | Yes. All have been on the Activity page since Part C, so nothing was added there |
+
+### Choices made while building
+
+- **By kind** means what paid for the discount (points or a full sticker card), and below that each reward, with "Money off" or "Free item". A renamed reward is one row, under the last name it was used with.
+- **A discount counts what was really taken off the paid order.** That can be less than the reward's value, when an item was taken off before paying.
+- **A discount stays when the order is refunded later,** like the sale itself. The refund is in Refunds, and the points are "given back" on that day.
+- **Two more rows than planned** in the points and stickers lists, "Given back" and "Ended with deleted accounts". Without them the rows wouldn't add up to the change.
+- **Points and stickers count on the day they were saved,** and discounts on the day of payment. For an order made on one day and paid on another, they are on different days. The page says so.
+- **Points customers hold now** is for today, whatever period is chosen, and for all branches, because points belong to no branch. Points past their last day are left out, also before they are written off. Balances below zero have their own line.
+- **Cards completed** counts each card once, when it is full for the first time. The page says how many of them lost a sticker since.
+- **A discount without a recorded reward** gets its own line, "No reward recorded", so the total always matches. The matching check lists the order.
+- **The orders behind the discounts** are listed on the page, the newest 50, with a link for people who may open payments. The file has all of them.
+- **The overview's panel** appears only when there is something to show.
+
+### Good to know
+
+- Points and the sticker campaign are still switched off, so on a café without them the page is empty.
+
+### Not checked
+
+- A real phone or tablet, a screen reader, and browsers other than the built-in one.
+- The browser's own "Save" step for the file, and other spreadsheet programs than Excel.
+- Hostinger: speed there may differ.
+- `tto_local`: the page wasn't opened on it. It needs the earlier migrations first (up to `0029`).

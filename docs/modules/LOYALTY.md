@@ -133,6 +133,8 @@ Lock the order, its items, its payment, then the points account, all before the 
 
 ## For Phase 9
 
+The reports read all of this through `Report/Loyalty`, and the points customers hold now through `LoyaltyService::held()`, which only reads.
+
 - `reward_redemptions.discount` keeps the first value. `orders.discount` can go down when an item is taken off an unpaid order, or to ₱0 when a payment is voided after its free item was taken off.
 - A reward from a full card has `points` 0 and a `sticker_reward_id`.
 - The discount is not split over the items, except a free item, which `reward_redemptions.order_item_id` names.

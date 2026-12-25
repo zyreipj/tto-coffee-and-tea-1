@@ -15,7 +15,7 @@ use Tto\View\View;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * GET /admin/reports, /admin/reports/items and /admin/reports/preparation, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD,
+ * GET /admin/reports, /admin/reports/items, /admin/reports/preparation and /admin/reports/loyalty, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD,
  * and POST /admin/reports/export for the files. Read-only, apart from the activity record of a download.
  */
 final class ReportController
@@ -45,6 +45,15 @@ final class ReportController
         return Response::html(View::render('admin/report-preparation', ['title' => 'Preparation times', 'tab' => 'reports', 'period' => $period, 'branches' => $branches, 't' => PrepTimes::forPeriod($period)], 'layouts/app'));
     }
 
+    public static function loyalty(Request $req): Response
+    {
+        [$period, $branches] = self::period($req);
+        return Response::html(View::render('admin/report-loyalty', [
+            'title' => 'Discounts and loyalty', 'tab' => 'reports', 'period' => $period, 'branches' => $branches,
+            'l' => Loyalty::forPeriod($period), 'orders' => Loyalty::orders($period), 'gross' => Sales::forPeriod($period)['gross'], 'link' => self::mayLink($period),
+        ], 'layouts/app'));
+    }
+
     /** One report as a file, with the period and branch of its page. With a wrong period there is no file: the page says what's wrong. */
     public static function export(Request $req): Response
     {
@@ -61,6 +70,7 @@ final class ReportController
             $page = match (Export::REPORTS[$report][1]) {
                 'items' => self::items($asked),
                 'preparation' => self::preparation($asked),
+                'loyalty' => self::loyalty($asked),
                 default => self::sales($asked),
             };
             $page->status = 422;

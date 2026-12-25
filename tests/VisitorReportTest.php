@@ -440,7 +440,7 @@ check('REPORTS, ACCESS: owner and manager only, payments only for people who may
     [, $p] = soldAtCounter(['hand_over' => '1']);
     PaymentService::refund($p, 1000, 'quality', '', true, aKey(), $me);
     onDay('2026-12-01');
-    $paths = ['/admin', '/admin/reports', '/admin/summary', '/admin/reports/items', '/admin/reports/preparation'];
+    $paths = ['/admin', '/admin/reports', '/admin/summary', '/admin/reports/items', '/admin/reports/preparation', '/admin/reports/loyalty'];
     $all = static fn (int $status): array => array_fill(0, count($paths), $status);
     $statuses = static fn (): array => array_map(static fn (string $path): int => App::handle(new Request('GET', $path, [], ['period' => 'today']))->status, $paths);
     same($all(403), $statuses(), 'cashier');

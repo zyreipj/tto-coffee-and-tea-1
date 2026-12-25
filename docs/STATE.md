@@ -5,11 +5,13 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
-- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E is not built.
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built and tested locally, and waits for approval.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build Phase 9 Part E (discounts and loyalty), the last part, in a new session, from the approved [plan](phases/PHASE-9.md). If it needs a migration, the next free number is 0030, with an undo script.
+- **Next step:** the Owner's approval of Phase 9 Part E ([result](phases/PHASE-9.md#result-of-part-e-25-dec-2026)). It finishes Phase 9. The next free migration number is 0030.
 
 ## Waiting on the Owner
+
+Now: approval of Phase 9 Part E. Later:
 
 1. Refund rules checked with the accountant or DTI before real use.
 2. The final privacy, terms and order policy wording (all marked drafts).
@@ -33,7 +35,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - The campaigns an order counts for are saved on it when it is placed (`orders.campaign_ids`). Never work them out again from today's dates.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.
-- All sales figures come from `Report/Sales::forPeriod()`, in centavos; the daily summary is one day of it. Never add up sales anywhere else. Items, groups and extras come from `Report/Items`, preparation times from `Report/PrepTimes`. Read items sold with `Orders::SOLD`, and always filter by branch through `Report/Period`.
+- All sales figures come from `Report/Sales::forPeriod()`, in centavos; the daily summary is one day of it. Never add up sales anywhere else. Items, groups and extras come from `Report/Items`, preparation times from `Report/PrepTimes`, discounts by kind, points and stickers from `Report/Loyalty`. Read items sold with `Orders::SOLD`, and always filter by branch through `Report/Period`.
 - A new kind of activity record needs its screen and plain words in `Audit/ActivityText`, with each detail that may be shown; a test fails without them. Read the records only through `Audit/ActivityLog`, and never change or delete one.
 - Files for a spreadsheet come only from `Report/Export`, and every cell goes through `Report/Csv`, which makes formulas harmless. Never add a name, contact detail, reference or typed note to one.
 - An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.

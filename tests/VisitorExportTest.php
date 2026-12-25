@@ -279,10 +279,10 @@ check('EXPORTS, ACCESS: only the owner; each file also needs what its page needs
     $day = '2026-12-01';
     $reports = array_keys(Export::REPORTS);
     $statuses = static fn (): array => array_map(static fn (string $r): int => download($r, $day, $day)->status, $reports);
-    $pages = ['/admin/reports' => ['Download sales by day', 'Download payments and refunds'], '/admin/reports/items' => ['Download items and groups'], '/admin/reports/preparation' => ['Download preparation times']];
+    $pages = ['/admin/reports' => ['Download sales by day', 'Download payments and refunds'], '/admin/reports/items' => ['Download items and groups'], '/admin/reports/preparation' => ['Download preparation times'], '/admin/reports/loyalty' => ['Download discounts and loyalty']];
     foreach (['cashier', 'kitchen', 'manager'] as $role) {
         asRole($me, $role);
-        same([403, 403, 403, 403], $statuses(), $role);
+        same([403, 403, 403, 403, 403], $statuses(), $role);
     }
     foreach ($pages as $path => $_) {
         truthy(!str_contains(reportPage($path), 'Download'), "$path: nothing to download for a manager");
@@ -301,7 +301,7 @@ check('EXPORTS, ACCESS: only the owner; each file also needs what its page needs
     foreach (['/admin', '/admin/summary', '/admin/activity', '/admin/payments'] as $path) {
         truthy(!str_contains(reportPage($path), 'Download'), "$path has no file");
     }
-    same(4, count(downloads()));
+    same(5, count(downloads()));
 
     // A role that may download, but not see the payments, or no reports at all
     $drop = static function (string $code): void {
@@ -309,10 +309,10 @@ check('EXPORTS, ACCESS: only the owner; each file also needs what its page needs
         Auth::reset();
     };
     $drop('payments.view');
-    same([200, 403, 200, 200], $statuses(), 'without payments');
+    same([200, 403, 200, 200, 200], $statuses(), 'without payments');
     truthy(!str_contains(reportPage('/admin/reports'), 'Download payments'), 'no button for it either');
     $drop('reports.view');
-    same([403, 403, 403, 403], $statuses(), 'without reports');
+    same([403, 403, 403, 403, 403], $statuses(), 'without reports');
     Db::pdo()->exec("INSERT INTO role_permissions (role_id, permission_code) SELECT id, c FROM roles JOIN (SELECT 'reports.view' AS c UNION SELECT 'payments.view') x WHERE code = 'owner'");
     $n = count(downloads());
 
@@ -385,14 +385,14 @@ check('EXPORTS, RECORDED: who, which report, which period and how many rows; wit
         download($report, '2026-12-01', '2026-12-01');
     }
     $of = static fn (string $report, int $empty, int $rows): array => [[$me, ['report' => $report, 'from' => '2026-11-01', 'to' => '2026-11-30', 'rows' => $empty]], [$me, ['report' => $report, 'from' => '2026-12-01', 'to' => '2026-12-01', 'rows' => $rows]]];
-    same([...$of('sales', 30, 1), ...$of('payments', 0, 1), ...$of('items', 0, 2), ...$of('preparation', 12, 12)], downloads());
+    same([...$of('sales', 30, 1), ...$of('payments', 0, 1), ...$of('items', 0, 2), ...$of('preparation', 12, 12), ...$of('loyalty', 13, 13)], downloads());
     same($was, $sums(), 'nothing else changed');
     $rows = fileRows(download('payments', '2026-11-01', '2026-11-30'));
     same([[['Total', '', '', '', '', '', '', '0.00', '0.00', '0.00']], true], [tableUnder($rows, 'Date and time', 'Order number'), in_array(['Net sales', '0.00'], $rows, true)], 'an empty period is a whole file');
     $name = (string) Db::pdo()->query("SELECT name FROM users WHERE id = $me")->fetchColumn();
     Db::pdo()->exec("UPDATE audit_logs SET created_at = '2026-12-01 11:00:00'");
     $b = reportPage('/admin/activity', ['kind' => 'reports']);
-    truthy(str_contains($b, "$name downloaded the report \"Items and groups\" for 1 November 2026 to 30 November 2026, with 0 rows.") && str_contains($b, "$name downloaded the report \"Sales by day\" for 1 December 2026, with 1 row.") && substr_count($b, 'class="what"') === 9 && !str_contains($b, 'Hidden detail'), 'on the Activity page');
+    truthy(str_contains($b, "$name downloaded the report \"Items and groups\" for 1 November 2026 to 30 November 2026, with 0 rows.") && str_contains($b, "$name downloaded the report \"Sales by day\" for 1 December 2026, with 1 row.") && substr_count($b, 'class="what"') === 11 && !str_contains($b, 'Hidden detail'), 'on the Activity page');
 
     // The record can't be saved: an error page, and no part of the file
     Db::pdo()->exec('RENAME TABLE audit_logs TO audit_logs_away');
@@ -404,7 +404,7 @@ check('EXPORTS, RECORDED: who, which report, which period and how many rows; wit
     } finally {
         Db::pdo()->exec('RENAME TABLE audit_logs_away TO audit_logs');
     }
-    same([9, false], [count(downloads()), Db::pdo()->inTransaction()]);
+    same([11, false], [count(downloads()), Db::pdo()->inTransaction()]);
     Clock::fix(null);
 });
 

@@ -8,12 +8,13 @@ use Tto\Auth\Auth;
 use Tto\Branch;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Loyalty\Rewards;
 use Tto\Payment\PaymentService;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The reports as files for a spreadsheet (docs/phases/PHASE-9.md, Part D). The figures come from the same
+ * The reports as files for a spreadsheet (docs/phases/PHASE-9.md, Parts D and E). The figures come from the same
  * calculations as the screens. No file has a customer's name or contact details, a GCash reference, a typed note or a
  * team member's name: payments() doesn't even read them.
  */
@@ -25,6 +26,7 @@ final class Export
         'payments' => ['Payments and refunds', ''],
         'items' => ['Items and groups', 'items'],
         'preparation' => ['Preparation times', 'preparation'],
+        'loyalty' => ['Discounts and loyalty', 'loyalty'],
     ];
 
     public const NOTICE = 'Demonstration business. Not an accounting record.';
@@ -63,6 +65,7 @@ final class Export
                 'payments' => self::payments($csv, $p, $pdo),
                 'items' => self::items($csv, $p),
                 'preparation' => self::preparation($csv, $p),
+                'loyalty' => self::loyalty($csv, $p),
             };
             [$from, $to] = [$p->first->format('Y-m-d'), $p->last->format('Y-m-d')];
             Audit::record('report.downloaded', null, null, ['report' => $report, 'from' => $from, 'to' => $to, 'rows' => $csv->rows] + ($p->isCurrentBranch() ? [] : ['branch' => $p->branch]));
@@ -183,6 +186,45 @@ final class Export
             'These times run from tap to tap on the kitchen and orders screens. They measure taps, not work.',
             '"9 of 10 within" is empty with fewer than ' . PrepTimes::FEW . ' measured.',
             ...($t['unsaved'] > 0 ? ["Items from before the group was saved with each sale: {$t['unsaved']}. They are counted in the group the item is in today."] : []),
+        ]);
+    }
+
+    private static function loyalty(Csv $csv, Period $p): void
+    {
+        $l = Loyalty::forPeriod($p);
+        $gross = Sales::forPeriod($p)['gross'];
+        $figures = static fn (array $d): array => [$d['n'], Csv::pesos($d['amount']), number_format($gross > 0 ? $d['amount'] / $gross * 100 : 0, 2, '.', '')];
+        $kind = static fn (array $d): array => [Rewards::KINDS[$d['kind']] ?? '', Loyalty::SOURCES[$d['source']]];
+        $csv->line(['Reward', 'Kind', 'Paid with', 'Orders', 'Discount (PHP)', 'Share of gross sales (%)']);
+        foreach ($l['discounts']['rewards'] as $d) {
+            $csv->row([$d['name'], ...$kind($d), ...$figures($d)]);
+        }
+        $csv->line(['Total', '', '', ...$figures($l['discounts'])]);
+        $csv->line();
+        $csv->line(['Paid on', 'Order number', 'Counter or online', 'Reward', 'Kind', 'Paid with', 'Discount (PHP)']);
+        foreach (array_reverse(Loyalty::orders($p, null)) as $o) {
+            $csv->row([substr($o['at'], 0, 16), $o['order_number'], $o['channel'] === 'pos' ? 'Counter' : 'Online', $o['reward'], ...$kind($o), Csv::pesos($o['amount'])]);
+        }
+        $csv->line(['Total', '', '', '', '', '', Csv::pesos($l['discounts']['amount'])]);
+        foreach ([['Points', Loyalty::POINTS, $l['points']], ['Stickers', Loyalty::STICKERS, $l['stickers']]] as [$what, $labels, $t]) {
+            $csv->line();
+            $csv->line([$what, 'Times', $what === 'Points' ? 'Number of points' : 'Number of stickers']);
+            foreach ($t['rows'] as $k => $r) {
+                $csv->row([$labels[$k][0], $r['n'], $r['sum']]);
+            }
+            $csv->line(['Change in this period', '', $t['sum']]);
+        }
+        $csv->line();
+        $csv->line(['Sticker campaign', 'Stickers given', 'Cards completed', 'Rewards used']);
+        foreach ($l['campaigns'] as $c) {
+            $csv->row([$c['name'], $c['given'], $c['completed'], $c['used']]);
+        }
+        $csv->line(['Total', $l['stickers']['rows']['collected']['sum'], $l['cards']['completed'], $l['cards']['used']]);
+        $csv->line();
+        $csv->line(['Points customers held when this file was made, at every branch', $l['held']['points']]);
+        self::notes($csv, [
+            'Discounts count on the day the order was paid. They stay when the order is refunded later: the refund is in Refunds.',
+            'Points and stickers count on the day they were given, used or taken back, so they can be on another day than the payment.',
         ]);
     }
 

@@ -1,10 +1,11 @@
 <?php
-/** @var \Tto\Report\Period $period @var array<int,string> $branches @var array<string,mixed> $s from Sales::forPeriod(), amounts in centavos @var list<array> $issues @var bool $link @var array<string,mixed> $sold from Items::forPeriod() */
+/** @var \Tto\Report\Period $period @var array<int,string> $branches @var array<string,mixed> $s from Sales::forPeriod(), amounts in centavos @var list<array> $issues @var bool $link @var array<string,mixed> $sold from Items::forPeriod() @var array<string,mixed> $loyalty from Loyalty::forPeriod() */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Payment\Money;
 use Tto\Payment\Requests;
 use Tto\Report\Items;
+use Tto\Report\Loyalty;
 use Tto\View\View;
 $links = [
     ['/staff', 'Orders', 'New and active orders, sold-out items and the pause switch.', 'orders.manage'],
@@ -12,7 +13,7 @@ $links = [
     ['/admin/hours', 'Opening hours', 'When the café and online ordering are open.', 'hours.manage'],
     ['/admin/cafe', 'Café details', 'Address, phone and social links.', 'cafe.manage'],
     ['/admin/summary', 'Daily summary', 'One day at a time, for closing the day.', 'reports.view'],
-    ['/admin/reports', 'Reports', 'Sales, items and preparation times for any period.', 'reports.view'],
+    ['/admin/reports', 'Reports', 'Sales, items, preparation times, discounts and loyalty for any period.', 'reports.view'],
     ['/admin/payments', 'Payments', 'Every payment, by day or order number.', 'payments.view'],
     ['/admin/loyalty', 'Points', 'How customers collect points, and corrections.', 'loyalty.manage'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
@@ -57,8 +58,18 @@ $bars = static function (array $items): string { // width classes in 5% steps (n
 <p class="muted xs mt no-mb">By amount, at menu prices, before discounts and refunds.</p><?php endif; ?></div>
 <div class="panel"><h2 class="h-md">Groups</h2>
 <?php if ($sold['groups'] === []): ?><p class="muted no-mb">Nothing sold<?= $period->includesToday() ? ' yet' : '' ?>.</p><?php else: ?><?= $lines(array_map(static fn (array $g): array => [$g['name'] . ', ' . Items::share($g['amount'], $sold['gross']), Money::format($g['amount'])], $sold['groups'])) ?><?php endif; ?></div>
+<?php if (Loyalty::any($loyalty)): [$given, $points, $stickers] = [$loyalty['discounts']['sources'], $loyalty['points']['rows'], $loyalty['stickers']['rows']]; ?><div class="panel"><h2 class="h-md">Discounts and loyalty</h2><?= $lines([
+    ...array_map(static fn (string $k, array $d): ?array => $d['n'] > 0 ? [Loyalty::SOURCES[$k] . ", ×\u{A0}" . number_format($d['n']), Money::format($d['amount'])] : null, array_keys($given), $given),
+    ['Points earned', number_format($points['collected']['sum'])],
+    ['Points used', number_format(-$points['used']['sum'])],
+    ['Points customers hold now', number_format($loyalty['held']['points'])],
+    ['Stickers given', number_format($stickers['collected']['sum'])],
+    ['Sticker cards completed', number_format($loyalty['cards']['completed'])],
+    ['Rewards used from full cards', number_format($loyalty['cards']['used'])],
+]) ?></div><?php endif; ?>
+
 </div>
 <?php if ($issues === []): ?><div class="mt"><?= View::partial('partials/mismatches', ['issues' => $issues, 'link' => $link]) ?></div><?php endif; ?>
-<p class="mt"><a href="<?= e(url('/admin/reports') . $period->query()) ?>">See the full report</a> · <a href="<?= e(url('/admin/reports/items') . $period->query()) ?>">See all items</a></p>
+<p class="mt"><a href="<?= e(url('/admin/reports') . $period->query()) ?>">See the full report</a> · <a href="<?= e(url('/admin/reports/items') . $period->query()) ?>">See all items</a> · <a href="<?= e(url('/admin/reports/loyalty') . $period->query()) ?>">See discounts and loyalty</a></p>
 <h2 class="h-md mt-lg">Screens</h2>
 <ul class="link-cards"><?php foreach ($links as [$href, $label, $text, $permission]): if (!Auth::can($permission)) { continue; } ?><li><a class="panel" href="<?= e(url($href)) ?>"><b><?= e($label) ?></b><span class="muted small"><?= e($text) ?></span></a></li><?php endforeach; ?></ul>

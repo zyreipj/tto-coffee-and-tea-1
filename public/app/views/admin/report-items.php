@@ -17,7 +17,7 @@ $none = 'Nothing was sold ' . ($period->includesToday() ? 'in this period yet.' 
 <?= View::partial('partials/report-tabs', ['on' => 'items', 'period' => $period]) ?>
 <?= View::partial('partials/period-form', ['period' => $period, 'branches' => $branches, 'path' => '/admin/reports/items', 'keep' => $sort === 'amount' ? [] : ['sort' => $sort]]) ?>
 <?= View::partial('partials/downloads', ['on' => 'items', 'period' => $period]) ?>
-<p class="muted small">Amounts are menu prices with extras, before discounts and refunds. They count on the day the order was paid. Items and groups each add up to gross sales.</p>
+<p class="muted small">Amounts are menu prices with extras, before discounts and refunds. They count on the day the order was paid. Items and groups each add up to gross sales. A discount is saved for the whole order, so there is no amount after discounts for each item.</p>
 <?php if ($sold['unsaved'] > 0): ?><p class="muted small">This period has <?= $sold['unsaved'] === 1 ? '1 order line' : number_format($sold['unsaved']) . ' order lines' ?> from before the group was saved with each sale. <?= $sold['unsaved'] === 1 ? 'It is' : 'They are' ?> counted in the group the item is in today.</p><?php endif; ?>
 
 <div class="mt-lg"><h2 class="h-md">Groups</h2>
