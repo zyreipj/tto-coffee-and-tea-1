@@ -1,8 +1,8 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. Nothing is built. Building starts when Phase 7 is finished, or when the Owner says otherwise.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built and tested locally, and waits for the Owner's approval:** see [Result of Part A](#result-of-part-a-25-dec-2026). Parts B to E are not built.
 
-**Check when building starts.** The approved [Phase 7 plan](PHASE-7.md) leaves ₱0 orders (fully covered by a reward) out of the average order, so that definition below changes with it. If Phase 7 has already added `order_items.category_id`, Part B skips it.
+**Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
 ## Objective
 
@@ -44,12 +44,12 @@ These definitions are used on every screen and in every file. All amounts are wo
 | Figure | Definition | Counts on |
 |---|---|---|
 | **Gross sales** | Menu price with extras, times quantity, of every item sold, before discounts and refunds | The day the order was paid |
-| **Discounts** | Everything taken off the price before paying. Zero until Phase 7 is built | The day the order was paid |
+| **Discounts** | Everything taken off the price before paying: rewards from points and full sticker cards | The day the order was paid |
 | **Sales** | Gross sales minus discounts. Always equal to the payments taken. This is "Sales" on the daily summary today | The day the order was paid |
 | **Refunds** | Money given back, in full or in part | The day it was given back, even if the sale was earlier |
 | **Net sales** | Sales minus refunds. This is "Sales after refunds" today | |
 | **Voided payments** | Payments entered by mistake. Shown as a count and an amount for information, and never part of any figure above | The day the payment was taken; a void is only possible that same day |
-| **Average order** | Sales divided by paid orders, rounded to the nearest peso, as today | |
+| **Average order** | Sales divided by paid orders, rounded to the nearest peso. Paid orders don't include orders that a reward paid for completely | |
 
 - **Tax, service charge and fees:** none is recorded, so no line is shown and nothing is said about VAT. If the café adds one, it gets its own line and a new definition. It is never hidden inside sales.
 - **Net sales isn't income or profit.** The screens say so, and that this is not an accounting record.
@@ -63,7 +63,8 @@ These definitions are used on every screen and in every file. All amounts are wo
 | Figure | Definition |
 |---|---|
 | **Orders** | Orders made in the period, without cancelled ones |
-| **Paid orders** | Orders paid in the period, whatever day they were made. A payment voided and taken again counts once |
+| **Paid orders** | Orders paid in the period, whatever day they were made. A payment voided and taken again counts once. ₱0 orders aren't included |
+| **With nothing to pay, because of a reward** | Orders that a reward paid for completely (payment method `reward`, ₱0). Their items are in gross sales and the same amount is in discounts, so they add ₱0 to sales |
 | **Cancelled** | Orders made in the period and cancelled since |
 | **Still to be paid** | Orders made in the period, not cancelled and not paid, as of now |
 | **Active members** | Customer accounts with at least one paid order in the period. Guests can't be counted. The number for a past period goes down if an account is deleted |
@@ -275,3 +276,34 @@ Nothing below is assumed. "Suggested demo setting" is what gets built if you app
 | 5 | **Slow orders:** when does a counter order count as slow in the report? | No | The "Late" setting from Opening hours (15 minutes in the demo) |
 
 The questions about VAT, service charge and receipts from Phase 5 are still open. They don't block this phase, but they do block using these figures for a real business.
+
+## Result of Part A, 25 Dec 2026
+
+Built and committed on `dineflow`. **Waits for the Owner's approval.** Parts B to E are not built. No migration, nothing pushed or deployed.
+
+- **Full suite:** 216 passed, 0 failed, 0 skipped (9 new, in `VisitorReportTest.php`), run in ten parts at the same time, each on its own throwaway database.
+- **The worked example** gives exactly the amounts typed in by hand. A made-up month with every kind of case adds up by day, method and channel, and matches the daily summary.
+- **Past days didn't change.** The daily summary of 366 days (36,500 generated orders) was worked out with the earlier and the new code: no differences.
+- **Speed, slower than the plan's 2 seconds for a year.** With 100 orders a day, a full year takes about 3 seconds locally: 1.4 for the figures and 1.8 for the matching check. A month takes about 0.2 seconds and a day 0.02. As agreed, nothing such as an index was added; this is for the Owner to weigh.
+- **Browser,** on a separate throwaway database: overview, Reports and daily summary measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. Also looked at: a full year, a wrong date, a second branch, mismatches made on purpose. The period, branch and payment lists were used with the keyboard only, and the focus was always visible.
+- **Fixed after the browser check:** on a phone the net sales column was cut off, and amounts of a million pesos and more made the overview too wide.
+
+### Choices made while building
+
+- **Active members** need an order that was really paid. An order paid completely by a reward doesn't count for this.
+- **A ₱0 payment that ended because its order was cancelled** isn't counted as a voided payment. Nobody entered it by mistake.
+- **Voids and corrections** count on the payment's day. Both are only possible on that same day.
+- **Orders without a saved branch** belong to the default branch. A branch the person may not see gives a message and shows the current one.
+- **Links to payments** appear only for people who may open payments, and only for the branch they work in.
+- **The day-by-day list** is hidden for a single day. The bars compare sales.
+- **Discounts** appear on the overview only when there are any.
+- **The matching check** also checks the items of orders from before payments were recorded.
+- **On phones and upright tablets** each table row becomes a small block with its labels.
+
+### Not checked
+
+- A real phone or tablet, a screen reader, and browsers other than the built-in one.
+- Hostinger: speed there may differ.
+- `tto_local`: the pages weren't opened on it.
+
+Two existing tests are touchy, with or without Part A. Several privacy tests look for "0917" in the whole page and fail if a stylesheet's version number happens to contain it; saving that file again fixes it. "UNDO keeps today's sold-out marks" fails when the suite is split into 15 parts, but not in 10.

@@ -5,8 +5,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built and tested locally and waits for approval: [phases/PHASE-9.md](phases/PHASE-9.md). Parts B to E are not built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build Phase 9 Part A (sales report and overview) in a new session. The [plan](phases/PHASE-9.md) is approved.
+- **Next step:** the Owner approves Phase 9 Part A. Then build Part B (items, groups, preparation times) in a new session.
 
 ## Waiting on the Owner
 
@@ -15,6 +16,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 5. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
+6. Approval of Phase 9 Part A, and whether about 3 seconds for a full year's report is fine.
 
 ## Warnings
 
@@ -32,7 +34,8 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - The campaigns an order counts for are saved on it when it is placed (`orders.campaign_ids`). Never work them out again from today's dates.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.
-- `Summary::forDay()` amounts are in centavos. An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
+- All sales figures come from `Report/Sales::forPeriod()`, in centavos; the daily summary is one day of it. Never add up sales anywhere else. Read items sold with `Orders::SOLD`, and always filter by branch through `Report/Period`.
+- An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
 - MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.

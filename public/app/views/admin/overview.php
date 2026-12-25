@@ -1,27 +1,52 @@
 <?php
-/** @var array{placed:int, sales:int, average:int, cancelled:int, open:int} $s */
+/** @var \Tto\Report\Period $period @var array<int,string> $branches @var array<string,mixed> $s from Sales::forPeriod(), amounts in centavos @var list<array> $issues @var bool $link */
 defined('TTO_PUBLIC') || exit;
+use Tto\Auth\Auth;
+use Tto\Payment\Money;
+use Tto\Payment\Requests;
+use Tto\View\View;
 $links = [
     ['/staff', 'Orders', 'New and active orders, sold-out items and the pause switch.', 'orders.manage'],
     ['/admin/menu', 'Menu', 'Items, groups, extras, prices and photos.', 'menu.manage'],
     ['/admin/hours', 'Opening hours', 'When the café and online ordering are open.', 'hours.manage'],
     ['/admin/cafe', 'Café details', 'Address, phone and social links.', 'cafe.manage'],
-    ['/admin/summary', 'Daily summary', 'Sales, top items and cancelled orders for any day.', 'reports.view'],
+    ['/admin/summary', 'Daily summary', 'One day at a time, for closing the day.', 'reports.view'],
+    ['/admin/reports', 'Reports', 'Sales, refunds and payments for any period.', 'reports.view'],
     ['/admin/payments', 'Payments', 'Every payment, by day or order number.', 'payments.view'],
     ['/admin/loyalty', 'Points', 'How customers collect points, and corrections.', 'loyalty.manage'],
     ['/admin/devices', 'Devices', 'Tablets that can open the POS and kitchen screens.', 'devices.manage'],
     ['/admin/team', 'Team', 'Staff accounts, roles and passwords.', 'team.manage'],
     ['/pos', 'POS', 'Counter orders and payments.', 'pos.use'],
-    ['/kds', 'Kitchen', 'Kitchen screen. View only for now.', 'kds.use'],
+    ['/kds', 'Kitchen', 'What to prepare, for the kitchen tablet.', 'kds.use'],
 ];
+$lines = static function (array $rows): string {
+    return implode('', array_map(static fn (array $r): string => '<div class="line"><span>' . e($r[0]) . '</span><b class="num">' . e($r[1]) . '</b></div>', array_filter($rows)));
+};
 ?>
-<div class="toolbar"><div><h1>Overview</h1><p class="muted small no-mb">Today so far</p></div></div>
-<?php if (\Tto\Auth\Auth::can('payments.view')): ?><?= \Tto\View\View::partial('partials/request-list', ['requests' => \Tto\Payment\Requests::open()]) ?><?php endif; ?>
-<div class="kpis">
-<div class="kpi lead"><span class="small"><?= $s['refunds'] > 0 ? 'Sales after refunds' : 'Sales (paid)' ?></span><b><?= e(\Tto\Payment\Money::format($s['net'])) ?></b></div>
-<div class="kpi"><span class="muted small">Orders</span><b><?= (int) $s['placed'] ?></b></div>
-<div class="kpi"><span class="muted small">Still open</span><b><?= (int) $s['open'] ?></b></div>
-<div class="kpi"><span class="muted small">Cancelled</span><b><?= (int) $s['cancelled'] ?></b></div>
+<div class="toolbar summary-head"><div><h1>Overview</h1><p class="muted small no-mb"><?= e($period->label()) ?><?= $period->includesToday() ? ', so far' : '' ?></p></div></div>
+<?php if (Auth::can('payments.view')): ?><?= View::partial('partials/request-list', ['requests' => Requests::open()]) ?><?php endif; ?>
+<?php if ($issues !== []): ?><div class="mb"><?= View::partial('partials/mismatches', ['issues' => $issues, 'link' => $link]) ?></div><?php endif; ?>
+<?= View::partial('partials/period-form', ['period' => $period, 'branches' => $branches, 'path' => '/admin']) ?>
+<div class="kpis<?= max(array_map(static fn (string $k): int => mb_strlen(Money::format($s[$k])), ['net', 'sales'])) > 8 ? ' long' : '' ?>">
+<div class="kpi lead"><span class="small">Net sales</span><b><?= e(Money::format($s['net'])) ?></b></div>
+<div class="kpi"><span class="muted small">Sales</span><b><?= e(Money::format($s['sales'])) ?></b></div>
+<div class="kpi"><span class="muted small">Paid orders</span><b><?= number_format($s['paid']) ?></b></div>
+<div class="kpi"><span class="muted small">Average order</span><b><?= e(Money::format($s['average'])) ?></b></div>
 </div>
+<p class="muted xs mt">Net sales is sales minus refunds. It isn't income or profit.</p>
+<div class="overview-panels mt-lg">
+<div class="panel"><h2 class="h-md">Payments</h2><?= View::partial('partials/sales-split', ['by' => 'method', 's' => $s]) ?>
+<?= $lines([$s['discounts'] > 0 ? ['Discounts, not in sales', Money::format($s['discounts'])] : null]) ?></div>
+<div class="panel"><h2 class="h-md">Orders</h2><?= $lines([
+    ['Orders made', number_format($s['placed'])],
+    ['Still open', number_format($s['open'])],
+    ['Still to be paid', number_format($s['to_pay'])],
+    ['Cancelled', number_format($s['cancelled'])],
+    $s['free'] > 0 ? ['With nothing to pay, because of a reward', number_format($s['free'])] : null,
+    ['Active members', number_format($s['members'])],
+]) ?></div>
+</div>
+<?php if ($issues === []): ?><div class="mt"><?= View::partial('partials/mismatches', ['issues' => $issues, 'link' => $link]) ?></div><?php endif; ?>
+<p class="mt"><a href="<?= e(url('/admin/reports') . $period->query()) ?>">See the full report</a></p>
 <h2 class="h-md mt-lg">Screens</h2>
-<ul class="link-cards"><?php foreach ($links as [$href, $label, $text, $permission]): if (!\Tto\Auth\Auth::can($permission)) { continue; } ?><li><a class="panel" href="<?= e(url($href)) ?>"><b><?= e($label) ?></b><span class="muted small"><?= e($text) ?></span></a></li><?php endforeach; ?></ul>
+<ul class="link-cards"><?php foreach ($links as [$href, $label, $text, $permission]): if (!Auth::can($permission)) { continue; } ?><li><a class="panel" href="<?= e(url($href)) ?>"><b><?= e($label) ?></b><span class="muted small"><?= e($text) ?></span></a></li><?php endforeach; ?></ul>

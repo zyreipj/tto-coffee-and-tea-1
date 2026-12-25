@@ -16,4 +16,13 @@ final class Branch
         }
         return (int) $id;
     }
+
+    /** The active branches where this person has a permission, the default one first. @return array<int,string> names by id */
+    public static function allowing(int $userId, string $permission): array
+    {
+        $s = Db::pdo()->prepare('SELECT b.id, b.name FROM branches b JOIN user_roles ur ON ur.branch_id = b.id JOIN role_permissions rp ON rp.role_id = ur.role_id
+            WHERE b.is_active = 1 AND ur.user_id = ? AND rp.permission_code = ? ORDER BY b.is_default DESC, b.name, b.id');
+        $s->execute([$userId, $permission]);
+        return $s->fetchAll(\PDO::FETCH_KEY_PAIR);
+    }
 }

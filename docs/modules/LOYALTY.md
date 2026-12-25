@@ -67,7 +67,7 @@ Phase 7: Part A (collecting points), Part B (rewards) and Part C (sticker campai
 
 - They are saved with a ₱0 payment, method `reward`, never cash or GCash, and collect no points.
 - Before pickup, the orders screen can cancel one on any day, and its ₱0 payment is voided with it. After pickup, a manager voids it the same day. There is nothing to refund and no method to correct.
-- `Summary::forDay()` counts them in `free`, not in `paid` or the average. "Given as rewards" (`rewards`) is for orders with a payment, before refunds, like sales.
+- `Summary::forDay()` counts them in `free`, not in `paid` or the average. The overview and Reports do the same: all of them use `Report/Sales`. "Discounts" (`discounts`, and `rewards` in `forDay()`) is for orders with a payment, ₱0 ones included, before refunds, like sales.
 
 ## Sticker campaigns
 

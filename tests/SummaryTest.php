@@ -55,7 +55,7 @@ check('TOTALS MATCH THE STORED ORDERS: order count, sales, average, cancelled an
     sampleOrder([['Butter Croissant', null, [], 5, '']], 'Fay', '2026-11-30 18:00:00', 'picked_up', $staff);                                                 // another day
 
     $s = Summary::forDay(manila('2026-12-01'));
-    same(['placed' => 4, 'picked_up' => 3, 'sales' => 94000, 'average' => 31300, 'cancelled' => 1, 'open' => 1],
+    same(['sales' => 94000, 'average' => 31300, 'placed' => 4, 'picked_up' => 3, 'cancelled' => 1, 'open' => 1],
         array_intersect_key($s, array_flip(['placed', 'picked_up', 'sales', 'average', 'cancelled', 'open'])), 'figures');
     same([['name' => 'Butter Croissant', 'qty' => 3, 'amount' => 285], ['name' => 'Caramel Macchiato', 'qty' => 2, 'amount' => 390], ['name' => 'Classic Spanish Latte', 'qty' => 1, 'amount' => 145], ['name' => 'Classic Cinnamon Roll', 'qty' => 1, 'amount' => 120]],
         $s['top'], 'top items from paid orders only (no cancelled Matcha, no open Americano)');

@@ -98,13 +98,7 @@ final class LoyaltyService
      */
     public static function order(int $orderId): ?array
     {
-        $o = self::read($orderId);
-        if ($o === null || ($rules = Rules::find((int) $o['loyalty_rules_id'])) === null) {
-            return null;
-        }
-        $off = $o['reward'] === null ? 0 : min((int) $o['discount'], (int) array_sum(array_column($o['items'], 'line_total')));
-        $points = Rules::points($rules, self::collecting($rules, $o['items']), $o['paid'] ? (int) $o['refunded_freely'] : 0, $o['kept'], self::offCollecting($rules, $o['items'], $off, $o['reward']['order_item_id'] ?? null));
-        return ['customer_id' => (int) $o['customer_id'], 'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'], 'given' => (int) $o['given']] + self::byNow($o, $points);
+        return self::points(self::read([$orderId]))[$orderId] ?? null;
     }
 
     /**
@@ -113,17 +107,57 @@ final class LoyaltyService
      */
     public static function stickersFrom(int $orderId): array
     {
-        $o = self::read($orderId);
-        if ($o === null || $o['campaign_ids'] === '') {
+        return self::stickers(self::read([$orderId]))[$orderId] ?? [];
+    }
+
+    /**
+     * order() and stickersFrom() of many orders at once, for the matching check. Orders that can't collect are left out.
+     * @param list<int> $orderIds @return array<int, array{points: ?array<string,mixed>, stickers: list<array<string,mixed>>}> by order id
+     */
+    public static function given(array $orderIds): array
+    {
+        $orders = self::read($orderIds);
+        $points = self::points($orders);
+        $stickers = self::stickers($orders);
+        return array_map(static fn (array $o): array => ['points' => $points[(int) $o['id']] ?? null, 'stickers' => $stickers[(int) $o['id']] ?? []], $orders);
+    }
+
+    /** @param array<int,array<string,mixed>> $orders from read() @return array<int,array<string,mixed>> by order id */
+    private static function points(array $orders): array
+    {
+        $out = $rules = [];
+        foreach ($orders as $id => $o) {
+            $version = (int) $o['loyalty_rules_id'];
+            $rules[$version] ??= Rules::find($version) ?? false;
+            if ($rules[$version] === false) {
+                continue;
+            }
+            $r = $rules[$version];
+            $off = $o['reward'] === null ? 0 : min((int) $o['discount'], (int) array_sum(array_column($o['items'], 'line_total')));
+            $points = Rules::points($r, self::collecting($r, $o['items']), $o['paid'] ? (int) $o['refunded_freely'] : 0, $o['kept'], self::offCollecting($r, $o['items'], $off, $o['reward']['order_item_id'] ?? null));
+            $out[$id] = ['customer_id' => (int) $o['customer_id'], 'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'], 'given' => (int) $o['given']] + self::byNow($o, $points);
+        }
+        return $out;
+    }
+
+    /** @param array<int,array<string,mixed>> $orders from read() @return array<int,list<array<string,mixed>>> by order id */
+    private static function stickers(array $orders): array
+    {
+        $orders = array_filter($orders, static fn (array $o): bool => $o['campaign_ids'] !== '');
+        if ($orders === []) {
             return [];
         }
-        $s = Db::pdo()->prepare('SELECT e.id, e.campaign_id, (SELECT COALESCE(SUM(t.stickers), 0) FROM sticker_transactions t WHERE t.enrollment_id = e.id AND t.order_id = ? AND t.kind IN ' . self::FROM_ORDER . ') AS given
-            FROM campaign_enrollments e JOIN loyalty_accounts a ON a.id = e.account_id WHERE a.customer_id = ? AND FIND_IN_SET(e.campaign_id, ?) ORDER BY e.id');
-        $s->execute([$orderId, $o['customer_id'], $o['campaign_ids']]);
-        return array_map(static function (array $e) use ($o): array {
-            $c = Campaigns::find((int) $e['campaign_id']);
-            return ['enrollment_id' => (int) $e['id'], 'campaign' => (string) $c['name'], 'given' => (int) $e['given']] + self::byNow($o, Campaigns::stickers($c, $o['items'], $o['kept'], $o['reward']['order_item_id'] ?? null));
-        }, $s->fetchAll());
+        $s = Db::pdo()->prepare('SELECT o.id AS order_id, e.id, e.campaign_id, (SELECT COALESCE(SUM(t.stickers), 0) FROM sticker_transactions t WHERE t.enrollment_id = e.id AND t.order_id = o.id AND t.kind IN ' . self::FROM_ORDER . ') AS given
+            FROM orders o JOIN loyalty_accounts a ON a.customer_id = o.customer_id JOIN campaign_enrollments e ON e.account_id = a.id
+            WHERE o.id IN (' . self::marks($orders) . ') AND FIND_IN_SET(e.campaign_id, o.campaign_ids) ORDER BY o.id, e.id');
+        $s->execute(array_keys($orders));
+        $out = $campaigns = [];
+        foreach ($s->fetchAll() as $e) {
+            $o = $orders[(int) $e['order_id']];
+            $c = $campaigns[(int) $e['campaign_id']] ??= Campaigns::find((int) $e['campaign_id']);
+            $out[(int) $e['order_id']][] = ['enrollment_id' => (int) $e['id'], 'campaign' => (string) $c['name'], 'given' => (int) $e['given']] + self::byNow($o, Campaigns::stickers($c, $o['items'], $o['kept'], $o['reward']['order_item_id'] ?? null));
+        }
+        return $out;
     }
 
     /** @param array<string,mixed> $o from read() @param int $worth what the order is worth now @return array{should:int, coming:int} */
@@ -136,31 +170,54 @@ final class LoyaltyService
     }
 
     /**
-     * An order that can collect, with 'items' still on it, 'reward' while it's used, whether it is 'paid', and
+     * The orders that can collect, each with 'items' still on it, 'reward' while it's used, whether it is 'paid', and
      * 'kept', the centavos the café keeps, or would.
-     * @return array<string,mixed>|null
+     * @param list<int> $orderIds @return array<int,array<string,mixed>> by order id
      */
-    private static function read(int $orderId): ?array
+    private static function read(array $orderIds): array
     {
+        if ($orderIds === []) {
+            return [];
+        }
         $s = Db::pdo()->prepare(
             'SELECT o.id, o.customer_id, o.status, o.payment_status, o.total, o.discount, o.loyalty_rules_id, o.campaign_ids, p.id AS payment_id, p.amount_centavos,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id AND r.order_item_id IS NULL) AS refunded_freely,
                 (SELECT COALESCE(SUM(t.points), 0) FROM loyalty_transactions t WHERE t.order_id = o.id AND t.kind IN ' . self::FROM_ORDER . ') AS given
              FROM orders o LEFT JOIN payments p ON p.live_order_id = o.id
-             WHERE o.id = ? AND o.customer_id IS NOT NULL AND o.loyalty_rules_id IS NOT NULL'
+             WHERE o.id IN (' . self::marks($orderIds) . ') AND o.customer_id IS NOT NULL AND o.loyalty_rules_id IS NOT NULL'
         );
-        $s->execute([$orderId]);
-        $o = $s->fetch();
-        if (!$o) {
-            return null;
+        $s->execute($orderIds);
+        $orders = array_column($s->fetchAll(), null, 'id');
+        if ($orders === []) {
+            return [];
         }
-        $items = Db::pdo()->prepare("SELECT id AS `key`, category_id, quantity, line_total FROM order_items WHERE order_id = ? AND NOT prep_status <=> 'cancelled'");
-        $items->execute([$orderId]);
-        $used = (int) $o['discount'] > 0 ? self::rewardOn($orderId) : null;
-        $paid = in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true) && $o['payment_id'] !== null;
-        return $o + ['items' => $items->fetchAll(), 'reward' => $used !== null && $used['status'] === 'used' ? $used : null, 'paid' => $paid,
-            'kept' => $paid ? (int) $o['amount_centavos'] - (int) $o['refunded'] : (int) $o['total'] * 100];
+        $of = static function (string $sql, array $ids): array {
+            $s = Db::pdo()->prepare($sql . ' WHERE order_id IN (' . self::marks($ids) . ')');
+            $s->execute($ids);
+            return $s->fetchAll();
+        };
+        $items = [];
+        foreach ($of("SELECT order_id, id AS `key`, category_id, quantity, line_total, prep_status FROM order_items", array_keys($orders)) as $i) {
+            if ($i['prep_status'] !== 'cancelled') {
+                $items[(int) $i['order_id']][] = $i;
+            }
+        }
+        $discounted = array_keys(array_filter($orders, static fn (array $o): bool => (int) $o['discount'] > 0));
+        $used = $discounted === [] ? [] : array_column($of('SELECT * FROM reward_redemptions', $discounted), null, 'order_id'); // at most one for each order
+        foreach ($orders as $id => &$o) {
+            $paid = in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true) && $o['payment_id'] !== null;
+            $o += ['items' => $items[$id] ?? [], 'reward' => ($used[$id]['status'] ?? '') === 'used' ? $used[$id] : null, 'paid' => $paid,
+                'kept' => $paid ? (int) $o['amount_centavos'] - (int) $o['refunded'] : (int) $o['total'] * 100];
+        }
+        unset($o);
+        return $orders;
+    }
+
+    /** "?, ?, ?" for a query. @param array<mixed> $values */
+    private static function marks(array $values): string
+    {
+        return implode(', ', array_fill(0, count($values), '?'));
     }
 
     /** What a cart would give under today's rules. @param array{lines: list<array<string,mixed>>, total:int} $cart from Cart::price() */

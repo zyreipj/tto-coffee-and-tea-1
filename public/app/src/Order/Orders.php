@@ -164,6 +164,9 @@ final class Orders
      */
     public const WAS_CHARGED = "(EXISTS (SELECT 1 FROM refunds cr WHERE cr.order_item_id = i.id) OR EXISTS (SELECT 1 FROM reward_redemptions cd JOIN payments cp ON cp.id = cd.returned_payment_id AND cp.status = 'paid' WHERE cd.order_item_id = i.id))";
 
+    /** Item i of an order counts as sold: one taken off before paying never was; one taken off later was, like any refund. */
+    public const SOLD = 'NOT (i.prep_status <=> \'cancelled\' AND EXISTS (SELECT 1 FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL) AND NOT ' . self::WAS_CHARGED . ')';
+
     /** @return list<array<string,mixed>> each with 'extras', and why it was taken off the order, if it was */
     public static function items(int $orderId): array
     {

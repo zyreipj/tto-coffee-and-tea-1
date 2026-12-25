@@ -186,10 +186,10 @@ check('SALES: orders from before payments count when picked up, all others by th
     \Tto\Auth\Roles::change($me, 'manager');
     Auth::reset();
     $b = \Tto\App::handle(new \Tto\Http\Request('GET', '/admin/summary', [], ['day' => '2026-12-01']))->body;
-    foreach (['₱285', 'Picked up before payments were recorded', 'Cash from sales should be ₱190', 'Payments and orders match.'] as $t) {
+    foreach (['₱285', 'Before payments were recorded', 'Cash from sales should be ₱190', 'Payments and orders match.'] as $t) {
         truthy(str_contains($b, $t), "summary shows $t");
     }
-    truthy(str_contains(get('/admin')->body, 'Sales (paid)'), 'overview');
+    truthy(str_contains(get('/admin')->body, 'Net sales'), 'overview');
     Clock::fix(null);
 });
 
