@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). Parts B to E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built and tested locally, waiting for approval:** see [Result of Part B](#result-of-part-b-25-dec-2026). Parts C to E are not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -279,7 +279,7 @@ The questions about VAT, service charge and receipts from Phase 5 are still open
 
 ## Result of Part A, 25 Dec 2026
 
-Built and committed on `dineflow` (`40d0313`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Parts B to E are not built. No migration, nothing pushed or deployed.
+Built and committed on `dineflow` (`40d0313`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. No migration, nothing pushed or deployed.
 
 - **Full suite:** 216 passed, 0 failed, 0 skipped (9 new, in `VisitorReportTest.php`), run in ten parts at the same time, each on its own throwaway database.
 - **The worked example** gives exactly the amounts typed in by hand. A made-up month with every kind of case adds up by day, method and channel, and matches the daily summary.
@@ -308,27 +308,38 @@ Built and committed on `dineflow` (`40d0313`). **[Confirmed / Approved]** by the
 
 Two existing tests are touchy, with or without Part A. Several privacy tests look for "0917" in the whole page and fail if a stylesheet's version number happens to contain it; saving that file again fixes it. "UNDO keeps today's sold-out marks" fails when the suite is split into 15 parts, but not in 10.
 
-## Part B so far, 25 Dec 2026 (not finished)
+## Result of Part B, 25 Dec 2026
 
-Coded with tests on `dineflow`. Full suite: 223 passed, 0 failed, 0 skipped (7 new). Not checked in a browser and not approved. Nothing pushed or deployed.
+Built and committed on `dineflow`. **Waiting for the Owner's approval.** Parts C to E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
-- **Built:** the pages Items and groups, and Preparation times; the top five items and the groups on the overview; migration `0027_add_report_fields` with its undo script.
-- **The migration only adds indexes.** Phase 7 (`0024`) already added `order_items.category_id` and saves it with each new line. Undoing `0027` leaves that column, because points use it.
-- **Speed** with a year of generated orders (100 a day), measured locally: items 0.4 seconds, extras 0.1, preparation times 2.8. A month of preparation times takes about 0.5, a day 0.02. The preparation page is over the plan's 2 seconds for a full year, after its queries were rewritten (5.6 before).
-- **Generated year:** the items and the groups each add up to gross sales exactly.
+- **Built:** the pages Items and groups, and Preparation times; the top five items and the groups on the overview.
+- **The migration `0027_add_report_fields` only adds indexes.** Phase 7 (`0024`) already added `order_items.category_id` and saves it with each new line. Undoing `0027` leaves that column, because points use it. Undoing and upgrading again is tested.
+- **Full suite:** 223 passed, 0 failed, 0 skipped (7 new, in `VisitorReportItemsTest.php`), run in ten parts at the same time, each on its own throwaway database.
+- **Everything adds up.** In the worked example, the made-up month and a generated year, the items and the groups each add up to gross sales exactly.
+- **Speed,** with a year of generated orders (100 a day), measured locally. **A full year of preparation times is slower than the plan's 2 seconds.** Its queries were rewritten once (5.6 seconds before); nothing else was added.
+
+| | Year | Month | Day |
+|---|---|---|---|
+| Items and groups, with extras | 0.5 to 0.6 s | 0.1 s | 0.01 s |
+| Preparation times | 2.8 to 3.6 s | 0.5 to 0.8 s | 0.03 s |
+| Overview, with its matching check | 3 to 4 s | 0.4 to 0.6 s | 0.03 s |
+
+- **Browser,** on a separate throwaway database with a full year's amounts: both new pages, the overview, Reports and the daily summary measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. Also looked at: a long item name, an item removed from the menu, a second branch, a period without data. The report tabs, periods and sorting were used with the keyboard only, and the focus was always visible.
+- **Fixed after the browser check:** on a phone, totals of ten million pesos and more touched each other on the overview, and the "Slow" and "On time" figures squeezed their explanation. The sort buttons now say "By amount" and "By quantity".
 
 ### Choices made while building
 
-- An item sold in two groups in one period shows both, the latest first. Its sales count in the group saved with each line.
-- An item with only a refund in the period is listed with quantity 0.
-- The daily summary's top items use the same list, so a renamed item is one row there too.
-- "Slow" means the "Late" minutes or longer, as on the kitchen screen, with today's setting.
-- An order cancelled after it was ready still counts, so past days don't change.
-- Two of the same item in one order line count as one measurement.
-- Time until started is shown for online orders too, with a note that a long wait is normal.
+- **An item sold in two groups** in one period shows both, the latest first. Its sales count in the group saved with each line.
+- **Group names** are today's names. Only the group itself is saved with a line.
+- **An item with only a refund** in the period is listed with quantity 0.
+- **The daily summary's top items** use the same list, so a renamed item is one row there too.
+- **"Slow"** means the "Late" minutes or longer, as on the kitchen screen, with today's setting.
+- **An order cancelled after it was ready** still counts, so past days don't change.
+- **Two of the same item in one order line** count as one measurement.
+- **Time until started** is shown for online orders too, with a note that a long wait is normal.
 
-### Still to do
+### Not checked
 
-1. Browser check at 390, 768, 1180 x 820 and 1280 px and by keyboard, on a throwaway database, also with a full year's amounts.
-2. Tell the Owner the speed of a year's preparation times.
-3. Turn this section into the Part B result, update `STATE.md`, commit, and ask the Owner to approve Part B.
+- A real phone or tablet, a screen reader, and browsers other than the built-in one.
+- Hostinger: speed there may differ.
+- `tto_local`: the pages weren't opened on it.

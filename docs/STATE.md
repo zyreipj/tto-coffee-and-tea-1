@@ -5,9 +5,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
-- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is coded with tests, but not finished: no browser check yet, and not approved. Parts C to E are not built.
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built and tested locally, waiting for approval. Parts C to E are not built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** finish Phase 9 Part B: the list under "Part B so far" in [the plan](phases/PHASE-9.md). Then ask the Owner to approve it.
+- **Next step:** the Owner approves Phase 9 Part B. Then build Part C (activity records) in a new session, from the [plan](phases/PHASE-9.md). Its migration needs the next free number (0028) and an undo script.
 
 ## Waiting on the Owner
 
@@ -33,7 +33,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - The campaigns an order counts for are saved on it when it is placed (`orders.campaign_ids`). Never work them out again from today's dates.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.
-- All sales figures come from `Report/Sales::forPeriod()`, in centavos; the daily summary is one day of it. Never add up sales anywhere else. Read items sold with `Orders::SOLD`, and always filter by branch through `Report/Period`.
+- All sales figures come from `Report/Sales::forPeriod()`, in centavos; the daily summary is one day of it. Never add up sales anywhere else. Items, groups and extras come from `Report/Items`, preparation times from `Report/PrepTimes`. Read items sold with `Orders::SOLD`, and always filter by branch through `Report/Period`.
 - An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
 - MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.

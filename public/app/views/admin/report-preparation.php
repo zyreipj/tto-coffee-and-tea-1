@@ -11,7 +11,7 @@ $rows = static fn (array $rows): string => implode('', array_map(static fn (arra
     . '<td class="num" data-l="Measured">' . number_format($r[1]['n']) . '</td></tr>', $rows));
 $head = static fn (string $caption, string $first): string => '<caption class="sr">' . e($caption) . '</caption><thead><tr><th scope="col">' . e($first) . '</th><th scope="col" class="num">Half within</th><th scope="col" class="num">9 of 10 within</th><th scope="col" class="num">Measured</th></tr></thead>';
 $line = static fn (string $label, string $value, string $means): string => '<div class="line"><span>' . e($label) . '<br><span class="muted small">' . e($means) . '</span></span><b class="num">' . e($value) . '</b></div>';
-$of = static fn (int $n, int $all): string => $all === 0 ? 'None measured' : number_format($n) . ' of ' . number_format($all) . ' (' . Items::share($n, $all) . ')';
+$part = static fn (string $label, int $n, int $all, string $what): string => $line($label, $all === 0 ? '–' : Items::share($n, $all), $all === 0 ? 'None measured.' : number_format($n) . ' of ' . number_format($all) . ' ' . $what);
 $left = $t['left_out'];
 $any = $t['items']['all']['n'] > 0 || $t['ready']['n'] > 0 || $t['online'] > 0;
 ?>
@@ -25,8 +25,8 @@ $any = $t['items']['all']['n'] > 0 || $t['ready']['n'] > 0 || $t['online'] > 0;
 <div class="table-wrap"><table class="t fig"><?= $head('How long orders took', 'From receiving the order') ?>
 <tbody><?= $rows([['Until started, counter orders', $t['started']['pos']], ['Until ready, counter orders', $t['ready']], ['Until started, online orders', $t['started']['website']]]) ?></tbody></table></div>
 <p class="muted small mt">Online orders are often placed hours before pickup, so a long wait until they are started is normal.</p>
-<div class="panel mt"><?= $line('Slow counter orders', $of($t['late'], $t['ready']['n']), 'Took ' . $t['late_minutes'] . ' minutes or longer until ready. That is the "Late" setting on Opening hours today.') ?>
-<?= $line('Online orders ready on time', $of($t['on_time'], $t['online']), 'Ready at or before their pickup time.') ?></div></div>
+<div class="panel mt"><?= $part('Slow counter orders', $t['late'], $t['ready']['n'], 'took ' . $t['late_minutes'] . ' minutes or longer until ready. That is the "Late" setting on Opening hours today.') ?>
+<?= $part('Online orders ready on time', $t['on_time'], $t['online'], 'were ready at or before their pickup time.') ?></div></div>
 
 <div class="mt-lg"><h2 class="h-md">Making an item</h2>
 <div class="table-wrap"><table class="t fig"><?= $head('How long items took, by where the order was made and by menu group', 'From started to ready') ?>

@@ -28,7 +28,7 @@ $none = 'Nothing was sold ' . ($period->includesToday() ? 'in this period yet.' 
 
 <div class="mt-lg"><h2 class="h-md" id="items">Items</h2>
 <?php if ($sold['items'] === []): ?><p class="panel muted"><?= e($none) ?></p><?php else: ?>
-<nav class="sub-nav" aria-label="Sort by"><?php foreach (Items::SORTS as $k => $label): ?><a href="<?= e(url('/admin/reports/items') . $period->query() . ($k === 'amount' ? '' : "&sort=$k") . '#items') ?>"<?= $sort === $k ? ' aria-current="true"' : '' ?>><span class="sr">Sort by </span><?= e($label) ?></a><?php endforeach; ?></nav>
+<nav class="sub-nav" aria-label="Sort by"><?php foreach (Items::SORTS as $k => $label): ?><a href="<?= e(url('/admin/reports/items') . $period->query() . ($k === 'amount' ? '' : "&sort=$k") . '#items') ?>"<?= $sort === $k ? ' aria-current="true"' : '' ?>>By <?= e(strtolower($label)) ?></a><?php endforeach; ?></nav>
 <div class="table-wrap"><table class="t fig"><caption class="sr">Every item sold, highest <?= e(strtolower(Items::SORTS[$sort])) ?> first, with the total at the end</caption>
 <thead><tr><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Share</th><th scope="col" class="num">Refunds</th></tr></thead>
 <tbody><?php foreach ($sold['items'] as $i): ?><tr><th scope="row"><?= e($i['name']) ?><br><span class="muted small"><?= e(implode(', earlier ', $i['groups'])) ?><?= $i['on_menu'] ? '' : '. Removed from the menu' ?></span></th><?= $sum($i) . $cell('Refunds', Money::format($i['refunds'])) ?></tr><?php endforeach; ?></tbody>

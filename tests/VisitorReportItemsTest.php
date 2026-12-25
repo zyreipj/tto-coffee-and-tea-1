@@ -262,7 +262,7 @@ check('PREPARATION TIMES: counted from the taps, with undo, a late night, skippe
     same($before, PrepTimes::forPeriod(between('2026-12-01', '2026-12-02')), 'cancelled after it was ready');
     asRole($me, 'manager');
     $p = reportPage('/admin/reports/preparation', ['from' => '2026-12-01', 'to' => '2026-12-02']);
-    foreach (['Took 15 minutes or longer', '2 of 3 (66.7%)', '1 of 2 (50.0%)', '<th scope="row">All items</th><td class="num" data-l="Half within">11 min 30 s</td><td class="num" data-l="9 of 10 within">–</td><td class="num" data-l="Measured">6</td>', 'Orders handed over at once', 'Items from before times were recorded', 'They measure taps, not work'] as $text) {
+    foreach (['66.7%', '2 of 3 took 15 minutes or longer', '50.0%', '1 of 2 were ready at or before their pickup time', '<th scope="row">All items</th><td class="num" data-l="Half within">11 min 30 s</td><td class="num" data-l="9 of 10 within">–</td><td class="num" data-l="Measured">6</td>', 'Orders handed over at once', 'Items from before times were recorded', 'They measure taps, not work'] as $text) {
         truthy(str_contains($p, $text), "page shows: $text");
     }
     foreach (['Ana Reyes', '0917 123'] as $private) {

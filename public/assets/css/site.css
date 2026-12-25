@@ -313,3 +313,4 @@ fieldset.plain .toggles{margin-top:var(--s2)}
   .fig td::before{content:attr(data-l);display:block;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
   .fig tfoot tr{border-bottom:0;border-top:2px solid var(--line);background:#FCF7EE}
 }
+@media (max-width:520px){.panel .fig tr{padding:var(--s3);column-gap:var(--s2)}.panel .fig td.num{font-size:var(--fs-sm)}} /* room for amounts of ten million and more */
