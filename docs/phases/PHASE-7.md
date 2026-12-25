@@ -273,7 +273,7 @@ Built and committed on `dineflow` (`79970f2`). **[Confirmed / Approved]** by the
 
 ## Result of Part C, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waiting for the Owner's approval.** The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md). The approved demo campaign, "Eight drinks, one free", is in the database and switched off.
+Built and committed on `dineflow` (`f148400`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Phase 7 is finished. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md). The approved demo campaign, "Eight drinks, one free", is in the database and switched off.
 
 - Full suite: 207 passed, 0 failed, 0 skipped (14 new, in `VisitorStickerTest.php`). It was run in twelve parts at the same time, each on its own throwaway database.
 - Every row of the table under "What happens when an order changes" was tested for both sticker kinds, and for a full card with both reward kinds.

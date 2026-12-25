@@ -136,3 +136,7 @@ Before real use: ask DTI about a promotion permit, and the accountant about rewa
 ## 25 Dec 2026: Phase 7 Part B approved
 
 "Approve Part B", by the Owner in chat. **[Confirmed / Approved]** Rewards and using points are approved with the choices listed in the [result](../phases/PHASE-7.md). The items under "Not checked in Part B" there stay open, and points stay switched off until the owner turns them on. Part C (sticker cards) is next, as planned.
+
+## 25 Dec 2026: Phase 7 Part C approved
+
+"Approve Part C", by the Owner in chat. **[Confirmed / Approved]** Sticker campaigns are approved with the choices listed in the [result](../phases/PHASE-7.md). The items under "Not checked in Part C" there stay open, and the demo campaign stays switched off until the owner turns it on. Phase 7 is finished. Phase 9 is next, as planned.
