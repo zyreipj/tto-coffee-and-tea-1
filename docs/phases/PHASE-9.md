@@ -380,7 +380,7 @@ Built and committed on `dineflow` (`765845c`). **[Confirmed / Approved]** by the
 
 ## Result of Part D, 25 Dec 2026
 
-Built and committed on `dineflow`. **Not approved yet.** Part E is not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`552f1f1`). **Not approved yet.** Part E is not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** four files for a spreadsheet, for the owner only: sales by day, payments and refunds, items and groups, and preparation times. The buttons are on the report each file belongs to, for the days and branch shown there.
 - **The migration `0029_add_export_permission`** adds the permission `reports.export` for the owner. Undoing it removes the permission and keeps every record. Undoing and upgrading again is tested.
