@@ -3,6 +3,7 @@
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Order\Cart;
+use Tto\View\View;
 ?>
 <?php if ($error !== null): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif; ?>
 <?php if ($item !== null): $temps = Cart::temperatures($item); ?>
@@ -25,8 +26,9 @@ use Tto\Order\Cart;
 <div class="pos-qty"><?php foreach ([[-1, 'minus', $l['quantity'] === 1 ? 'Remove' : 'One less'], [1, 'plus', 'One more']] as $i => [$by, $ic, $say]): ?><?php if ($i === 1): ?><span><span class="sr">Quantity </span><?= (int) $l['quantity'] ?></span><?php endif; ?><form method="post" action="<?= e(url('/pos/cart/update')) ?>" data-pos-form><?= Csrf::field() ?><input type="hidden" name="key" value="<?= e((string) $l['key']) ?>"><input type="hidden" name="quantity" value="<?= (int) $l['quantity'] + $by ?>"><button type="submit" aria-label="<?= e($say . ': ' . $l['name']) ?>"<?= $by === 1 && $l['quantity'] >= Cart::MAX_QTY ? ' disabled' : '' ?>><?= icon($ic) ?></button></form><?php endforeach; ?></div></div>
 <span><?= e(peso((int) $l['line_total'])) ?></span></div>
 <?php endforeach; ?>
+<?= View::partial('partials/reward-line', ['reward' => $cart['reward'], 'discount' => (int) $cart['discount'], 'remove' => '/pos/reward', 'from' => 'panel']) ?>
 <div class="total"><span>Total</span><span><?= e(peso((int) $cart['total'])) ?></span></div>
-<div class="actions mt"><?php if ($cart['problems'] === []): ?><a class="btn primary pos-pay-btn" href="<?= e(url('/pos/pay')) ?>">Pay <?= e(peso((int) $cart['total'])) ?></a><?php endif; ?>
+<div class="actions mt"><?php if ($cart['problems'] === []): ?><a class="btn primary pos-pay-btn" href="<?= e(url('/pos/pay')) ?>"><?= $cart['total'] === 0 ? 'Nothing to pay' : 'Pay ' . e(peso((int) $cart['total'])) ?></a><?php endif; ?>
 <form method="post" action="<?= e(url('/pos/cart/clear')) ?>" data-pos-form><?= Csrf::field() ?><button class="btn quiet sm" type="submit">Clear order</button></form></div>
 <?php endif; ?>
 <?php endif; ?>

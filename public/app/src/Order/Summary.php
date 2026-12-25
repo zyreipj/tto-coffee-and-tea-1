@@ -35,7 +35,7 @@ final class Summary
     /**
      * Amounts are in centavos.
      * @return array{
-     *   placed:int, picked_up:int, paid:int, sales:int, average:int, unrecorded:int, cancelled:int, open:int, to_pay:int,
+     *   placed:int, picked_up:int, paid:int, free:int, rewards:int, sales:int, average:int, unrecorded:int, cancelled:int, open:int, to_pay:int,
      *   refunds:int, net:int, refunds_by_method: array<string,int>, voids:int, corrections:int,
      *   by_method: array<string,int>, by_channel: array{pos:int, website:int},
      *   top: list<array{name:string, qty:int, amount:int}>,
@@ -68,9 +68,17 @@ final class Summary
         $byMethod = array_fill_keys(array_keys(PaymentService::METHODS), 0);
         $byChannel = ['pos' => 0, 'website' => 0];
         $paid = 0;
-        $p = $pdo->prepare("SELECT p.method, o.channel, COUNT(*) AS n, SUM(p.amount_centavos) AS amount FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.status = 'paid' AND p.paid_at >= ? AND p.paid_at < ? GROUP BY p.method, o.channel");
+        // Rewards aren't sales, and an order that a reward paid for completely isn't in the average.
+        $free = 0;
+        $rewards = 0;
+        $p = $pdo->prepare("SELECT p.method, o.channel, COUNT(*) AS n, SUM(p.amount_centavos) AS amount, SUM(o.discount) AS discount FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.status = 'paid' AND p.paid_at >= ? AND p.paid_at < ? GROUP BY p.method, o.channel");
         $p->execute([$from, $to]);
         foreach ($p->fetchAll() as $r) {
+            $rewards += (int) $r['discount'] * 100;
+            if ($r['method'] === PaymentService::REWARD) {
+                $free += (int) $r['n'];
+                continue;
+            }
             $paid += (int) $r['n'];
             $byMethod[$r['method']] = ($byMethod[$r['method']] ?? 0) + (int) $r['amount'];
             $byChannel[$r['channel']] += (int) $r['amount'];
@@ -94,8 +102,8 @@ final class Summary
              FROM order_items i JOIN orders o ON o.id = i.order_id
              WHERE ((o.payment_status IS NULL AND o.status = 'picked_up' AND o.created_at >= ? AND o.created_at < ?)
                 OR o.id IN (SELECT order_id FROM payments WHERE status = 'paid' AND paid_at >= ? AND paid_at < ?))
-               -- an item taken off before paying was never sold; one refunded later was, like any refund
-               AND NOT (EXISTS (SELECT 1 FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_item_id = i.id))
+               -- an item taken off before paying was never sold; one taken off later was, like any refund
+               AND NOT (EXISTS (SELECT 1 FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL) AND NOT " . Orders::WAS_CHARGED . ")
              GROUP BY i.product_name ORDER BY qty DESC, amount DESC, name LIMIT " . self::TOP_ITEMS
         );
         $top->execute([$from, $to, $from, $to]);
@@ -110,6 +118,8 @@ final class Summary
             'placed' => (int) $t['placed_all'] - $cancelled,
             'picked_up' => (int) $t['picked_up'],
             'paid' => $count,
+            'free' => $free,
+            'rewards' => $rewards,
             'sales' => $sales,
             'average' => $count > 0 ? (int) round($sales / $count / 100) * 100 : 0,
             'refunds' => array_sum($back),

@@ -57,6 +57,13 @@ final class Customers
         return ['customer' => ['id' => (int) $found[0]['id'], 'name' => (string) $found[0]['name'], 'email' => self::hideEmail((string) $found[0]['email'])], 'error' => null];
     }
 
+    /** What the cashier may see of a customer whose reward code they typed. @return array{id:int, name:string, email:string}|null */
+    public static function forCounter(int $id): ?array
+    {
+        $c = self::find($id);
+        return $c === null ? null : ['id' => (int) $c['id'], 'name' => (string) $c['name'], 'email' => self::hideEmail((string) $c['email'])];
+    }
+
     /** "mika@example.com" as "m•••@example.com" */
     private static function hideEmail(string $email): string
     {

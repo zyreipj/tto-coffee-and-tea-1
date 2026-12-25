@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id). Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, and code for a claimed one); or open (a customer id) and use for a reward code; or claim (a code) and user. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -42,6 +42,14 @@ if (isset($in['correct'])) {
     echo json_encode(\Tto\Loyalty\LoyaltyService::correct($in['correct'], $in['points'], 'mistake', $in['key'], $in['user']), JSON_THROW_ON_ERROR);
     exit;
 }
+if (isset($in['open'])) {
+    echo json_encode(\Tto\Loyalty\Codes::create($in['open'], $in['use']), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['claim'])) {
+    echo json_encode(\Tto\Loyalty\Codes::claim($in['claim'], $in['user']), JSON_THROW_ON_ERROR);
+    exit;
+}
 $kitchen = new \Tto\Order\Actor('team', $in['user'] ?? null, 'kitchen');
 if (isset($in['item'])) {
     echo json_encode(\Tto\Order\OrderService::changeItem($in['item'], $in['version'], $in['to'], $kitchen), JSON_THROW_ON_ERROR);
@@ -55,5 +63,5 @@ if (isset($in['status'])) {
     echo json_encode(\Tto\Order\OrderService::changeStatus($in['status'], $in['from'], $in['to'], 'team', $in['user'], 'orders_screen', 'The customer asked to cancel'), JSON_THROW_ON_ERROR);
     exit;
 }
-$r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], $in['customer'] ?? null, $in['shown'], 'pickup', $in['counter'] ?? null);
+$r = \Tto\Order\OrderService::place($in['lines'], ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 08:30'], $in['key'], $in['customer'] ?? null, $in['shown'], 'pickup', $in['counter'] ?? null, $in['reward'] ?? null);
 echo json_encode(['order' => $r['order']['id'] ?? null, 'created' => $r['created'], 'error' => $r['error'], 'changes' => $r['changes']], JSON_THROW_ON_ERROR);

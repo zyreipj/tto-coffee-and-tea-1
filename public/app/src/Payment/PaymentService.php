@@ -9,6 +9,7 @@ use Tto\Cafe\Hours;
 use Tto\Clock;
 use Tto\Db;
 use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rewards;
 use Tto\Order\Actor;
 use Tto\Order\OrderService;
 use Tto\Order\Status;
@@ -23,6 +24,9 @@ defined('TTO_PUBLIC') || exit;
 final class PaymentService
 {
     public const METHODS = ['cash' => 'Cash', 'gcash' => 'GCash'];
+
+    /** Marks the ₱0 payment of an order that a reward paid for completely. Nobody chooses it for an amount. */
+    public const REWARD = 'reward';
 
     /** Payment statuses of an order that can still be paid. */
     public const PAYABLE = ['unpaid', 'voided'];
@@ -62,6 +66,9 @@ final class PaymentService
     /** What's wrong with the payment for this amount, or null. @param array<string,mixed> $p from fromForm() */
     public static function problem(array $p, int $amount): ?string
     {
+        if ($amount === 0) {
+            return $p['method'] === self::REWARD ? null : 'There is nothing to pay for this order. Tap "Nothing to pay".';
+        }
         if (!isset(self::METHODS[$p['method']])) {
             return 'Choose how the customer paid.';
         }
@@ -132,7 +139,8 @@ final class PaymentService
             }
             self::save($pdo, $orderId, $number, $amount, $p, $key, $userId, $deviceId, $source);
             $up = $pickUp && $o['status'] === 'ready' && OrderService::changeStatus($orderId, 'ready', 'picked_up', 'team', $userId, $source)['ok'];
-            return ['ok' => true, 'message' => $number . ($up ? ' is paid and picked up.' : ' is paid.')];
+            $free = $amount === 0; // a reward covered it
+            return ['ok' => true, 'message' => $number . ($up ? ($free ? ' is picked up.' : ' is paid and picked up.') : ($free ? ' is saved. Nothing to pay.' : ' is paid.'))];
         }));
     }
 
@@ -164,6 +172,9 @@ final class PaymentService
     public static function correctMethod(int $paymentId, string $to, bool $confirmed, int $userId, ?int $deviceId): array
     {
         return self::change($paymentId, static function (\PDO $pdo, array $p, array $o, int $refunded) use ($to, $confirmed, $userId, $deviceId): string|array {
+            if ((int) $p['amount_centavos'] === 0) {
+                return 'Nothing was paid for this order, so there is no payment method to correct.';
+            }
             if (!isset(self::METHODS[$to])) {
                 return 'Choose how the customer paid.';
             }
@@ -212,6 +223,9 @@ final class PaymentService
         if ($p['status'] !== 'paid') {
             return "This payment was voided, so it can't be refunded.";
         }
+        if ((int) $p['amount_centavos'] === 0) {
+            return 'Nothing was paid, so there is nothing to give back. An open order can be cancelled on the orders screen.';
+        }
         if ($refunded >= (int) $p['amount_centavos']) {
             return 'This payment was already refunded in full.';
         }
@@ -238,6 +252,10 @@ final class PaymentService
             Audit::recordAs('team', $userId, 'payment.voided', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => (int) $p['amount_centavos'], 'method' => $p['method'], 'reason' => $reason]);
             Requests::close($pdo, (int) $p['id'], 'approved', $userId);
             LoyaltyService::settle($pdo, (int) $o['id'], new Actor('team', $userId, 'owner_area'), 'void:' . $p['id']);
+            if ((int) $o['discount'] > 0 && (LoyaltyService::rewardOn((int) $o['id'])['status'] ?? 'used') !== 'used') {
+                // Its free item was taken off after paying. The next payment is for the other items only.
+                $pdo->prepare('UPDATE orders SET discount = 0 WHERE id = ?')->execute([$o['id']]);
+            }
             if ($cancelOrder) {
                 self::cancelOrder($o, 'void', $reason, $userId);
             }
@@ -283,7 +301,7 @@ final class PaymentService
 
     /**
      * One item of a paid, open order is taken off and its price given back, together or not at all. The
-     * amount is the item's saved price, never typed.
+     * amount is never typed: it is the item's saved price, less what a reward had paid of it.
      * @param int $version the orders.prep_version the person saw
      * @return array{ok: bool, message: string}
      */
@@ -299,21 +317,34 @@ final class PaymentService
             if ($problem !== null) {
                 return $problem;
             }
-            $s = $pdo->prepare('SELECT line_total FROM order_items WHERE id = ? AND order_id = ? FOR UPDATE');
-            $s->execute([$itemId, $o['id']]);
-            $amount = (int) $s->fetchColumn() * 100;
-            if ($amount === 0) {
+            $items = OrderService::lockItems($pdo, (int) $o['id']);
+            $it = $items[$itemId] ?? null;
+            if ($it === null) {
                 return 'Choose the item to take off.';
             }
-            if ($amount >= (int) $p['amount_centavos'] - $refunded) {
+            $used = (int) $o['discount'] > 0 ? LoyaltyService::rewardOn((int) $o['id']) : null;
+            if ($it['prep_status'] === 'cancelled') {
+                return (int) ($used['returned_payment_id'] ?? 0) === (int) $p['id'] && (int) $used['order_item_id'] === $itemId
+                    ? ['ok' => true, 'message' => $it['product_name'] . ' is taken off.'] // the same form sent twice
+                    : $it['product_name'] . ' was already taken off ' . $o['order_number'] . '.';
+            }
+            $cut = Rewards::without($items, $itemId, (int) $o['discount'], $used);
+            $amount = ($cut['before'] - $cut['after']) * 100;
+            if ($cut['after'] === 0 && $cut['discount'] > 0) {
+                return 'The reward pays for everything that would be left, so this item can\'t be taken off alone. Refund the order in full instead: that also cancels it and returns the reward. Then make a new order for the rest.';
+            }
+            if ($amount > 0 && $amount >= (int) $p['amount_centavos'] - $refunded) {
                 return "Too much was already refunded to give back this item's full price. Use Refund instead.";
             }
-            if ($p['method'] === 'gcash' && !$sent) {
+            if ($amount > 0 && $p['method'] === 'gcash' && !$sent) {
                 return 'Send the money back in the GCash app first, then tick the box.';
             }
-            $r = OrderService::removeItem((int) $o['id'], $itemId, $version, $reason, $userId, true); // the last thing that can refuse
+            $r = OrderService::removeItem((int) $o['id'], $itemId, $version, $reason, $userId, (int) $p['id']); // the last thing that can refuse
             if (!$r['ok']) {
                 return $r['message'];
+            }
+            if ($amount === 0) {
+                return ['ok' => true, 'message' => $r['message'] . ' It was free with the reward, so no money goes back.'];
             }
             self::giveBack($pdo, $p, $o, $amount, false, $reason, null, $key, $userId, $r['item']);
             return ['ok' => true, 'message' => $r['message'] . ' ' . self::refundedMessage($p, $amount)];
@@ -333,7 +364,35 @@ final class PaymentService
         self::event($pdo, (int) $p['id'], 'refunded', $amount, $userId, null, 'owner_area', $reason, $item === null ? null : mb_substr((string) $item['product_name'], 0, 60), $note);
         Audit::recordAs('team', $userId, 'payment.refunded', 'payment', (int) $p['id'], ['number' => $o['order_number'], 'centavos' => $amount, 'method' => $p['method'], 'reason' => $reason]);
         Requests::close($pdo, (int) $p['id'], 'approved', $userId);
-        LoyaltyService::settle($pdo, (int) $o['id'], new Actor('team', $userId, 'owner_area'), "refund:$refundId");
+        $by = new Actor('team', $userId, 'owner_area');
+        LoyaltyService::settle($pdo, (int) $o['id'], $by, "refund:$refundId");
+        if ($all) {
+            LoyaltyService::returnReward($pdo, (int) $o['id'], $by);
+        }
+    }
+
+    /**
+     * An order that a reward paid for completely is cancelled: its ₱0 payment no longer counts. Call it only
+     * while the order is being cancelled.
+     */
+    public static function dropNothingPaid(\PDO $pdo, int $orderId, string $number, Actor $by): void
+    {
+        $s = $pdo->prepare('SELECT p.id FROM payments p JOIN orders o ON o.id = p.live_order_id WHERE o.id = ? AND o.total = 0 AND p.amount_centavos = 0');
+        $s->execute([$orderId]);
+        $id = (int) $s->fetchColumn();
+        if ($id === 0) {
+            return;
+        }
+        $pdo->prepare("UPDATE payments SET status = 'voided', live_order_id = NULL WHERE id = ?")->execute([$id]);
+        $pdo->prepare("UPDATE orders SET payment_status = 'voided' WHERE id = ?")->execute([$orderId]);
+        self::event($pdo, $id, 'voided', 0, (int) $by->id, $by->deviceId, $by->source, null, 'Order cancelled');
+        Audit::recordAs('team', $by->id, 'payment.voided', 'payment', $id, ['number' => $number, 'centavos' => 0, 'method' => self::REWARD, 'reason' => 'cancelled']);
+    }
+
+    /** What to call a payment's method: also "Reward", which nobody can choose for an amount. */
+    public static function methodLabel(string $method): string
+    {
+        return (self::METHODS + [self::REWARD => 'Reward'])[$method] ?? $method;
     }
 
     /** @param array<string,mixed> $p */
@@ -397,7 +456,7 @@ final class PaymentService
             return ['ok' => false, 'message' => 'That payment does not exist.'];
         }
         return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($paymentId, $orderId, $fn): array {
-            $o = $pdo->prepare('SELECT id, order_number, status, payment_status FROM orders WHERE id = ? FOR UPDATE');
+            $o = $pdo->prepare('SELECT id, order_number, status, payment_status, total, discount FROM orders WHERE id = ? FOR UPDATE');
             $o->execute([$orderId]);
             $order = $o->fetch();
             LoyaltyService::lockFor($pdo, $orderId);

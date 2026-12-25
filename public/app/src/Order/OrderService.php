@@ -8,7 +8,9 @@ use Tto\Branch;
 use Tto\Cafe\Ordering;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Loyalty\Codes;
 use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rewards;
 use Tto\Loyalty\Rules;
 use Tto\Payment\PaymentService;
 use Tto\Settings;
@@ -39,9 +41,10 @@ final class OrderService
      *
      * @param mixed $shown what the page showed (Cart::changes()), or null when nobody was shown a price
      * @param array{user_id:int, device_id:?int, payment:array<string,mixed>, hand_over:bool}|null $counter payment from PaymentService::fromForm()
+     * @param array{id:int, code:?int}|null $reward the reward to use, and at the counter the code the cashier typed (Codes::claim())
      * @return array{order: ?array<string,mixed>, created: bool, error: ?string, changes: list<string>, priced: ?array<string,mixed>}
      */
-    public static function place(array $lines, array $checkout, string $key, ?int $customerId = null, mixed $shown = null, string $type = 'pickup', ?array $counter = null): array
+    public static function place(array $lines, array $checkout, string $key, ?int $customerId = null, mixed $shown = null, string $type = 'pickup', ?array $counter = null, ?array $reward = null): array
     {
         $done = static fn (?array $order, bool $created, ?string $error = null, array $changes = [], ?array $priced = null): array => ['order' => $order, 'created' => $created, 'error' => $error, 'changes' => $changes, 'priced' => $priced];
         if ($existing = Orders::findByKey($key)) {
@@ -53,16 +56,28 @@ final class OrderService
         if ($lines === []) {
             return $done(null, false, 'Your order is empty. Add something from the menu first.');
         }
-        $save = static function (\PDO $pdo) use ($lines, $checkout, $key, $customerId, $shown, $type, $counter, $done): array {
+        $save = static function (\PDO $pdo) use ($lines, $checkout, $key, $customerId, $shown, $type, $counter, $reward, $done): array {
             self::lockMenu($pdo, $lines); // before any plain read: see lockMenu()
-            if ($customerId !== null && LoyaltyService::lockAccount($pdo, $customerId) === null) {
+            if ($reward !== null) {
+                Rewards::lock($pdo, $reward['id']);
+            }
+            $account = $customerId === null ? null : LoyaltyService::lockAccount($pdo, $customerId);
+            if ($customerId !== null && $account === null) {
                 return $done(null, false, self::ACCOUNT_GONE);
+            }
+            if ($reward !== null && ($existing = Orders::findByKey($key))) {
+                return $done($existing, false); // the same form sent twice: the first one took the points
             }
             $state = Ordering::state(Clock::now());
             if ($counter === null && !$state['accepting']) {
                 return $done(null, false, $state['message']);
             }
             $priced = Cart::price($lines);
+            if ($reward !== null) {
+                // Online the customer is signed in. At the counter only their code proves they want this.
+                $held = $counter === null || $account !== null && $reward['code'] !== null && Codes::isHeld($reward['code'], $customerId, $reward['id'], $counter['user_id']);
+                $priced = Rewards::apply($priced, Rewards::find($reward['id']), $account === null ? 0 : LoyaltyService::usable($account), $held ? null : Codes::REPLACED);
+            }
             if ($priced['problems']) {
                 return $done(null, false, $priced['problems'][0], [], $priced);
             }
@@ -73,7 +88,7 @@ final class OrderService
             if ($counter !== null && ($problem = PaymentService::problem($counter['payment'], $priced['total'] * 100)) !== null) {
                 return $done(null, false, $problem, [], $priced);
             }
-            self::insert($pdo, $priced, $checkout, $key, $customerId, $type, $counter);
+            self::insert($pdo, $priced, $checkout, $key, $customerId, $type, $counter, $account);
             return $done(Orders::findByKey($key), true, null, [], $priced);
         };
         try {
@@ -121,7 +136,9 @@ final class OrderService
             // An order is handed over only when it's paid, and a paid one can't be cancelled until the
             // money is given back: PaymentService::refund() and void(). Checked on the locked row.
             $held = "payment_status IN ('" . implode("', '", PaymentService::HOLDS_MONEY) . "')";
-            $paid = ['cancelled' => " AND (payment_status IS NULL OR NOT $held)", 'picked_up' => " AND $held"][$to] ?? '';
+            // The team can cancel an order that a reward paid for completely, because there is no money to return.
+            $free = $by->type === 'team' ? ' OR total = 0' : '';
+            $paid = ['cancelled' => " AND (payment_status IS NULL OR NOT $held$free)", 'picked_up' => " AND $held"][$to] ?? '';
             $u = $pdo->prepare('UPDATE orders SET status = ?, cancelled_reason = ?, prep_version = prep_version + 1 WHERE id = ? AND status = ?' . $paid);
             $u->execute([$to, $reason, $orderId, $from]);
             if ($u->rowCount() !== 1) {
@@ -134,6 +151,10 @@ final class OrderService
                         self::setItem($pdo, $it, 'cancelled', $by);
                     }
                 }
+                if ($by->type === 'team') {
+                    PaymentService::dropNothingPaid($pdo, $orderId, $number, $by);
+                }
+                LoyaltyService::returnReward($pdo, $orderId, $by);
             }
             self::recordStatus($pdo, $orderId, $number, $from, $to, $by, $reason);
             LoyaltyService::settle($pdo, $orderId, $by); // points are given at pickup
@@ -228,16 +249,20 @@ final class OrderService
     /**
      * Takes one item off an open order and keeps the rest. The item stays on record, with the reason and
      * the person. On an unpaid order the total to pay goes down. A paid order keeps its total, because
-     * PaymentService::refundItem() gives the money back in the same transaction ($refunding).
+     * PaymentService::refundItem() gives the money back in the same transaction. A reward stays on the order,
+     * unless this was the free item: then it goes back to the customer.
+     * @param ?int $paymentId the payment being refunded, for a paid order
      * @param int $version the orders.prep_version the person saw
      * @return array{ok: bool, message: string, status: ?string, item: ?array<string,mixed>}
      */
-    public static function removeItem(int $orderId, int $itemId, int $version, string $reason, int $userId, bool $refunding = false): array
+    public static function removeItem(int $orderId, int $itemId, int $version, string $reason, int $userId, ?int $paymentId = null): array
     {
+        $refunding = $paymentId !== null;
         $by = new Actor('team', $userId, $refunding ? 'owner_area' : 'orders_screen');
         $removed = null;
         $total = 0;
-        $r = self::prepare($orderId, static function (\PDO $pdo, array $o, array &$items) use ($itemId, $version, $reason, $refunding, $by, &$removed, &$total): ?string {
+        $returned = false;
+        $r = self::prepare($orderId, static function (\PDO $pdo, array $o, array &$items) use ($itemId, $version, $reason, $refunding, $paymentId, $by, &$removed, &$total, &$returned): ?string {
             $it = $items[$itemId] ?? null;
             if ($it === null) {
                 return 'Choose the item to take off.';
@@ -257,18 +282,25 @@ final class OrderService
             if (!Preparation::canRemove((string) $o['status'], array_values($items))) {
                 return 'This is the only item left. Cancel the order instead.';
             }
+            $used = null;
+            if ((int) $o['discount'] > 0) {
+                LoyaltyService::lockFor($pdo, (int) $o['id']); // before the first plain read
+                $used = LoyaltyService::rewardOn((int) $o['id']);
+            }
+            $cut = Rewards::without($items, $itemId, (int) $o['discount'], $used);
             self::setItem($pdo, $it, 'cancelled', $by, $reason);
             $items[$itemId]['prep_status'] = 'cancelled';
-            $total = (int) $o['total'] - ($refunding ? 0 : (int) $it['line_total']);
+            $total = (int) $o['total'] - ($refunding ? 0 : $cut['before'] - $cut['after']);
             if (!$refunding) {
-                $pdo->prepare('UPDATE orders SET total = ? WHERE id = ?')->execute([$total, $o['id']]);
+                $pdo->prepare('UPDATE orders SET total = ?, discount = ? WHERE id = ?')->execute([$total, $cut['discount'], $o['id']]);
             }
+            $returned = $cut['ends'] && LoyaltyService::returnReward($pdo, (int) $o['id'], $by, $paymentId);
             Audit::recordAs('team', $by->id, 'order.item_removed', 'order', (int) $o['id'], ['number' => $o['order_number'], 'item' => $it['quantity'] . ' × ' . $it['product_name'], 'reason' => $reason, 'total_from' => (int) $o['total'], 'total_to' => $total, 'source' => $by->source]);
             $removed = $it;
             return null;
         }, $by);
         if ($r['ok']) {
-            $r['message'] = $removed['product_name'] . ' is taken off.' . ($refunding ? '' : ' The new total is ' . peso($total) . '.');
+            $r['message'] = $removed['product_name'] . ' is taken off.' . ($refunding ? '' : ' The new total is ' . peso($total) . '.') . ($returned ? ' The reward went back to the customer.' : '');
         }
         return $r + ['item' => $removed];
     }
@@ -284,7 +316,7 @@ final class OrderService
     {
         $branch = Branch::currentId(); // read before the locks
         return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by, $branch): array {
-            $s = $pdo->prepare('SELECT id, order_number, status, prep_version, payment_status, total FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
+            $s = $pdo->prepare('SELECT id, order_number, status, prep_version, payment_status, total, discount FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
             $s->execute([$orderId, $branch]);
             $o = $s->fetch();
             if (!$o) {
@@ -317,7 +349,7 @@ final class OrderService
     }
 
     /** Call it only when the order is locked. @return array<int,array<string,mixed>> by item id */
-    private static function lockItems(\PDO $pdo, int $orderId): array
+    public static function lockItems(\PDO $pdo, int $orderId): array
     {
         $s = $pdo->prepare('SELECT id, order_id, product_name, quantity, line_total, prep_status, prep_version FROM order_items WHERE order_id = ? ORDER BY id FOR UPDATE');
         $s->execute([$orderId]);
@@ -356,6 +388,7 @@ final class OrderService
             if ($u->rowCount() !== 1) {
                 return ['ok' => false, 'message' => 'Only a voided order can be cancelled after pickup.'];
             }
+            LoyaltyService::returnReward($pdo, $orderId, new Actor('team', $userId, 'owner_area'));
             self::addHistory($pdo, $orderId, 'picked_up', 'cancelled', 'team', $userId, 'owner_area', $reason);
             $s = $pdo->prepare('SELECT order_number FROM orders WHERE id = ?');
             $s->execute([$orderId]);
@@ -416,22 +449,26 @@ final class OrderService
         $lock('SELECT id FROM extras', array_merge([], ...array_values(array_column($lines, 'extra_ids'))));
     }
 
-    /** @param array<string,mixed> $priced @param array<string,string> $c @param array<string,mixed>|null $counter */
-    private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type, ?array $counter): void
+    /** @param array<string,mixed> $priced @param array<string,string> $c @param array<string,mixed>|null $counter @param array<string,mixed>|null $account the customer's points account, locked */
+    private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type, ?array $counter, ?array $account): void
     {
-        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, payment_status, idempotency_key, loyalty_rules_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?, ?)')
-            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $key, $customerId === null ? null : Rules::current()['id']]);
+        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, discount, payment_status, idempotency_key, loyalty_rules_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?, ?)')
+            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $priced['discount'], $key, $customerId === null ? null : Rules::current()['id']]);
         $id = (int) $pdo->lastInsertId();
         $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
         $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);
         $insItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, category_id, product_name, unit_price, temperature, quantity, note, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $insExtra = $pdo->prepare('INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, extra_price) VALUES (?, ?, ?, ?)');
+        $itemIds = [];
         foreach ($priced['lines'] as $l) {
             $insItem->execute([$id, $l['product_id'], $l['category_id'], $l['name'], $l['unit_price'], $l['temperature'], $l['quantity'], $l['note'], $l['line_total']]);
-            $itemId = (int) $pdo->lastInsertId();
+            $itemId = $itemIds[$l['key']] = (int) $pdo->lastInsertId();
             foreach ($l['extras'] as $x) {
                 $insExtra->execute([$itemId, $x['id'], $x['name'], $x['price']]);
             }
+        }
+        if ($priced['reward'] !== null) {
+            LoyaltyService::useReward($pdo, $account, $id, $priced['reward'], $itemIds[$priced['reward']['key'] ?? ''] ?? null, $counter === null ? new Actor('customer', null, 'website') : new Actor('team', $counter['user_id'], 'pos', $counter['device_id']));
         }
         if ($counter === null) {
             self::addHistory($pdo, $id, null, 'new', 'customer', null, 'website', null);

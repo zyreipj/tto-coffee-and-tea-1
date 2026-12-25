@@ -30,7 +30,7 @@ $width = static fn (int $qty): int => (int) (round($qty / $maxQty * 20) * 5); //
 <div class="kpi"><span class="muted small">Average order</span><b><?= e(Money::format($s['average'])) ?></b></div>
 <div class="kpi"><span class="muted small">Cancelled</span><b><?= (int) $s['cancelled'] ?></b></div>
 </div>
-<p class="muted xs mt"><?= (int) $s['paid'] ?> paid<?php if ($s['to_pay'] > 0): ?>, <?= (int) $s['to_pay'] ?> still to be paid (not counted in sales)<?php endif; ?><?php if ($s['open'] > 0): ?>, <?= (int) $s['open'] ?> still open<?php endif; ?>. Orders doesn't include cancelled ones. Average order is sales before refunds, divided by paid orders.</p>
+<p class="muted xs mt"><?= (int) $s['paid'] ?> paid<?php if ($s['to_pay'] > 0): ?>, <?= (int) $s['to_pay'] ?> still to be paid (not counted in sales)<?php endif; ?><?php if ($s['open'] > 0): ?>, <?= (int) $s['open'] ?> still open<?php endif; ?><?php if ($s['free'] > 0): ?>, <?= (int) $s['free'] ?> with nothing to pay because a reward covered it<?php endif; ?>. Orders doesn't include cancelled ones. Average order is sales before refunds, divided by paid orders<?= $s['free'] > 0 ? ', without the ones with nothing to pay' : '' ?>.</p>
 
 <div class="panel mt-lg"><h2 class="h-md">Payments</h2>
 <?php foreach ([...array_map(static fn ($k) => [PaymentService::METHODS[$k] ?? $k, $s['by_method'][$k]], array_keys($s['by_method'])), ['Counter orders', $s['by_channel']['pos']], ['Online orders', $s['by_channel']['website']]] as [$label, $amount]): ?><div class="line"><span><?= e($label) ?></span><b class="num"><?= e(Money::format($amount)) ?></b></div>
@@ -39,6 +39,7 @@ $width = static fn (int $qty): int => (int) (round($qty / $maxQty * 20) * 5); //
 <?php if ($s['refunds'] > 0): ?><div class="line"><b>Sales</b><b class="num"><?= e(Money::format($s['sales'])) ?></b></div>
 <?php foreach ($s['refunds_by_method'] as $k => $amount): if ($amount > 0): ?><div class="line"><span>Refunds, <?= e(PaymentService::METHODS[$k] ?? $k) ?></span><b class="num"><?= e(Money::format(-$amount)) ?></b></div><?php endif; endforeach; ?>
 <div class="line"><b>Sales after refunds</b><b class="num"><?= e(Money::format($s['net'])) ?></b></div><?php endif; ?>
+<?php if ($s['rewards'] > 0): ?><div class="line"><span>Given as rewards<br><span class="muted small">Not in sales, and not a refund</span></span><b class="num"><?= e(Money::format($s['rewards'])) ?></b></div><?php endif; ?>
 <p class="muted small">Cash from sales should be <?= e(Money::format($s['by_method']['cash'] - $s['refunds_by_method']['cash'])) ?>, without the change you started the day with. GCash should be <?= e(Money::format($s['by_method']['gcash'] - $s['refunds_by_method']['gcash'])) ?>: compare it with the café's GCash app every day.</p>
 <p class="small"><?= $s['corrections'] === 1 ? '1 payment method was corrected' : (int) $s['corrections'] . ' payment methods were corrected' ?> by cashiers, and <?= $s['voids'] === 1 ? '1 payment was voided' : (int) $s['voids'] . ' payments were voided' ?>.</p>
 <?php if ($issues === []): ?><div class="notice ok"><?= icon('check') ?><span>Payments and orders match.</span></div>

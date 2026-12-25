@@ -8,6 +8,8 @@ use Tto\Auth\Session;
 use Tto\Clock;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\Rewards;
+use Tto\Order\Orders;
 use Tto\Order\Summary;
 use Tto\View\View;
 
@@ -81,7 +83,19 @@ final class PaymentController
     private static function page(int $id, ?string $error = null, array $old = []): Response
     {
         $p = Payments::find($id);
-        return $p === null ? \Tto\App::notFound() : Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'items' => \Tto\Order\Orders::items((int) $p['order_id']), 'request' => Requests::openFor($id),
+        if ($p === null) {
+            return \Tto\App::notFound();
+        }
+        $items = Orders::items((int) $p['order_id']);
+        $reward = Orders::reward(['id' => $p['order_id'], 'discount' => $p['order_discount']]);
+        $back = []; // with a reward, an item can give back less than its price
+        foreach ($reward === null ? [] : array_column($items, null, 'id') as $itemId => $it) {
+            if ($it['prep_status'] !== 'cancelled') {
+                $cut = Rewards::without(array_column($items, null, 'id'), $itemId, (int) $p['order_discount'], $reward);
+                $back[$itemId] = $cut['before'] - $cut['after'];
+            }
+        }
+        return Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'items' => $items, 'reward' => $reward, 'back' => $back, 'request' => Requests::openFor($id),
             'error' => $error, 'old' => $old, 'key' => bin2hex(random_bytes(16)), 'flash' => Session::takeFlash(), 'scripts' => ['js/ops.js']], 'layouts/app'), $error === null ? 200 : 422);
     }
 

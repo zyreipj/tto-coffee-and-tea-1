@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tto\Order;
 
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -87,6 +88,7 @@ final class Orders
             return null;
         }
         $o['items'] = self::items((int) $o['id']);
+        $o['reward'] = self::reward($o);
         return $o;
     }
 
@@ -150,11 +152,23 @@ final class Orders
         return (string) $s->fetchColumn();
     }
 
+    /** The reward that took "discount" off an order, or null. @param array<string,mixed> $o with id and discount @return array<string,mixed>|null */
+    public static function reward(array $o): ?array
+    {
+        return (int) $o['discount'] > 0 ? LoyaltyService::rewardOn((int) $o['id']) : null;
+    }
+
+    /**
+     * SQL: whether an item (i) taken off its order was sold first. Its money went back, or a reward had paid
+     * for it and that payment still stands. Any other item taken off was never charged.
+     */
+    public const WAS_CHARGED = "(EXISTS (SELECT 1 FROM refunds cr WHERE cr.order_item_id = i.id) OR EXISTS (SELECT 1 FROM reward_redemptions cd JOIN payments cp ON cp.id = cd.returned_payment_id AND cp.status = 'paid' WHERE cd.order_item_id = i.id))";
+
     /** @return list<array<string,mixed>> each with 'extras', and why it was taken off the order, if it was */
     public static function items(int $orderId): array
     {
         $s = Db::pdo()->prepare('SELECT i.*, (SELECT e.reason FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL LIMIT 1) AS removed_reason,
-            EXISTS (SELECT 1 FROM refunds r WHERE r.order_item_id = i.id) AS was_refunded FROM order_items i WHERE i.order_id = ? ORDER BY i.id');
+            EXISTS (SELECT 1 FROM refunds r WHERE r.order_item_id = i.id) AS was_refunded, ' . self::WAS_CHARGED . ' AS was_charged FROM order_items i WHERE i.order_id = ? ORDER BY i.id');
         $s->execute([$orderId]);
         $items = $s->fetchAll();
         $e = Db::pdo()->prepare('SELECT * FROM order_item_extras WHERE order_item_id = ?');

@@ -5,11 +5,12 @@ namespace Tto\Payment;
 
 use Tto\Db;
 use Tto\Loyalty\LoyaltyService;
+use Tto\Order\Orders;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Compares a day's orders with their payments and points, and says what doesn't match. It only reports.
+ * Compares a day's orders with their payments, rewards and points, and says what doesn't match. It only reports.
  * Orders without a payment status finished before payments were recorded, so they aren't checked.
  */
 final class Reconciliation
@@ -20,8 +21,10 @@ final class Reconciliation
         $from = $day->format('Y-m-d 00:00:00');
         $to = $day->modify('+1 day')->format('Y-m-d 00:00:00');
         $s = Db::pdo()->prepare(
-            "SELECT o.id, o.order_number, o.status, o.total, o.payment_status, p.id AS payment_id, p.amount_centavos, p.status AS state,
-                (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded
+            "SELECT o.id, o.order_number, o.status, o.total, o.discount, o.payment_status, p.id AS payment_id, p.amount_centavos, p.status AS state,
+                (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
+                (SELECT SUM(i.line_total) FROM order_items i WHERE i.order_id = o.id AND NOT (EXISTS (SELECT 1 FROM order_item_events e WHERE e.order_item_id = i.id AND e.reason IS NOT NULL) AND NOT " . Orders::WAS_CHARGED . ")) AS items,
+                (SELECT d.status FROM reward_redemptions d WHERE d.order_id = o.id) AS reward
              FROM orders o LEFT JOIN payments p ON p.live_order_id = o.id
              WHERE o.payment_status IS NOT NULL
                AND ((o.created_at >= ? AND o.created_at < ?) OR o.id IN (SELECT order_id FROM payments WHERE paid_at >= ? AND paid_at < ?)
@@ -51,6 +54,18 @@ final class Reconciliation
             $should = !$paid ? PaymentService::PAYABLE : [(int) $o['refunded'] === 0 ? 'paid' : ($left > 0 ? 'partially_refunded' : 'refunded')];
             if (!in_array($o['payment_status'], $should, true)) {
                 $say('The order says "' . Payments::label((string) $o['payment_status']) . '", but its payment record says otherwise.');
+            }
+            if ($o['items'] !== null && (int) $o['items'] - (int) $o['discount'] !== (int) $o['total']) {
+                $say('Its items minus its reward come to ' . Money::format(((int) $o['items'] - (int) $o['discount']) * 100) . ', but its total is ' . Money::format((int) $o['total'] * 100) . '.');
+            }
+            if ((int) $o['discount'] > 0 && $o['reward'] === null) {
+                $say(Money::format((int) $o['discount'] * 100) . ' was taken off, but no reward is recorded.');
+            }
+            if ($o['reward'] === 'used' && (int) $o['discount'] === 0) {
+                $say('A reward was used, but nothing was taken off.');
+            }
+            if ($o['reward'] === 'used' && ($o['status'] === 'cancelled' || $o['payment_status'] === 'refunded')) {
+                $say('Cancelled or refunded in full, but its reward was not returned.');
             }
             $points = LoyaltyService::order((int) $o['id']);
             if ($points !== null && $points['given'] !== $points['should']) {

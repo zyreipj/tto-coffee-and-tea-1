@@ -253,5 +253,15 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .points-list li > div{min-width:0}
 .points-list a.inline{display:inline;min-height:0;color:var(--brass-text);text-decoration:underline;text-underline-offset:3px}
 .points-list .price{white-space:nowrap;font-variant-numeric:tabular-nums}
+.reward-list li{flex-wrap:wrap}
+.reward-list li > div:first-child{min-width:0;flex:1 1 220px}
+.reward-list form{margin:0}
+.reward-code{border-left:4px solid var(--brass)}
+.reward-code .code{font:700 clamp(2.25rem,12vw,3.25rem)/1.1 var(--body);letter-spacing:.06em;color:var(--espresso);font-variant-numeric:tabular-nums;margin:var(--s3) 0}
+.reward-remove .link-muted{padding-left:0}
+.use-rewards{display:grid;gap:var(--s2);margin-top:var(--s4);padding:var(--s3);border:1.5px solid #D9C4A3;border-radius:var(--r-md)}
+.use-rewards form{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin:0}
+.use-rewards form > span{min-width:0}
+.reward-form:has([value="free_item"]:checked) .for-money,.reward-form:has([value="money_off"]:checked) .for-item{display:none}
 .field .tg{position:relative}
 .field .tg .sr-check{width:1px;height:1px;min-height:0;padding:0;border:0}

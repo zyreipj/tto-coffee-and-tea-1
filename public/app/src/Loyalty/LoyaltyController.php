@@ -49,6 +49,40 @@ final class LoyaltyController
         return Response::redirect(url('/admin/loyalty'));
     }
 
+    /** GET /admin/loyalty/rewards: the list, and an editor beside it. */
+    public static function rewards(Request $req): Response
+    {
+        return self::rewardsPage(Rewards::find((int) ($req->query['edit'] ?? 0)));
+    }
+
+    /** @param array<string,mixed>|null $was the reward being changed @param array<string,string> $errors @param array<string,mixed> $old */
+    private static function rewardsPage(?array $was, array $errors = [], array $old = [], ?string $error = null): Response
+    {
+        $empty = ['id' => null, 'name' => '', 'kind' => 'money_off', 'points' => '', 'amount' => '', 'minimum_order' => '', 'category_ids' => [], 'is_shown' => 1, 'is_used' => 0];
+        return Response::html(View::render('admin/rewards', [
+            'title' => 'Rewards', 'tab' => 'loyalty', 'rewards' => Rewards::all(), 'form' => $old + ($was ?? $empty), 'groups' => Menu::categories(),
+            'errors' => $errors, 'error' => $error, 'flash' => Session::takeFlash(),
+        ], 'layouts/app'), $errors || $error !== null ? 422 : 200);
+    }
+
+    public static function saveReward(Request $req, array $params = []): Response
+    {
+        $was = isset($params['id']) ? Rewards::find((int) $params['id']) : null;
+        if (isset($params['id']) && $was === null) {
+            return \Tto\App::notFound();
+        }
+        $v = Rewards::validate($req->post, $was);
+        if ($v['errors']) {
+            return self::rewardsPage($was, $v['errors'], $v['data']);
+        }
+        $r = Rewards::save($v['data'], $was['id'] ?? null, (int) Auth::user()['id']);
+        if (!$r['ok']) {
+            return self::rewardsPage(Rewards::find((int) ($was['id'] ?? 0)), [], [], $r['message']);
+        }
+        Session::flash($r['message']);
+        return Response::redirect(url('/admin/loyalty/rewards'));
+    }
+
     /** POST, so an email or number is never in an address. The account stays open for this person only. */
     public static function find(Request $req): Response
     {

@@ -98,9 +98,9 @@ function useTestDatabase(): bool
     return $ready = true;
 }
 
-// By name, because later files use helpers from earlier ones; the points checks use all of them.
+// By name, because later files use helpers from earlier ones; the points checks use all of them, and the reward checks also theirs.
 $files = glob(__DIR__ . '/*Test.php') ?: [];
-usort($files, static fn (string $a, string $b): int => [str_contains($a, 'VisitorPoints'), $a] <=> [str_contains($b, 'VisitorPoints'), $b]);
+usort($files, static fn (string $a, string $b): int => [str_contains($a, 'VisitorPoints') + 2 * str_contains($a, 'VisitorReward'), $a] <=> [str_contains($b, 'VisitorPoints') + 2 * str_contains($b, 'VisitorReward'), $b]);
 foreach ($files as $file) {
     echo basename($file, '.php') . "\n";
     require $file;

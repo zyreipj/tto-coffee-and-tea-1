@@ -5,6 +5,8 @@ namespace Tto\Order;
 
 use Tto\Auth\Session;
 use Tto\Db;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rewards;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -46,7 +48,7 @@ final class Cart
     /** The counter order and what belongs to it: after paying, and whenever the person at the tablet changes. */
     public static function clearCounter(): void
     {
-        array_map([Session::class, 'forget'], [self::COUNTER, 'pos_customer', 'pos_key']);
+        array_map([Session::class, 'forget'], [self::COUNTER, 'pos_customer', 'pos_reward', 'pos_key']);
     }
 
     /**
@@ -125,7 +127,7 @@ final class Cart
 
     /**
      * @param array<string,array<string,mixed>> $cart lines as stored by add()
-     * @return array{lines: list<array<string,mixed>>, total:int, problems: list<string>}
+     * @return array{lines: list<array<string,mixed>>, subtotal:int, discount:int, reward:?array<string,mixed>, total:int, problems: list<string>}
      */
     public static function price(array $cart): array
     {
@@ -178,7 +180,7 @@ final class Cart
                 'problem' => $problem,
             ];
         }
-        return ['lines' => $out, 'total' => $total, 'problems' => $problems];
+        return ['lines' => $out, 'subtotal' => $total, 'discount' => 0, 'reward' => null, 'total' => $total, 'problems' => $problems]; // Rewards::apply() adds a reward
     }
 
     /** What the order page showed for a line; sent back with the form, and only ever compared. */
@@ -198,6 +200,12 @@ final class Cart
             return ['Check the items and the total.'];
         }
         $out = [];
+        $wasReward = $shown['reward'] ?? null;
+        unset($shown['reward']);
+        $reward = Rewards::shownValue($priced);
+        if ($reward !== $wasReward) {
+            $out[] = $reward === null ? "The reward isn't on this order any more." : $priced['reward']['name'] . ' now takes ' . peso($priced['discount']) . ' off this order, for ' . LoyaltyService::text($priced['reward']['points']) . '.';
+        }
         foreach ($priced['lines'] as $l) {
             $was = $shown[$l['key']] ?? null;
             unset($shown[$l['key']]);

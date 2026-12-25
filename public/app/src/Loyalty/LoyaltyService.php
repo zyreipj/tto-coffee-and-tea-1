@@ -13,7 +13,7 @@ use Tto\Payment\PaymentService;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The only place that changes points (docs/modules/LOYALTY.md). It works out what an order should have
+ * The only place that changes points and uses or returns rewards (docs/modules/LOYALTY.md). It works out what an order should have
  * given by now and saves only the difference, so running it twice changes nothing. Rows are only added,
  * and a balance changes in the same save as its row.
  * Locks: the order, its items, its payment, then the points account, before the first plain read.
@@ -90,7 +90,7 @@ final class LoyaltyService
     public static function order(int $orderId): ?array
     {
         $s = Db::pdo()->prepare(
-            'SELECT o.customer_id, o.status, o.payment_status, o.total, o.loyalty_rules_id, p.id AS payment_id, p.amount_centavos,
+            'SELECT o.customer_id, o.status, o.payment_status, o.total, o.discount, o.loyalty_rules_id, p.id AS payment_id, p.amount_centavos,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id AND r.order_item_id IS NULL) AS refunded_freely,
                 (SELECT COALESCE(SUM(t.points), 0) FROM loyalty_transactions t WHERE t.order_id = o.id AND t.kind IN ' . self::FROM_ORDER . ') AS given
@@ -102,11 +102,14 @@ final class LoyaltyService
         if (!$o || ($rules = Rules::find((int) $o['loyalty_rules_id'])) === null) {
             return null;
         }
-        $items = Db::pdo()->prepare("SELECT category_id, line_total FROM order_items WHERE order_id = ? AND NOT prep_status <=> 'cancelled'");
+        $items = Db::pdo()->prepare("SELECT id AS `key`, category_id, line_total FROM order_items WHERE order_id = ? AND NOT prep_status <=> 'cancelled'");
         $items->execute([$orderId]);
+        $items = $items->fetchAll();
+        $used = (int) $o['discount'] > 0 ? self::rewardOn($orderId) : null;
+        $off = $used !== null && $used['status'] === 'used' ? min((int) $o['discount'], (int) array_sum(array_column($items, 'line_total'))) : 0;
         $paid = in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true) && $o['payment_id'] !== null;
         $money = $paid ? (int) $o['amount_centavos'] - (int) $o['refunded'] : (int) $o['total'] * 100;
-        $points = Rules::points($rules, self::collecting($rules, $items->fetchAll()), $paid ? (int) $o['refunded_freely'] : 0, $money);
+        $points = Rules::points($rules, self::collecting($rules, $items), $paid ? (int) $o['refunded_freely'] : 0, $money, self::offCollecting($rules, $items, $off, $used['order_item_id'] ?? null));
         return [
             'customer_id' => (int) $o['customer_id'],
             'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'],
@@ -120,7 +123,81 @@ final class LoyaltyService
     public static function forCart(array $cart): int
     {
         $rules = Rules::current();
-        return Rules::points($rules, self::collecting($rules, array_filter($cart['lines'], static fn (array $l): bool => $l['problem'] === null)), 0, $cart['total'] * 100);
+        $lines = array_filter($cart['lines'], static fn (array $l): bool => $l['problem'] === null);
+        return Rules::points($rules, self::collecting($rules, $lines), 0, $cart['total'] * 100, self::offCollecting($rules, $lines, $cart['discount'], $cart['reward']['key'] ?? null));
+    }
+
+    /**
+     * Centavos a reward took off the items that collect. A free item counts only when its own group collects;
+     * money off belongs to no item, so all of it counts.
+     * @param array<string,mixed> $rules @param array<array<string,mixed>> $lines @param int|string|null $free the "key" of the free item
+     */
+    private static function offCollecting(array $rules, array $lines, int $discount, int|string|null $free): int
+    {
+        foreach ($lines as $l) {
+            if ($free !== null && (string) $l['key'] === (string) $free && !in_array((int) $l['category_id'], $rules['category_ids'], true)) {
+                return 0;
+            }
+        }
+        return $discount * 100;
+    }
+
+    /** The reward used on an order, or null. At most one. @return array<string,mixed>|null */
+    public static function rewardOn(int $orderId): ?array
+    {
+        $s = Db::pdo()->prepare('SELECT * FROM reward_redemptions WHERE order_id = ?');
+        $s->execute([$orderId]);
+        return $s->fetch() ?: null;
+    }
+
+    /** Points this account can use now. @param array<string,mixed> $a from lockAccount() */
+    public static function usable(array $a): int
+    {
+        return self::isExpired($a) ? 0 : max(0, (int) $a['balance']);
+    }
+
+    /**
+     * Uses a reward on an order that was just made, in the same transaction, and takes its points. The
+     * customer's code ends with it.
+     * @param array<string,mixed> $a from lockAccount(), with enough points @param array<string,mixed> $r 'reward' from Rewards::apply(), without a problem
+     * @param ?int $itemId the order item a free item reward pays for
+     */
+    public static function useReward(\PDO $pdo, array $a, int $orderId, array $r, ?int $itemId, Actor $by): void
+    {
+        if (!$pdo->inTransaction() || $r['problem'] !== null || self::usable($a) < $r['points']) {
+            throw new \LogicException('A reward is checked first and used with its order.');
+        }
+        $pdo->prepare('INSERT INTO reward_redemptions (branch_id, order_id, account_id, reward_id, order_item_id, name, kind, points, amount, discount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([Branch::currentId(), $orderId, $a['id'], $r['id'], $itemId, $r['name'], $r['kind'], $r['points'], $r['amount'], $r['discount'], PaymentService::now()]);
+        $id = (int) $pdo->lastInsertId();
+        self::write($pdo, $a, 'used', -$r['points'], "used:$id", $by, $orderId);
+        $pdo->prepare('DELETE FROM reward_codes WHERE account_id = ?')->execute([$a['id']]);
+        Audit::recordAs($by->type, $by->id, 'reward.used', 'order', $orderId, ['reward' => $r['name'], 'points' => $r['points'], 'pesos' => $r['discount'], 'source' => $by->source]);
+    }
+
+    /**
+     * Ends the reward on an order that is cancelled, refunded in full, or lost its free item, and gives the
+     * points back. When the customer account was deleted, nothing is left to give them to. Asking again changes
+     * nothing. Call it while the order is locked, after lockFor().
+     * @param ?int $paymentId the payment that stands, when the free item is taken off a paid order
+     * @return bool whether the points went back
+     */
+    public static function returnReward(\PDO $pdo, int $orderId, Actor $by, ?int $paymentId = null): bool
+    {
+        $used = self::rewardOn($orderId);
+        if ($used === null || $used['status'] !== 'used') {
+            return false;
+        }
+        $s = $pdo->prepare('SELECT * FROM loyalty_accounts WHERE id = ? FOR UPDATE');
+        $s->execute([$used['account_id']]);
+        $a = $s->fetch();
+        $open = $a['closed_at'] === null;
+        $pdo->prepare('UPDATE reward_redemptions SET status = ?, returned_at = ?, returned_payment_id = ? WHERE id = ?')->execute([$open ? 'returned' : 'lost', PaymentService::now(), $paymentId, $used['id']]);
+        if ($open) {
+            self::write($pdo, $a, 'returned', (int) $used['points'], 'returned:' . $used['id'], $by, $orderId);
+        }
+        Audit::recordAs($by->type, $by->id, 'reward.returned', 'order', $orderId, ['reward' => $used['name'], 'points' => $open ? (int) $used['points'] : 0, 'source' => $by->source]);
+        return $open;
     }
 
     /** Centavos of the lines in collecting groups. @param array<string,mixed> $rules @param array<array<string,mixed>> $lines */
@@ -167,8 +244,9 @@ final class LoyaltyService
     }
 
     /**
-     * Ends the points account of a customer who is being deleted, in the same transaction. The rows stay,
-     * without a name, and can't be reached from a new account.
+     * Ends the points account of a customer who is being deleted, in the same transaction, with their reward
+     * code. The rows stay, without a name, and can't be reached from a new account. Rewards on open orders
+     * stay on them.
      */
     public static function close(\PDO $pdo, int $customerId, Actor $by): void
     {
@@ -176,6 +254,7 @@ final class LoyaltyService
         if ($a === null) {
             return;
         }
+        $pdo->prepare('DELETE FROM reward_codes WHERE account_id = ?')->execute([$a['id']]);
         self::expire($pdo, $a);
         if ($a['balance'] !== 0) {
             self::write($pdo, $a, 'closed', -$a['balance'], 'closed:' . $a['id'], $by);
@@ -205,7 +284,7 @@ final class LoyaltyService
     /** The account's rows, newest first. One more than a page when there are older ones. @return list<array<string,mixed>> */
     public static function rows(int $accountId, int $page = 1): array
     {
-        $s = Db::pdo()->prepare('SELECT t.*, o.order_number, o.public_token, u.name AS actor_name FROM loyalty_transactions t LEFT JOIN orders o ON o.id = t.order_id LEFT JOIN users u ON u.id = t.actor_id AND t.actor_type = \'team\'
+        $s = Db::pdo()->prepare('SELECT t.*, o.order_number, o.public_token, u.name AS actor_name, d.name AS reward_name FROM loyalty_transactions t LEFT JOIN orders o ON o.id = t.order_id LEFT JOIN reward_redemptions d ON d.order_id = t.order_id AND t.kind IN (\'used\', \'returned\') LEFT JOIN users u ON u.id = t.actor_id AND t.actor_type = \'team\'
             WHERE t.account_id = ? ORDER BY t.id DESC LIMIT ' . (self::PAGE + 1) . ' OFFSET ' . max(0, $page - 1) * self::PAGE);
         $s->execute([$accountId]);
         return $s->fetchAll();
@@ -216,8 +295,8 @@ final class LoyaltyService
     {
         return match ($t['kind']) {
             'collected' => 'Collected',
-            'used' => 'Used',
-            'returned' => 'Returned',
+            'used' => 'Used for ' . ($t['reward_name'] ?? 'a reward'),
+            'returned' => 'Returned: ' . ($t['reward_name'] ?? 'a reward'),
             'taken_back' => 'Taken back, because money was returned',
             'corrected' => ((int) $t['points'] > 0 ? 'Added' : 'Removed') . ' by the café: ' . mb_strtolower(self::REASONS[$t['reason']] ?? 'correction'),
             'expired' => 'Expired',

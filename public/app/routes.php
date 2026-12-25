@@ -51,6 +51,8 @@ return static function (Router $r): void {
     $r->post('/account/reset/{token}', [Account::class, 'reset']);
     $r->customer('GET', '/account/details', [Account::class, 'details']);
     $r->customer('GET', '/account/rewards', [\Tto\Account\RewardsController::class, 'show']);
+    $r->customer('POST', '/account/rewards/use', [Order::class, 'chooseReward']);
+    $r->customer('POST', '/account/rewards/code', [\Tto\Account\RewardsController::class, 'openCode']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
     $r->customer('POST', '/account/delete', [Account::class, 'delete']);
@@ -95,6 +97,7 @@ return static function (Router $r): void {
     $r->post('/pos/cart/update', [Pos::class, 'update'], 'pos.use', 'pos');
     $r->post('/pos/cart/clear', [Pos::class, 'clear'], 'pos.use', 'pos');
     $r->post('/pos/customer', [Pos::class, 'attach'], 'pos.use', 'pos');
+    $r->post('/pos/reward', [Pos::class, 'reward'], 'pos.use', 'pos');
     $r->get('/pos/pay', [Pos::class, 'payForm'], 'pos.use', 'pos');
     $r->post('/pos/pay', [Pos::class, 'pay'], 'pos.use', 'pos');
     $r->get('/pos/orders', [Pos::class, 'orders'], 'pos.use', 'pos');
@@ -137,6 +140,9 @@ return static function (Router $r): void {
     $r->get('/admin/payments/{id}/receipt', [\Tto\Payment\PaymentController::class, 'receipt'], 'payments.view');
     $r->get('/admin/loyalty', [\Tto\Loyalty\LoyaltyController::class, 'rules'], 'loyalty.manage');
     $r->post('/admin/loyalty/rules', [\Tto\Loyalty\LoyaltyController::class, 'saveRules'], 'loyalty.manage');
+    $r->get('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'rewards'], 'loyalty.manage');
+    $r->post('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
+    $r->post('/admin/loyalty/rewards/{id}', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
     $r->get('/admin/loyalty/account', [\Tto\Loyalty\LoyaltyController::class, 'account'], 'loyalty.adjust');
     $r->post('/admin/loyalty/find', [\Tto\Loyalty\LoyaltyController::class, 'find'], 'loyalty.adjust');
     $r->post('/admin/loyalty/correct', [\Tto\Loyalty\LoyaltyController::class, 'correct'], 'loyalty.adjust');

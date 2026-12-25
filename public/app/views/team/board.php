@@ -58,11 +58,11 @@ $prep = Preparation::progress($o['items']); $left = $prep['total'] - $prep['read
 <?php endforeach; ?>
 </ul>
 <?php if ((string) $o['note'] !== ''): ?><div class="note"><?= icon('note') ?><span>“<?= e($o['note']) ?>”</span></div><?php endif; ?>
-<p class="ometa xs muted"><?php if ($status === 'preparing' && $prep['total'] > 1): ?><b><?= e((string) Preparation::progressText($o['items'])) ?></b> · <?php endif; ?><?= e(peso((int) $o['total'])) ?><?= $isPaid ? ' paid' : ' to pay at pickup' ?> · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Status::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
+<p class="ometa xs muted"><?php if ($status === 'preparing' && $prep['total'] > 1): ?><b><?= e((string) Preparation::progressText($o['items'])) ?></b> · <?php endif; ?><?= e(peso((int) $o['total'])) ?><?= (int) $o['total'] === 0 ? ', nothing to pay' : ($isPaid ? ' paid' : ' to pay at pickup') ?> · <?= $status === 'new' ? 'Ordered ' . e((new DateTimeImmutable((string) $o['created_at']))->format('g:i A')) : e(Status::LABELS[$status]) . ' since ' . e((new DateTimeImmutable((string) $o['last_changed_at']))->format('g:i A')) . ($o['last_changed_by'] ? ' · ' . e($o['last_changed_by']) : '') ?></p>
 <div class="acts">
-<?php if ($to === 'picked_up' && !$isPaid): ?><a class="btn primary" href="<?= e(url('/pos/orders/' . (int) $o['id'])) ?>">Take payment<span class="sr"> for <?= e($num) ?></span></a>
+<?php if ($to === 'picked_up' && !$isPaid): ?><a class="btn primary" href="<?= e(url('/pos/orders/' . (int) $o['id'])) ?>"><?= (int) $o['total'] === 0 ? 'Nothing to pay, hand over' : 'Take payment' ?><span class="sr"> for <?= e($num) ?></span></a>
 <?php else: ?><form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="<?= e($to) ?>"><?php if ($to !== 'picked_up'): ?><input type="hidden" name="version" value="<?= (int) $o['prep_version'] ?>"><?php endif; ?><button class="btn <?= e($cls) ?>" type="submit"><?= e($label) ?><span class="sr"> <?= e($num) ?></span></button></form><?php endif; ?>
-<?php if (!$isPaid): ?><details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
+<?php if (!$isPaid || (int) $o['total'] === 0): ?><details class="cancel-box" data-keep="cancel-<?= (int) $o['id'] ?>"><summary class="btn danger sm">Cancel<span class="sr"> order <?= e($num) ?></span></summary>
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/status')) ?>" data-staff-ajax><?= Csrf::field() ?><input type="hidden" name="from_status" value="<?= e($status) ?>"><input type="hidden" name="to_status" value="cancelled">
 <fieldset class="plain"><legend class="small"><b>Why cancel <?= e($num) ?>?</b></legend>
 <?php foreach (Status::CANCEL_REASONS as $k => $r): ?><label class="reason"><input type="radio" name="reason" value="<?= e($k) ?>" required> <?= e($r) ?></label><?php endforeach; ?>
@@ -71,7 +71,7 @@ $prep = Preparation::progress($o['items']); $left = $prep['total'] - $prep['read
 </fieldset>
 <button class="btn danger sm" type="submit">Cancel order <?= e($num) ?></button>
 </form></details>
-<?php if (Preparation::canRemove($status, $o['items'])): ?><details class="cancel-box" data-keep="remove-<?= (int) $o['id'] ?>"><summary class="btn quiet sm">Take an item off<span class="sr"> order <?= e($num) ?></span></summary>
+<?php if (!$isPaid && Preparation::canRemove($status, $o['items'])): ?><details class="cancel-box" data-keep="remove-<?= (int) $o['id'] ?>"><summary class="btn quiet sm">Take an item off<span class="sr"> order <?= e($num) ?></span></summary>
 <form method="post" action="<?= e(url('/staff/orders/' . (int) $o['id'] . '/remove-item')) ?>" data-staff-ajax><?= Csrf::field() ?>
 <?= \Tto\View\View::partial('partials/remove-item', ['items' => $o['items'], 'version' => (int) $o['prep_version'], 'id' => 'r' . (int) $o['id'], 'chosen' => '', 'reason' => '']) ?>
 <button class="btn danger sm" type="submit">Take it off <?= e($num) ?></button>

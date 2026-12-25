@@ -5,9 +5,12 @@ namespace Tto\Order;
 
 use Tto\Auth\Session;
 use Tto\Cafe\Ordering;
+use Tto\Customer\CustomerAuth;
 use Tto\Http\RateLimit;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rewards;
 use Tto\Menu\Menu;
 use Tto\Menu\MenuController;
 use Tto\View\View;
@@ -17,11 +20,50 @@ defined('TTO_PUBLIC') || exit;
 /** Cart, checkout and the order page (docs/API.md, P5). */
 final class OrderController
 {
+    /** Session: the reward a signed-in customer chose for this order. */
+    private const REWARD = 'order_reward';
+
+    /** POST /account/rewards/use: puts a reward on the order being built. id 0 takes it off. No points are taken yet. */
+    public static function chooseReward(Request $req): Response
+    {
+        $id = (int) $req->input('id');
+        if ($id < 1) {
+            Session::forget(self::REWARD);
+            return Response::redirect(url('/order'));
+        }
+        $r = Rewards::find($id);
+        if ($r === null || $r['is_shown'] !== 1) {
+            Session::flash(Rewards::GONE, 'error');
+            return Response::redirect(url('/order'));
+        }
+        Session::put(self::REWARD, ['id' => $id, 'customer' => (int) CustomerAuth::user()['id']]);
+        Session::flash($r['name'] . (Cart::lines() === [] ? ' is chosen. Now add something to your order.' : ' is on your order. Your points are used when you send it.'));
+        return Response::redirect(url('/order'));
+    }
+
+    /** The order being built, with the reward this customer chose. @param ?array<string,mixed> $customer @return array<string,mixed> */
+    private static function cart(?array $customer): array
+    {
+        $priced = Cart::priced();
+        $chosen = Session::get(self::REWARD);
+        if (!is_array($chosen) || $customer === null || $chosen['customer'] !== (int) $customer['id']) {
+            return $priced;
+        }
+        return $priced['lines'] === [] ? $priced : Rewards::preview($priced, $chosen['id'], $chosen['customer']);
+    }
+
+    /** The rewards this customer has enough points for. @return list<array<string,mixed>> */
+    private static function usable(int $customerId): array
+    {
+        $points = LoyaltyService::balance($customerId)['balance'];
+        return array_values(array_filter(Rewards::shown(), static fn (array $r): bool => $r['points'] <= $points));
+    }
+
     /** The order page: the summary and checkout. */
     public static function show(Request $req, array $errors = [], array $old = [], int $status = 200, ?string $itemError = null, array $changes = [], ?array $priced = null): Response
     {
         $now = \Tto\Clock::now();
-        $customer = \Tto\Customer\CustomerAuth::user();
+        $customer = CustomerAuth::user();
         if ($old === [] && $customer !== null) {
             $old = ['name' => $customer['name'], 'phone_raw' => (string) $customer['phone']];
         }
@@ -37,12 +79,13 @@ final class OrderController
         if (!is_string($k) || !preg_match('/^[0-9a-f]{32}$/', $k)) {
             Session::put('_checkout_key', bin2hex(random_bytes(16)));
         }
+        $priced ??= self::cart($customer);
         return Response::html(View::render('pages/order', [
             'title' => 'Order for pickup',
             'active' => 'order',
             'canonical' => '/order',
             'description' => "Order T'TO coffee, tea and pastries for pickup in Santa Rosa, Laguna. Choose hot or iced and extras, pick a time, and pay at the counter.",
-            'cart' => $priced ?? Cart::priced(),
+            'cart' => $priced,
             'changes' => $changes,
             'itemError' => $itemError,
             'slots' => Pickup::slots($now),
@@ -50,7 +93,8 @@ final class OrderController
             'errors' => $errors,
             'old' => $old,
             'signedIn' => $customer !== null,
-            'points' => $customer !== null ? \Tto\Loyalty\LoyaltyService::forCart($priced ??= Cart::priced()) : 0,
+            'points' => $customer !== null ? LoyaltyService::forCart($priced) : 0,
+            'rewards' => $customer !== null && $priced['reward'] === null ? self::usable((int) $customer['id']) : [],
             'checkoutKey' => (string) Session::get('_checkout_key'),
             'flash' => Session::takeFlash(),
         ]), $status);
@@ -111,7 +155,8 @@ final class OrderController
             return self::show($req, ['form' => $state['message']], Orders::validateCheckout($req->post, $now)['data'], 422);
         }
         $v = Orders::validateCheckout($req->post, $now);
-        $priced = Cart::priced();
+        $customer = CustomerAuth::user();
+        $priced = self::cart($customer);
         $errors = $v['errors'];
         if ($priced['lines'] === []) {
             $errors['form'] = 'Your order is empty. Add something from the menu first.';
@@ -128,7 +173,7 @@ final class OrderController
             return self::show($req, ['form' => 'You have sent several orders in a few minutes. Please wait a little, or call the café.'], $v['data'], 429);
         }
         // Checked again while saving: prices, sold out, opening hours and the pause switch.
-        $r = OrderService::place(Cart::lines(), $v['data'], $key, \Tto\Customer\CustomerAuth::user()['id'] ?? null, $shown, $req->input('order_type', 'pickup'));
+        $r = OrderService::place(Cart::lines(), $v['data'], $key, $customer === null ? null : (int) $customer['id'], $shown, $req->input('order_type', 'pickup'), null, $priced['reward'] === null ? null : ['id' => $priced['reward']['id'], 'code' => null]);
         if ($r['order'] === null) {
             return self::show($req, ['form' => (string) $r['error']], $v['data'], 422, null, $r['changes'], $r['priced']);
         }
@@ -137,6 +182,7 @@ final class OrderController
         }
         Cart::clear();
         Session::forget('_checkout_key');
+        Session::forget(self::REWARD);
         return Response::redirect(url('/order/' . $r['order']['public_token']));
     }
 
@@ -149,7 +195,7 @@ final class OrderController
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
         $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
-        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => \Tto\Loyalty\LoyaltyService::order((int) $o['id']),
+        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => LoyaltyService::order((int) $o['id']),
             'canCancel' => $o['status'] === 'new' && $o['channel'] === 'website' && !in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) && OrderService::customersCanCancel(),
             'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));

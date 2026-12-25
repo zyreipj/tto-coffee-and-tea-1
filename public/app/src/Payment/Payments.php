@@ -14,7 +14,7 @@ final class Payments
 {
     public const LIST_LIMIT = 300;
 
-    private const SELECT = 'SELECT p.*, (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded_centavos, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total, o.prep_version AS order_version
+    private const SELECT = 'SELECT p.*, (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded_centavos, u.name AS taken_by_name, d.name AS device_name, o.order_number, o.channel, o.status AS order_status, o.total AS order_total, o.discount AS order_discount, o.prep_version AS order_version
         FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN users u ON u.id = p.taken_by LEFT JOIN devices d ON d.id = p.device_id ';
 
     /** The payment that stands for an order, or null. @return array<string,mixed>|null */
@@ -54,7 +54,7 @@ final class Payments
             $where[] = 'p.paid_at >= ? AND p.paid_at < ?';
             array_push($args, $day->format('Y-m-d 00:00:00'), $day->modify('+1 day')->format('Y-m-d 00:00:00'));
         }
-        if (isset(PaymentService::METHODS[$method])) {
+        if (isset(PaymentService::METHODS[$method]) || $method === PaymentService::REWARD) {
             $where[] = 'p.method = ?';
             $args[] = $method;
         }
@@ -89,16 +89,20 @@ final class Payments
         if ($payment === null) {
             return null;
         }
-        $s = Db::pdo()->prepare('SELECT id, order_number, note, total FROM orders WHERE id = ?');
+        $s = Db::pdo()->prepare('SELECT id, order_number, note, total, discount FROM orders WHERE id = ?');
         $s->execute([$orderId]);
         // An item taken off before paying was never charged. One taken off later was, and its refund is shown.
-        $items = array_values(array_filter(Orders::items($orderId), static fn (array $i): bool => $i['removed_reason'] === null || (int) $i['was_refunded'] === 1));
-        return ['order' => $s->fetch() + ['items' => $items], 'payment' => $payment];
+        $items = array_values(array_filter(Orders::items($orderId), static fn (array $i): bool => $i['removed_reason'] === null || (int) $i['was_charged'] === 1));
+        $o = $s->fetch();
+        return ['order' => $o + ['items' => $items, 'reward' => Orders::reward($o)], 'payment' => $payment];
     }
 
-    /** What to call an order's payment status on team screens. */
-    public static function label(?string $status): string
+    /** What to call an order's payment status on team screens. @param ?int $total the order's, in pesos */
+    public static function label(?string $status, ?int $total = null): string
     {
+        if ($total === 0 && in_array($status, PaymentService::PAYABLE, true)) {
+            return 'Nothing to pay';
+        }
         return ['unpaid' => 'To pay', 'voided' => 'To pay', 'paid' => 'Paid', 'partially_refunded' => 'Partly refunded', 'refunded' => 'Refunded'][$status] ?? 'Payment not recorded';
     }
 }

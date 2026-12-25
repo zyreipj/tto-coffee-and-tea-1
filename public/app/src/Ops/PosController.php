@@ -12,6 +12,8 @@ use Tto\Db;
 use Tto\Devices\Devices;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\Codes;
+use Tto\Loyalty\Rewards;
 use Tto\Menu\Menu;
 use Tto\Order\Cart;
 use Tto\Order\Orders;
@@ -35,6 +37,9 @@ final class PosController
     public const MAX_LOOKUPS = 20; // customer searches per session in 10 minutes
     private const LOOKUP_SECONDS = 600;
 
+    /** Session: the reward on the order being built, and the code typed for it. Cart::clearCounter() ends it. */
+    private const REWARD = 'pos_reward';
+
     /** GET /pos: the menu and the order being built. ?item=ID shows that item's choices. */
     public static function sell(Request $req): Response
     {
@@ -42,7 +47,7 @@ final class PosController
         if (($req->query['_ajax'] ?? '') === '1') {
             return self::panel(null, $item);
         }
-        return self::page('ops/pos', 'sell', ['title' => 'POS', 'groups' => Menu::grouped(true), 'item' => $item, 'cart' => Cart::price(Cart::lines(Cart::COUNTER))]);
+        return self::page('ops/pos', 'sell', ['title' => 'POS', 'groups' => Menu::grouped(true), 'item' => $item, 'cart' => self::cart()]);
     }
 
     public static function add(Request $req): Response
@@ -75,7 +80,7 @@ final class PosController
     /** @param array<string,mixed> $old what was typed @param list<string> $changes */
     private static function payPage(?string $error = null, array $old = [], array $changes = [], int $status = 200): Response
     {
-        $cart = Cart::price(Cart::lines(Cart::COUNTER));
+        $cart = self::cart();
         if ($cart['lines'] === []) {
             return Response::redirect(url('/pos'));
         }
@@ -110,7 +115,7 @@ final class PosController
             'device_id' => (int) Devices::current('pos')['id'],
             'payment' => PaymentService::fromForm($req->post),
             'hand_over' => $req->input('hand_over') === '1',
-        ]);
+        ], $customer === null ? null : Session::get(self::REWARD));
         return $r['order'] === null ? self::payPage( (string) $r['error'], $req->post, $r['changes'], 422) : self::paid($r['order']);
     }
 
@@ -119,6 +124,7 @@ final class PosController
     {
         if ($req->input('remove') === '1') {
             Session::forget('pos_customer');
+            Session::forget(self::REWARD);
             return Response::redirect(url('/pos/pay'));
         }
         $now = time();
@@ -133,8 +139,45 @@ final class PosController
             Session::flash((string) $r['error'], 'error');
         } else {
             Session::put('pos_customer', $r['customer']);
+            Session::forget(self::REWARD); // it belongs to the customer whose code was typed
         }
         return Response::redirect(url('/pos/pay'));
+    }
+
+    /** POST /pos/reward: the one-time code from the customer's account adds the account and the reward. Or remove the reward. */
+    public static function reward(Request $req): Response
+    {
+        if ($req->input('remove') === '1') {
+            Session::forget(self::REWARD);
+            return $req->input('from') === 'pay' ? Response::redirect(url('/pos/pay')) : self::back($req, null);
+        }
+        $now = time();
+        $wrong = array_values(array_filter((array) Session::get('pos_wrong_codes', []), static fn ($t) => (int) $t > $now - self::LOOKUP_SECONDS));
+        if (count($wrong) >= self::MAX_LOOKUPS) {
+            Session::flash('Too many wrong codes. Wait a few minutes, or go on without the reward.', 'error');
+            return Response::redirect(url('/pos/pay'));
+        }
+        $r = Codes::claim($req->input('code'), (int) Auth::user()['id']);
+        if ($r['ok']) {
+            Session::put('pos_customer', $r['customer']);
+            Session::put(self::REWARD, ['id' => $r['reward_id'], 'code' => $r['id']]);
+        } else {
+            Session::put('pos_wrong_codes', [...$wrong, $now]);
+            Session::flash($r['message'], 'error');
+        }
+        return Response::redirect(url('/pos/pay'));
+    }
+
+    /** The order being built, with the reward whose code was typed. @return array<string,mixed> */
+    private static function cart(): array
+    {
+        $priced = Cart::price(Cart::lines(Cart::COUNTER));
+        $r = Session::get(self::REWARD);
+        $customer = self::customer();
+        if (!is_array($r) || $customer === null || $priced['lines'] === []) {
+            return $priced;
+        }
+        return Rewards::preview($priced, $r['id'], (int) $customer['id'], Codes::isHeld($r['code'], (int) $customer['id'], $r['id'], (int) Auth::user()['id']) ? null : Codes::REPLACED);
     }
 
     /** GET /pos/orders: every open order, from the website and the counter. ?find= opens one by its number. */
@@ -266,14 +309,14 @@ final class PosController
         if (!$owed && !in_array($o['status'], \Tto\Order\Status::ACTIVE, true) && substr((string) ($payment['paid_at'] ?? ''), 0, 10) !== $today) {
             return null;
         }
-        return $o + ['items' => Orders::items($id), 'payment' => $payment];
+        return $o + ['items' => Orders::items($id), 'payment' => $payment, 'reward' => Orders::reward($o)];
     }
 
     /** @param array<string,mixed> $order */
     private static function paid(array $order): Response
     {
         Cart::clearCounter();
-        Session::flash($order['order_number'] . ' is paid.' . ($order['status'] === 'picked_up' ? ' Hand it over now.' : ''));
+        Session::flash($order['order_number'] . ((int) $order['total'] === 0 ? ' is saved. Nothing to pay.' : ' is paid.') . ($order['status'] === 'picked_up' ? ' Hand it over now.' : ''));
         return Response::redirect(url('/pos/orders/' . (int) $order['id']));
     }
 
@@ -283,6 +326,7 @@ final class PosController
         $c = Session::get('pos_customer');
         if (!is_array($c) || Customers::find((int) $c['id']) === null) {
             Session::forget('pos_customer');
+            Session::forget(self::REWARD);
             return null;
         }
         return $c;
@@ -314,7 +358,7 @@ final class PosController
     /** The order panel alone, for ops.js. @param array<string,mixed>|null $item */
     private static function panel(?string $error, ?array $item): Response
     {
-        return Response::json(['ok' => $error === null, 'html' => View::partial('ops/pos-panel', ['cart' => Cart::price(Cart::lines(Cart::COUNTER)), 'item' => $item, 'error' => $error])], $error === null ? 200 : 422);
+        return Response::json(['ok' => $error === null, 'html' => View::partial('ops/pos-panel', ['cart' => self::cart(), 'item' => $item, 'error' => $error])], $error === null ? 200 : 422);
     }
 
     /** @param array<string,mixed> $data */

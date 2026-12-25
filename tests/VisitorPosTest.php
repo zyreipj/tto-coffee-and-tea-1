@@ -29,7 +29,7 @@ function payForm(array $with = []): array
 {
     $b = get('/pos/pay')->body;
     truthy((bool) preg_match('/name="key" value="([0-9a-f]{32})"/', $b, $m), 'the form has its one-time key');
-    preg_match_all('/name="shown\[([0-9a-f]+)\]" value="([^"]+)"/', $b, $s);
+    preg_match_all('/name="shown\[([0-9a-f]+|reward)\]" value="([^"]+)"/', $b, $s);
     return $with + ['key' => $m[1], 'shown' => array_combine($s[1], $s[2]), 'method' => 'cash', 'cash_given' => '1000'];
 }
 

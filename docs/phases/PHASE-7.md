@@ -240,3 +240,33 @@ Built and committed on `dineflow` (`5751e94`). **[Confirmed / Approved]** by the
 - Saving new rules was tested by the automated checks, not by hand in the browser.
 - Daily summaries of past days weren't compared before and after the upgrade. The upgrade doesn't change orders' totals or payments.
 - The final privacy and terms wording. Both are still drafts.
+
+## Result of Part B, 25 Dec 2026
+
+Built and committed on `dineflow`. **Waiting for the Owner's approval.** Part C is not built. The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md).
+
+- Full suite: 193 passed, 0 failed, 0 skipped (15 new, in `VisitorRewardTest.php`). It was run in parts at the same time, each on its own throwaway database.
+- Every row of the table under "What happens when an order changes" was tested for both reward kinds, except stickers.
+- Tested with a second process at the same moment: the same points used on two phones, and on a phone and a tablet; one code typed on two tablets and used for two sales; the same form sent twice; using points against a refund (both ways round); two cancellations; a payment against a cancellation; deleting an account against an order (both ways round).
+- Upgrade, undo without and with a used reward, and upgrade again were tested. Daily summaries stayed the same.
+- Browser, on a separate throwaway database: 23 pages were measured at 390, 768, 1180 x 820 and 1280 px. None was wider than the screen. The main reward screens were also looked at, each at one or two of those sizes. Using a reward online, a ₱0 counter sale with a code, and choosing the kind of reward were done with the keyboard only.
+- Fixed after the browser check: the page jumped past the heading of a new code, and a ₱0 sale was called "paid".
+
+### Choices made while building Part B
+
+- **Money off:** the smallest order must be more than the amount, not equal to it. Equal would allow a ₱0 order.
+- **Free item:** the customer doesn't pick which one. It is the item worth most to them.
+- **Points and a free item:** the free item is taken off the collecting money only if its own group collects.
+- **A typed code** is held for 15 minutes for the cashier who typed it, so a sale can be finished after the 5 minutes. Opening a new code ends it.
+- **Wrong codes:** at most 20 in 10 minutes for each cashier's session.
+- **A reward's value** is also fixed while a customer has an open code for it.
+- **Switching points off** stops collecting, not using. Rewards are stopped by hiding them.
+- **"Given as rewards"** is counted before refunds, like sales, and only for orders with a payment.
+- **A reward used by a deleted account** is marked "lost" if its order is cancelled later. No points are given to anyone.
+
+### Not checked in Part B
+
+- A real phone and tablet side by side, a screen reader, printing on paper, and Hostinger.
+- Adding a reward was tested by the automated checks. In the browser, only its form was looked at.
+- The local database `tto_local` is not upgraded yet. Until `php scripts/migrate.php` is run, order pages on the local site will fail.
+- DTI and the accountant (rewards and ₱0 orders), before real use. The privacy, terms and order policy texts are still drafts.

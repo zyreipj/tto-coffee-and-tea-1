@@ -5,6 +5,8 @@ use Tto\Payment\PaymentService;
 $text = static fn (string $k): string => is_string($old[$k] ?? null) ? $old[$k] : '';
 $method = $text('method') ?: 'cash';
 ?>
+<?php if ($total === 0): ?><input type="hidden" name="method" value="<?= e(PaymentService::REWARD) ?>"><p><b>Nothing to pay.</b> The reward covers this order. Don't take any money.</p>
+<?php return; endif; ?>
 <div data-pay data-total="<?= $total * 100 ?>">
 <fieldset class="plain mb"><legend class="legend">Paid by</legend><div class="seg seg-radio"><?php foreach (PaymentService::METHODS as $k => $label): ?><label><input class="sr-check" type="radio" name="method" value="<?= e($k) ?>"<?= $method === $k ? ' checked' : '' ?>><?= e($label) ?></label><?php endforeach; ?></div></fieldset>
 <div data-method="cash"><div class="field"><label for="cash-given">Cash given</label><input id="cash-given" name="cash_given" inputmode="decimal" autocomplete="off" maxlength="12" value="<?= e($text('cash_given')) ?>"></div>

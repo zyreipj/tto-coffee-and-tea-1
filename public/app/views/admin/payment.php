@@ -1,5 +1,5 @@
 <?php
-/** @var array $p from Payments::find() @var list<array> $items of the order @var ?array $request the open one @var ?string $error @var array $old @var string $key @var ?array $flash */
+/** @var array $p from Payments::find() @var list<array> $items of the order @var ?array $reward used on the order @var array<int,int> $back what each item gives back, with a reward @var ?array $request the open one @var ?string $error @var array $old @var string $key @var ?array $flash */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Auth\Csrf;
@@ -14,10 +14,11 @@ $left = (int) $p['amount_centavos'] - $refunded;
 $rows = array_filter([
     'Amount' => Money::format((int) $p['amount_centavos']),
     'Refunded' => $refunded > 0 ? Money::format($refunded) . ($left > 0 ? ', ' . Money::format($left) . ' kept' : ', in full') : null,
-    'Paid by' => PaymentService::METHODS[$p['method']] ?? (string) $p['method'],
+    'Paid by' => PaymentService::methodLabel((string) $p['method']),
     'Cash given' => $p['cash_given_centavos'] !== null ? Money::format((int) $p['cash_given_centavos']) . ', change ' . Money::format((int) $p['change_centavos']) : null,
     'GCash reference' => $p['reference'],
     'Taken' => $when((string) $p['paid_at']) . ' by ' . $p['taken_by_name'] . ($p['device_name'] !== null ? ' on ' . $p['device_name'] : ''),
+    'Reward' => $reward !== null ? $reward['name'] . ', ' . peso((int) $p['order_discount']) . ' off' . ($reward['status'] === 'returned' ? ', returned to the customer' : '') : null,
     'Order' => $p['order_number'] . ', ' . ($p['channel'] === 'pos' ? 'counter' : 'online') . ', ' . mb_strtolower(Status::LABELS[$p['order_status']]) . ', total ' . peso((int) $p['order_total']),
 ], static fn ($v) => $v !== null);
 $action = '/admin/payments/' . (int) $p['id'];
@@ -45,11 +46,12 @@ $noVoid = PaymentService::voidProblem($p, $refunded);
 
 <?php if (Auth::can('payments.refund') && $p['status'] === 'paid'): ?>
 <?php if ($noRefund === null && \Tto\Order\Preparation::canRemove((string) $p['order_status'], $items)): ?>
-<details class="panel mt-lg pay-change"<?= $opened('remove') ?>><summary><b>Take one item off</b> <span class="muted small">Its price goes back, and the rest of the order goes on</span></summary>
+<details class="panel mt-lg pay-change"<?= $opened('remove') ?>><summary><b>Take one item off</b> <span class="muted small"><?= $back === [] ? 'Its price goes back' : 'What was paid for it goes back' ?>, and the rest of the order goes on</span></summary>
 <form method="post" action="<?= e(url($action . '/remove-item')) ?>" data-once><?= Csrf::field() ?><input type="hidden" name="form" value="remove"><input type="hidden" name="key" value="<?= e($key) ?>">
-<?= View::partial('partials/remove-item', ['items' => $items, 'version' => (int) $p['order_version'], 'id' => 'remove', 'chosen' => $form === 'remove' ? $text('item') : '', 'reason' => $form === 'remove' ? $text('reason') : '']) ?>
-<?php if ($p['method'] === 'gcash'): ?><div class="field"><label class="check"><input type="checkbox" name="sent" value="1" required<?= $form === 'remove' && $text('sent') === '1' ? ' checked' : '' ?>><span>I sent the item's price back in the GCash app.</span></label></div>
-<?php else: ?><p class="small">Give the item's price back in cash, from the drawer.</p><?php endif; ?>
+<?= View::partial('partials/remove-item', ['items' => $items, 'version' => (int) $p['order_version'], 'id' => 'remove', 'chosen' => $form === 'remove' ? $text('item') : '', 'reason' => $form === 'remove' ? $text('reason') : '', 'back' => $back]) ?>
+<?php if ($back !== []): ?><p class="small">This order has a reward, so an item can give back less than its price. Taking the free item off returns the reward to the customer.</p><?php endif; ?>
+<?php if ($p['method'] === 'gcash'): ?><div class="field"><label class="check"><input type="checkbox" name="sent" value="1"<?= in_array(0, $back, true) ? '' : ' required' ?><?= $form === 'remove' && $text('sent') === '1' ? ' checked' : '' ?>><span>I sent <?= $back === [] ? "the item's price" : 'that amount' ?> back in the GCash app.</span></label></div>
+<?php else: ?><p class="small">Give <?= $back === [] ? "the item's price" : 'that amount' ?> back in cash, from the drawer.</p><?php endif; ?>
 <button class="btn danger" type="submit">Take it off and record the refund</button>
 </form></details><?php endif; ?>
 <details class="panel mt pay-change"<?= $opened('refund') ?>><summary><b>Refund</b> <span class="muted small">Money goes back to the customer</span></summary>

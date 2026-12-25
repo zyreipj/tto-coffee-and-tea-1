@@ -32,8 +32,11 @@ final class Requests
             $s->execute([$paymentId, Branch::currentId()]);
             $p = $s->fetch();
             $left = $p ? (int) $p['amount_centavos'] - PaymentService::refunded($pdo, $paymentId) : 0;
-            if (!$p || $p['status'] !== 'paid' || $left <= 0) {
+            if (!$p || $p['status'] !== 'paid' || $left <= 0 && (int) $p['amount_centavos'] > 0) {
                 return $no('This payment was already voided or refunded.');
+            }
+            if ($kind === 'refund' && $left === 0) {
+                return $no('Nothing was paid for this order, so there is nothing to give back.');
             }
             if ($kind === 'refund' && $amount !== null && ($amount < 1 || $amount > $left)) {
                 return $no('The amount can be up to ' . Money::format($left) . '.');

@@ -70,13 +70,14 @@ final class Rules
      * @param int $items items in collecting groups, still on the order
      * @param int $refunds money given back that isn't for one item
      * @param int $kept what the café keeps for the whole order
+     * @param int $reward what a reward took off those items: nobody paid for that
      */
-    public static function points(array $rules, int $items, int $refunds, int $kept): int
+    public static function points(array $rules, int $items, int $refunds, int $kept, int $reward = 0): int
     {
         if ($rules['is_on'] !== 1 || $kept <= 0 || $kept < $rules['minimum_order'] * 100) {
             return 0;
         }
-        return intdiv(max(0, min($items - $refunds, $kept)), $rules['pesos_per_point'] * 100);
+        return intdiv(max(0, min($items - $reward - $refunds, $kept)), $rules['pesos_per_point'] * 100);
     }
 
     /**

@@ -5,10 +5,14 @@
  * @var ?string $itemError why an item that is no longer on the menu couldn't be added @var list<array{value:string,label:string}> $slots
  * @var array $ordering (Tto\Cafe\Ordering::state)
  * @var array<string,string> $errors @var array<string,string> $old @var string $checkoutKey @var ?array $flash @var int $points this order would give a signed-in customer
+ * @var list<array> $rewards the ones this customer has enough points for, while none is on the order
  */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
+use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rewards;
 use Tto\Order\Cart;
+use Tto\View\View;
 
 $err = static fn (string $f): string => isset($errors[$f]) ? '<span class="err-msg" id="' . e($f) . '-err">' . icon('alert') . e($errors[$f]) . '</span>' : '';
 $aria = static fn (string $f): string => isset($errors[$f]) ? ' aria-invalid="true" aria-describedby="' . e($f) . '-err"' : '';
@@ -38,7 +42,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 <div class="notice closed" role="status"><?= icon('clock') ?><span><?= e($ordering['message']) ?></span></div>
 <?php endif; ?>
 <?php if ($itemError): ?><div class="notice error mt" role="alert"><?= icon('alert') ?><span><?= e($itemError) ?></span></div><?php endif; ?>
-<?php if (!empty($flash)): ?><div class="notice ok mt" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
+<?php if (!empty($flash)): $bad = $flash['kind'] === 'error'; ?><div class="notice <?= $bad ? 'error' : 'ok' ?> mt" role="status"><?= icon($bad ? 'alert' : 'check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 
 <div class="split mt-lg">
 <?php if ($cart['lines'] === []): ?>
@@ -61,8 +65,12 @@ $describe = static function (array $l) use ($tempLabel): string {
 <button class="mini-step" type="submit" name="quantity" value="<?= (int) $l['quantity'] - 1 ?>" aria-label="One less <?= e($l['name']) ?>"><?= icon('minus') ?></button><span class="q"><?= (int) $l['quantity'] ?> ×</span><button class="mini-step" type="submit" name="quantity" value="<?= min(Cart::MAX_QTY, (int) $l['quantity'] + 1) ?>" aria-label="One more <?= e($l['name']) ?>"><?= icon('plus') ?></button><button class="link-muted" type="submit" name="quantity" value="0">Remove</button></form>
 </div><span><?= e(peso((int) $l['line_total'])) ?></span></div>
 <?php endforeach; ?>
+<?= View::partial('partials/reward-line', ['reward' => $cart['reward'], 'discount' => (int) $cart['discount'], 'remove' => '/account/rewards/use']) ?>
 <div class="total"><span>Total</span><span><?= e(peso((int) $cart['total'])) ?></span></div>
-<p class="muted xs mt cash-line"><?= icon('cash') ?>Pay when you pick up: cash or GCash.</p>
+<p class="muted xs mt cash-line"><?= icon('cash') ?><?= $cart['total'] === 0 ? 'Nothing to pay. Your reward covers this order.' : 'Pay when you pick up: cash or GCash.' ?></p>
+<?php if ($rewards !== []): ?><div class="use-rewards"><h3 class="small no-mb">Use your points</h3>
+<?php foreach ($rewards as $r): ?><form method="post" action="<?= e(url('/account/rewards/use')) ?>"><?= Csrf::field() ?><input type="hidden" name="id" value="<?= $r['id'] ?>"><span><b><?= e($r['name']) ?></b> <span class="muted small"><?= e(LoyaltyService::text($r['points'])) ?>. <?= e(Rewards::describe($r)) ?></span></span><button class="btn quiet sm" type="submit">Use<span class="sr"> <?= e($r['name']) ?></span></button></form>
+<?php endforeach; ?></div><?php endif; ?>
 <?php endif; ?>
 
 <?php if ($cart['lines'] !== [] && $open): ?>
@@ -72,6 +80,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 <form method="post" action="<?= e(url('/order')) ?>" novalidate data-checkout><?= Csrf::field() ?>
 <input type="hidden" name="checkout_key" value="<?= e($checkoutKey) ?>">
 <?php foreach ($cart['lines'] as $l): ?><input type="hidden" name="shown[<?= e($l['key']) ?>]" value="<?= e(Cart::shownValue($l)) ?>"><?php endforeach; ?>
+<?php if (($shownReward = Rewards::shownValue($cart)) !== null): ?><input type="hidden" name="shown[reward]" value="<?= e($shownReward) ?>"><?php endif; ?>
 
 <div class="field<?= isset($errors['name']) ? ' err' : '' ?>"><label for="nm">Your name</label><input id="nm" name="name" value="<?= e($old['name'] ?? '') ?>" autocomplete="name" maxlength="60"<?= $aria('name') ?> required><?= $err('name') ?></div>
 <div class="field<?= isset($errors['phone']) ? ' err' : '' ?>"><label for="ph">Mobile number</label><input id="ph" name="phone" value="<?= e($old['phone_raw'] ?? '') ?>" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567"<?= $aria('phone') ?> required><?= $err('phone') ?></div>
@@ -80,7 +89,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 </select><?= $err('pickup') ?></div>
 <div class="field<?= isset($errors['note']) ? ' err' : '' ?>"><label for="on">Note for the café <span class="muted small">(optional)</span></label><textarea id="on" name="note" maxlength="200"<?= $aria('note') ?>><?= e($old['note'] ?? '') ?></textarea><?= $err('note') ?></div>
 <p class="hint">We use your name and phone number only to prepare your order and contact you about it. <a href="<?= e(url('/privacy')) ?>">Privacy</a></p>
-<p class="hint"><?php if ($signedIn): ?>This order will be saved to your account.<?php if ($points > 0): ?> You'll collect <b><?= e(\Tto\Loyalty\LoyaltyService::text($points)) ?></b> when it's paid and picked up.<?php endif; ?><?php else: ?>Have an account? <a href="<?= e(url('/account/login?next=/order')) ?>">Sign in</a> to save this order to it.<?php endif; ?></p>
+<p class="hint"><?php if ($signedIn): ?>This order will be saved to your account.<?php if ($points > 0): ?> You'll collect <b><?= e(LoyaltyService::text($points)) ?></b> when it's paid and picked up.<?php endif; ?><?php else: ?>Have an account? <a href="<?= e(url('/account/login?next=/order')) ?>">Sign in</a> to save this order to it.<?php endif; ?></p>
 <button class="btn primary block" type="submit" data-send>Send order</button>
 </form>
 <?php endif; ?>
