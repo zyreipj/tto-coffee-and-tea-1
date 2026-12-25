@@ -12,8 +12,8 @@ use Tto\Payment\PaymentService;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The rewards customers can use points for, and what one takes off an order (docs/modules/LOYALTY.md).
- * Amounts are whole pesos. LoyaltyService takes and returns the points.
+ * The rewards customers can use points or a full sticker card for, and what one takes off an order
+ * (docs/modules/LOYALTY.md). Amounts are whole pesos. LoyaltyService takes and returns the points and cards.
  */
 final class Rewards
 {
@@ -21,12 +21,13 @@ final class Rewards
     public const GONE = "This reward isn't offered any more.";
     public const NOT_ENOUGH = "There aren't enough points for this reward.";
 
-    /** A reward's value: fixed once it was used, or while a customer has a code for it. */
+    /** A reward's value: fixed once it was used, while a customer has a code for it, or once someone collects stickers for it. */
     private const VALUE = ['kind', 'points', 'amount', 'minimum_order', 'category_ids'];
 
     private static function select(): string
     {
-        return 'SELECT r.*, (EXISTS (SELECT 1 FROM reward_redemptions u WHERE u.reward_id = r.id) OR EXISTS (SELECT 1 FROM reward_codes c WHERE c.reward_id = r.id AND c.expires_at >= ' . Db::pdo()->quote(PaymentService::now()) . ')) AS is_used FROM loyalty_rewards r ';
+        return 'SELECT r.*, (EXISTS (SELECT 1 FROM reward_redemptions u WHERE u.reward_id = r.id) OR EXISTS (SELECT 1 FROM reward_codes c WHERE c.reward_id = r.id AND c.expires_at >= ' . Db::pdo()->quote(PaymentService::now()) . ')
+            OR EXISTS (SELECT 1 FROM sticker_campaigns k JOIN campaign_enrollments e ON e.campaign_id = k.id WHERE k.reward_id = r.id)) AS is_used FROM loyalty_rewards r ';
     }
 
     /** @return list<array<string,mixed>> the cheapest first, hidden ones last */
@@ -48,6 +49,12 @@ final class Rewards
         $s->execute([$id]);
         $r = $s->fetch();
         return $r ? self::read($r) : null;
+    }
+
+    /** The reward a customer asked for: one that costs points, or with $card the reward of their own full card. @return array<string,mixed>|null */
+    public static function pick(int $id, ?int $card, int $customerId): ?array
+    {
+        return $card === null ? self::find($id) : Campaigns::cardReward($card, $customerId);
     }
 
     /** Keeps the reward from changing until the transaction ends. Lock it before the points account. */
@@ -80,19 +87,19 @@ final class Rewards
      * A priced order with this reward on it: its "total" is what is left to pay, and a reward that can't be
      * used is one of its "problems", so the order can't be sent until it's removed.
      * @param array{lines: list<array<string,mixed>>, subtotal:int, total:int, problems: list<string>} $priced from Cart::price()
-     * @param array<string,mixed>|null $r from find(); null when it doesn't exist
+     * @param array<string,mixed>|null $r from pick(); null when it doesn't exist
      * @param int $points what the customer can use now @param ?string $problem another reason it can't be used
      * @return array<string,mixed> with 'discount' and 'reward'
      */
     public static function apply(array $priced, ?array $r, int $points, ?string $problem = null): array
     {
         if ($r === null || $r['is_shown'] !== 1) {
-            $problem = self::GONE;
+            $problem = isset($r['card']) ? Campaigns::CARD_GONE : self::GONE;
         } elseif ($points < $r['points']) {
             $problem ??= self::NOT_ENOUGH;
         }
         $off = $problem === null ? self::off($r, $priced) : ['discount' => 0, 'key' => null, 'problem' => $problem];
-        $priced['reward'] = $off + ['id' => $r['id'] ?? 0, 'name' => $r['name'] ?? 'Reward'] + array_intersect_key($r ?? [], array_flip(self::VALUE));
+        $priced['reward'] = $off + ['id' => $r['id'] ?? 0, 'card' => $r['card'] ?? null, 'name' => $r['name'] ?? 'Reward'] + array_intersect_key($r ?? [], array_flip(self::VALUE));
         $priced['discount'] = $off['discount'];
         $priced['total'] = $priced['subtotal'] - $off['discount'];
         if ($off['problem'] !== null) {
@@ -102,9 +109,9 @@ final class Rewards
     }
 
     /** apply() for a page: with the points the customer has now. @param array<string,mixed> $priced @return array<string,mixed> */
-    public static function preview(array $priced, int $rewardId, int $customerId, ?string $problem = null): array
+    public static function preview(array $priced, int $rewardId, ?int $card, int $customerId, ?string $problem = null): array
     {
-        return self::apply($priced, self::find($rewardId), max(0, LoyaltyService::balance($customerId)['balance']), $problem);
+        return self::apply($priced, self::pick($rewardId, $card, $customerId), max(0, LoyaltyService::balance($customerId)['balance']), $problem);
     }
 
     /**
@@ -126,6 +133,12 @@ final class Rewards
             }
         }
         return $best;
+    }
+
+    /** What a reward costs: "300 points" or "a full sticker card". @param array<string,mixed> $r with 'points'; only a card costs none */
+    public static function price(array $r): string
+    {
+        return (int) $r['points'] === 0 ? 'a full sticker card' : LoyaltyService::text((int) $r['points']);
     }
 
     /** What the page showed for a reward; sent back with the form, and only ever compared. @param array<string,mixed> $priced */

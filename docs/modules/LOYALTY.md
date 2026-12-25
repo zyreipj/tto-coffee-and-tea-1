@@ -1,14 +1,15 @@
-# Points: the rules as built
+# Points, rewards and stickers: the rules as built
 
-Phase 7, Part A (collecting points) and Part B (rewards). Sticker cards (Part C) are not built. Plan and result: [../phases/PHASE-7.md](../phases/PHASE-7.md). All settings are demo defaults, not café policy.
+Phase 7: Part A (collecting points), Part B (rewards) and Part C (sticker campaigns). Plan and result: [../phases/PHASE-7.md](../phases/PHASE-7.md). All settings are demo defaults, not café policy.
 
 ## Where it lives
 
-- `Loyalty/LoyaltyService`: the only code that changes points. Never write to `loyalty_accounts` or `loyalty_transactions` anywhere else.
+- `Loyalty/LoyaltyService`: the only code that changes points, stickers and cards. Never write to `loyalty_accounts`, `loyalty_transactions`, `campaign_enrollments`, `sticker_transactions` or `sticker_rewards` anywhere else.
 - `Loyalty/Rules`: the saved versions of the rules, the calculation and the expiry date.
 - `Loyalty/LoyaltyController`: the owner area (`/admin/loyalty…`). `Account/RewardsController`: the customer's page (`/account/rewards`).
 - `Loyalty/Rewards`: the rewards, what one takes off an order, and what is left when an item is taken off. `Loyalty/Codes`: codes for the counter.
-- Migrations `0024_create_points` and `0025_create_rewards`. Undo 0025 first. Undoing 0024 removes only the permissions once any points row exists. Undoing 0025 removes only the codes once any reward was used.
+- `Loyalty/Campaigns`: the campaigns' settings and dates, how many stickers an order is worth, and what a customer's cards show.
+- Migrations `0024_create_points`, `0025_create_rewards` and `0026_create_sticker_campaigns`. Undo the newest first. Undoing 0026 removes only the counter codes for full cards once anyone ever joined a campaign; 0025 and 0024 then also stay. Undoing 0024 removes only the permissions once any points row exists. Undoing 0025 removes only the codes once any reward was used.
 
 ## Collecting
 
@@ -68,6 +69,39 @@ Phase 7, Part A (collecting points) and Part B (rewards). Sticker cards (Part C)
 - Before pickup, the orders screen can cancel one on any day, and its ₱0 payment is voided with it. After pickup, a manager voids it the same day. There is nothing to refund and no method to correct.
 - `Summary::forDay()` counts them in `free`, not in `paid` or the average. "Given as rewards" (`rewards`) is for orders with a payment, before refunds, like sales.
 
+## Sticker campaigns
+
+- **Joining:** a customer joins in their account, from the day the campaign is turned on until its last day. Joining before the first day is fine. There is no way to leave, except by deleting the account.
+- **Which orders count:** the campaigns an order counts for are saved on it when it is placed (`orders.campaign_ids`): joined, running that day in Manila, and with a card that isn't full. Moving a date or stopping a campaign later changes nothing for that order. So an order placed on the last day still gives its stickers when it is picked up later.
+- **One for each item:** one sticker for each item in the ticked groups, up to the limit per order. A quantity of 3 counts as 3.
+- **One for each order:** one sticker when at least one paid item is in the ticked groups and the money kept on the whole order reaches the smallest order.
+- The free item gives no sticker, and an order nobody paid for gives none.
+- **Points switched off:** stickers still work. Turn off a campaign to stop them.
+- **States:** off, coming, running, ended, stopped. Turning on a campaign without dates makes it start today, run 30 days, and keep its rewards for 30 days more.
+- **Fixed once someone joins:** only the name and description change, and the two last days can move later, even after the campaign ended. A stopped campaign can't start again; its rewards stay valid until their last day. While nobody joined, "Stop" only switches it off.
+
+### Cards
+
+- `campaign_enrollments.stickers` is the total for all of a customer's cards, and must equal the sum of its rows in `sticker_transactions`. The card on screen is worked out from it.
+- Each full card gives one row in `sticker_rewards`, up to the number of cards allowed: ready, used, withdrawn (a sticker was taken back) or closed (the account was deleted).
+- Rewards ready to use = full cards, minus rewards already used, never below zero. When one is lost, the newest ready card is withdrawn. A withdrawn one comes back before a new one is made.
+- A used reward stays used. Its missing stickers come off the next card, which then shows how many were taken back.
+- All stickers of an order are recorded, even past the last card. They only cover ones taken back later.
+- **The reward** is one from the Rewards page, at no points. It works online and with a code, exactly like one bought with points, until the campaign's last day for rewards. A hidden reward can't be bought with points, but a full card still gives it. Its value can't change once someone joined a campaign that uses it.
+- Using a card writes no points row and doesn't extend the points' last day. The database allows one live use of a card (`live_sticker_reward_id`).
+
+### When an order changes
+
+| What happens | Stickers from it | A full card used on it |
+|---|---|---|
+| Cancelled, voided or fully refunded before pickup | None were given | Can be used again, except after "voided and kept" |
+| Voided and kept, after pickup | All taken back. Given again after a new payment | Stays used |
+| Voided and cancelled, or fully refunded, after pickup | All taken back | Can be used again |
+| Partial refund | One for each item: stay. One for each order: stays if the money kept reaches the smallest order | Stays used |
+| Item taken off | It never counts | Can be used again if it was the free item |
+| Payment method corrected | No change | Stays used |
+| Account deleted | Nothing more is given or taken back | Marked "lost" if the order is cancelled later |
+
 ## Expiry
 
 - The whole balance expires after the set number of months without collecting or using points. It can be used through its last day, Manila time.
@@ -80,23 +114,26 @@ Phase 7, Part A (collecting points) and Part B (rewards). Sticker cards (Part C)
 
 Owner and managers (`loyalty.adjust`). The full email or mobile number finds the account, at most 20 searches in 10 minutes. From 1 to 500 points, with a reason from a list: missing points, sorry for a problem, points given by mistake, or undoing a correction. A correction can't take the balance below zero. The customer sees it, and it is in the activity records without a name.
 
+Stickers are corrected on the same page: at most one full card's worth at a time, never below zero, with the same kinds of reasons, also after the campaign ended.
+
 ## Deleting an account
 
-The delete page says how many points will be lost. The balance closes with one last row, open codes are deleted, and the points account loses its link to the customer. The rows stay, tied together by an internal number and linked to past orders. Accounts closed after 24 months follow the same steps, and the email 30 days before mentions the points.
+The delete page says how many points, stickers and unused card rewards will be lost. The balance and each sticker total close with one last row, unused card rewards are closed, open codes are deleted, and the points account loses its link to the customer. The rows stay, tied together by an internal number and linked to past orders. Accounts closed after 24 months follow the same steps, and the email 30 days before mentions the same.
 
 ## Locks
 
-Lock the order, its items, its payment, then the points account, all before the first plain read. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
+Lock the order, its items, its payment, then the points account, all before the first plain read. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. Joining locks the reward, the campaign, then the points account; changing a campaign locks the first two. Stickers and cards have no lock of their own: the points account covers them. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
 
 ## Checks that only report
 
 - "Payments and orders": an order whose rows don't match what it should have given.
 - "Payments and orders" also reports a discount without a reward, a reward without a discount, items minus discount that don't match the total, and a reward not returned after a cancellation or full refund.
-- The points page: a balance that differs from its rows.
+- "Payments and orders" also reports an order whose stickers don't match what it should have given.
+- The points page: a balance that differs from its rows, and a sticker card that differs from its rows, its full cards or the orders it was used on.
 
-## For Part C and Phase 9
+## For Phase 9
 
-- Cards need closing in `LoyaltyService::close()`, and a card's reward needs its own link on `reward_redemptions`.
 - `reward_redemptions.discount` keeps the first value. `orders.discount` can go down when an item is taken off an unpaid order, or to ₱0 when a payment is voided after its free item was taken off.
+- A reward from a full card has `points` 0 and a `sticker_reward_id`.
 - The discount is not split over the items, except a free item, which `reward_redemptions.order_item_id` names.
-- Activity records: `reward.added`, `reward.changed`, `reward.used`, `reward.returned`.
+- Activity records: `reward.added`, `reward.changed`, `reward.used`, `reward.returned`, `campaign.added`, `campaign.changed`, `campaign.turned_on`, `campaign.turned_off`, `campaign.stopped`, `stickers.corrected`.

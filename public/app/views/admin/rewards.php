@@ -12,7 +12,7 @@ $aria = static fn (string $f): string => ' aria-describedby="' . e($f) . '-hint'
 $cls = static fn (string $f): string => 'field' . (isset($errors[$f]) ? ' err' : '');
 ?>
 <p class="small"><a href="<?= e(url('/admin/loyalty')) ?>">Back to Points</a></p>
-<div class="toolbar"><div><h1>Rewards</h1><p class="muted small no-mb">What customers can use points for, online or at the counter.</p></div><a class="btn primary sm" href="<?= e(url('/admin/loyalty/rewards')) ?>#edit-h"><?= icon('plus') ?>Add reward</a></div>
+<div class="toolbar"><div><h1>Rewards</h1><p class="muted small no-mb">What customers can use points for, online or at the counter. A <a href="<?= e(url('/admin/loyalty/campaigns')) ?>">sticker campaign</a> can give one too.</p></div><a class="btn primary sm" href="<?= e(url('/admin/loyalty/rewards')) ?>#edit-h"><?= icon('plus') ?>Add reward</a></div>
 <?= View::partial('account/flash', ['flash' => $flash ?? null]) ?>
 <?php if ($error !== null): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif; ?>
 <div class="split">
@@ -24,7 +24,7 @@ $cls = static fn (string $f): string => 'field' . (isset($errors[$f]) ? ' err' :
 <form class="reward-form" method="post" action="<?= e(url('/admin/loyalty/rewards' . ($isNew ? '' : '/' . (int) $form['id']))) ?>" novalidate><?= Csrf::field() ?>
 <div class="<?= $cls('name') ?>"><label for="r-name">Name</label><input id="r-name" name="name" maxlength="60" value="<?= e((string) $form['name']) ?>"<?= $aria('name') ?> required><span class="hint" id="name-hint">Customers see this, like "₱50 off".</span><?= $err('name') ?></div>
 <?php if ($used): ?>
-<div class="notice mb"><?= icon('note') ?><span><b><?= e(LoyaltyService::text((int) $form['points'])) ?>. <?= e(Rewards::describe($form)) ?></b> A customer already used this reward or has a code for it, so its value can't change. To change it, hide this one and add a new one.</span></div>
+<div class="notice mb"><?= icon('note') ?><span><b><?= e(LoyaltyService::text((int) $form['points'])) ?>. <?= e(Rewards::describe($form)) ?></b> A customer already used this reward, has a code for it or collects stickers for it, so its value can't change. To change it, hide this one and add a new one.</span></div>
 <?php else: ?>
 <fieldset class="<?= $cls('kind') ?> plain"<?= isset($errors['kind']) ? ' aria-describedby="kind-err"' : '' ?>><legend class="legend">What the customer gets</legend><?php foreach (Rewards::KINDS as $k => $l): ?><label class="check"><input type="radio" name="kind" value="<?= e($k) ?>"<?= $form['kind'] === $k ? ' checked' : '' ?>><?= e($l) ?></label><?php endforeach; ?><?= $err('kind') ?></fieldset>
 <div class="<?= $cls('points') ?>"><label for="r-points">Points it costs</label><input id="r-points" name="points" inputmode="numeric" maxlength="6" value="<?= e((string) $form['points']) ?>"<?= $aria('points') ?>><span class="hint" id="points-hint">Taken when the order is sent or the sale is saved.</span><?= $err('points') ?></div>
@@ -33,7 +33,7 @@ $cls = static fn (string $f): string => 'field' . (isset($errors[$f]) ? ' err' :
 <fieldset class="<?= $cls('groups') ?> plain for-item"<?= $aria('groups') ?>><legend class="legend">Groups to choose from <span class="muted small">(free item only)</span></legend>
 <div class="toggles"><?php foreach ($groups as $g): ?><label class="tg"><input class="sr-check" type="checkbox" name="groups[]" value="<?= (int) $g['id'] ?>"<?= in_array((int) $g['id'], $form['category_ids'], true) ? ' checked' : '' ?>><span class="box"><?= icon('check') ?></span><?= e($g['name']) ?></label><?php endforeach; ?></div><span class="hint" id="groups-hint">With more than one such item in an order, the one worth most is free.</span><?= $err('groups') ?></fieldset>
 <?php endif; ?>
-<div class="toggles"><label class="tg"><input class="sr-check" type="checkbox" name="is_shown" value="1"<?= (int) $form['is_shown'] === 1 ? ' checked' : '' ?>><span class="box"><?= icon('check') ?></span>Customers can choose it</label></div>
+<div class="toggles"><label class="tg"><input class="sr-check" type="checkbox" name="is_shown" value="1"<?= (int) $form['is_shown'] === 1 ? ' checked' : '' ?>><span class="box"><?= icon('check') ?></span>Customers can use points for it</label></div>
 <div class="actions mt"><button class="btn primary" type="submit"><?= $isNew ? 'Add reward' : 'Save' ?></button><?php if (!$isNew): ?><a class="btn quiet" href="<?= e(url('/admin/loyalty/rewards')) ?>">Cancel</a><?php endif; ?></div>
 </form></aside>
 </div>

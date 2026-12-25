@@ -60,8 +60,14 @@ final class Rules
     public static function groupNames(array $rules): string
     {
         $names = array_values(array_map(static fn (array $c): string => mb_strtolower((string) $c['name']), array_filter(Menu::categories(), static fn (array $c): bool => in_array((int) $c['id'], $rules['category_ids'], true))));
-        $last = array_pop($names);
-        return $last === null ? 'nothing' : ($names === [] ? $last : implode(', ', $names) . ' and ' . $last);
+        return self::listed($names) ?: 'nothing';
+    }
+
+    /** "a, b and c" @param list<string> $names */
+    public static function listed(array $names): string
+    {
+        $last = (string) array_pop($names);
+        return $names === [] ? $last : implode(', ', $names) . ' and ' . $last;
     }
 
     /**

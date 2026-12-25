@@ -160,7 +160,7 @@ final class PosController
         $r = Codes::claim($req->input('code'), (int) Auth::user()['id']);
         if ($r['ok']) {
             Session::put('pos_customer', $r['customer']);
-            Session::put(self::REWARD, ['id' => $r['reward_id'], 'code' => $r['id']]);
+            Session::put(self::REWARD, ['id' => $r['reward_id'], 'code' => $r['id'], 'card' => $r['card']]);
         } else {
             Session::put('pos_wrong_codes', [...$wrong, $now]);
             Session::flash($r['message'], 'error');
@@ -177,7 +177,7 @@ final class PosController
         if (!is_array($r) || $customer === null || $priced['lines'] === []) {
             return $priced;
         }
-        return Rewards::preview($priced, $r['id'], (int) $customer['id'], Codes::isHeld($r['code'], (int) $customer['id'], $r['id'], (int) Auth::user()['id']) ? null : Codes::REPLACED);
+        return Rewards::preview($priced, $r['id'], $r['card'] ?? null, (int) $customer['id'], Codes::isHeld($r['code'], (int) $customer['id'], $r['id'], $r['card'] ?? null, (int) Auth::user()['id']) ? null : Codes::REPLACED);
     }
 
     /** GET /pos/orders: every open order, from the website and the counter. ?find= opens one by its number. */

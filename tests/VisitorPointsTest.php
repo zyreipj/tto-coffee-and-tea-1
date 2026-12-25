@@ -83,7 +83,7 @@ function pointRows(?int $order = null): array
 
 function undoPoints(): void
 {
-    foreach (['0025_create_rewards', '0024_create_points'] as $undo) { // newest first
+    foreach (['0026_create_sticker_campaigns', '0025_create_rewards', '0024_create_points'] as $undo) { // newest first
         foreach (Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$undo.sql")) as $sql) {
             Db::pdo()->exec($sql);
         }
@@ -105,7 +105,7 @@ check('POINTS UPGRADE: off, with the approved settings; earlier orders never col
     $open = memberOrder($ana, $me, 'ready');
     undoPoints();
     same([[], [], []], [$pdo->query("SHOW TABLES LIKE 'loyalty%'")->fetchAll(), $pdo->query("SHOW COLUMNS FROM order_items LIKE 'category_id'")->fetchAll(), $may()], 'nothing given: removed');
-    same(['0024_create_points.sql', '0025_create_rewards.sql'], $up());
+    same(['0024_create_points.sql', '0025_create_rewards.sql', '0026_create_sticker_campaigns.sql'], $up());
     pointRules($me);
     same(true, OrderService::changeStatus($open, 'ready', 'picked_up', 'team', $me, 'orders_screen')['ok']);
     same([0, []], [pointsNow($ana), pointRows()], 'an order open during the upgrade');
@@ -381,7 +381,7 @@ check('POINTS RULES PAGE: checks what is typed, saves versions, and refuses an o
     $me = posSession();
     asRole($me, 'manager');
     $b = get('/admin/loyalty')->body;
-    truthy(str_contains($b, 'Points are off') && str_contains($b, 'Every balance matches') && substr_count($b, '<h1') === 1, 'starts off');
+    truthy(str_contains($b, 'Points are off') && str_contains($b, 'Every balance and sticker card matches') && substr_count($b, '<h1') === 1, 'starts off');
     $ids = array_map('strval', Rules::current()['category_ids']);
     $save = static fn (array $with = []) => staffPost('/admin/loyalty/rules', $with + ['version' => (string) Rules::current()['id'], 'is_on' => '1', 'pesos_per_point' => '20', 'minimum_order' => '', 'groups' => $ids, 'expiry_months' => '12']);
     foreach (['no pesos' => ['pesos_per_point' => ''], 'zero' => ['pesos_per_point' => '0'], 'centavos' => ['pesos_per_point' => '20.5'], 'minimum' => ['minimum_order' => '-1'], 'no group' => ['groups' => []], 'unknown group' => ['groups' => ['999']], 'one month' => ['expiry_months' => '1'], 'too long' => ['expiry_months' => '61'], 'nested' => ['pesos_per_point' => ['20']]] as $what => $with) {

@@ -87,6 +87,7 @@ function booksMatch(string $what = '', bool $owed = false): void
 {
     $owed = $owed ? ['Picked up, but no payment is recorded.'] : [];
     same([], LoyaltyService::mismatches(), "$what: balances and rows");
+    same([], LoyaltyService::cardMismatches(), "$what: sticker cards and rows");
     same($owed, array_column(Reconciliation::forDay(manila('2026-12-01')), 'text'), "$what: payments, orders, rewards and points");
 }
 
@@ -134,8 +135,10 @@ check('REWARDS UPGRADE: the approved rewards, undo without and with a used one, 
     $pdo = Db::pdo();
     $up = static fn () => (new Migrator($pdo, TTO_PUBLIC . '/migrations'))->migrate();
     $undo = static function () use ($pdo): void {
-        foreach (Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . '/scripts/undo/0025_create_rewards.sql')) as $sql) {
-            $pdo->exec($sql);
+        foreach (['0026_create_sticker_campaigns', '0025_create_rewards'] as $file) { // newest first
+            foreach (Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$file.sql")) as $sql) {
+                $pdo->exec($sql);
+            }
         }
     };
     [$me, $ana] = rewardSession(400);
@@ -150,7 +153,7 @@ check('REWARDS UPGRADE: the approved rewards, undo without and with a used one, 
     openCode($ana);
     $undo();
     same([[], [], []], [$pdo->query("SHOW TABLES LIKE 'reward%'")->fetchAll(), $pdo->query("SHOW TABLES LIKE 'loyalty_rewards'")->fetchAll(), $pdo->query("SHOW COLUMNS FROM orders LIKE 'discount'")->fetchAll()], 'never used: removed, with an open code');
-    same(['0025_create_rewards.sql'], $up());
+    same(['0025_create_rewards.sql', '0026_create_sticker_campaigns.sql'], $up());
     same([$want, $before], [$rewards(), [$day(), Summary::forDay(manila('2026-12-01'))]], 'the same days after the upgrade');
     payFor($open, $me);
     same(true, OrderService::changeStatus($open, 'ready', 'picked_up', 'team', $me, 'orders_screen')['ok']);
@@ -159,7 +162,7 @@ check('REWARDS UPGRADE: the approved rewards, undo without and with a used one, 
     $was = [moneyOf($o), pointRows($o), balanceOf($ana)];
     $undo();
     same([235, 50], array_map('intval', $pdo->query("SELECT total, discount FROM orders WHERE id = $o")->fetch(PDO::FETCH_NUM)), 'a used reward explains a total, so it stays');
-    same(['0025_create_rewards.sql'], $up());
+    same(['0025_create_rewards.sql', '0026_create_sticker_campaigns.sql'], $up());
     same([$want, $was], [$rewards(), [moneyOf($o), pointRows($o), balanceOf($ana)]], 'upgraded again: nothing twice');
     booksMatch('after undo and upgrade');
     Clock::fix(null);

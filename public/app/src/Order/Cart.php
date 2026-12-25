@@ -5,7 +5,6 @@ namespace Tto\Order;
 
 use Tto\Auth\Session;
 use Tto\Db;
-use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rewards;
 
 defined('TTO_PUBLIC') || exit;
@@ -204,7 +203,7 @@ final class Cart
         unset($shown['reward']);
         $reward = Rewards::shownValue($priced);
         if ($reward !== $wasReward) {
-            $out[] = $reward === null ? "The reward isn't on this order any more." : $priced['reward']['name'] . ' now takes ' . peso($priced['discount']) . ' off this order, for ' . LoyaltyService::text($priced['reward']['points']) . '.';
+            $out[] = $reward === null ? "The reward isn't on this order any more." : $priced['reward']['name'] . ' now takes ' . peso($priced['discount']) . ' off this order, for ' . Rewards::price($priced['reward']) . '.';
         }
         foreach ($priced['lines'] as $l) {
             $was = $shown[$l['key']] ?? null;

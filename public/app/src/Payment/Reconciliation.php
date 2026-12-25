@@ -10,7 +10,7 @@ use Tto\Order\Orders;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Compares a day's orders with their payments, rewards and points, and says what doesn't match. It only reports.
+ * Compares a day's orders with their payments, rewards, points and stickers, and says what doesn't match. It only reports.
  * Orders without a payment status finished before payments were recorded, so they aren't checked.
  */
 final class Reconciliation
@@ -70,6 +70,11 @@ final class Reconciliation
             $points = LoyaltyService::order((int) $o['id']);
             if ($points !== null && $points['given'] !== $points['should']) {
                 $say('It should have given ' . LoyaltyService::text($points['should']) . ', but its records add up to ' . number_format($points['given']) . '.');
+            }
+            foreach (LoyaltyService::stickersFrom((int) $o['id']) as $s) {
+                if ($s['given'] !== $s['should']) {
+                    $say('It should have given ' . LoyaltyService::stickerText($s['should']) . ' for ' . $s['campaign'] . ', but its records add up to ' . $s['given'] . '.');
+                }
             }
         }
         return $out;

@@ -270,3 +270,35 @@ Built and committed on `dineflow` (`79970f2`). **[Confirmed / Approved]** by the
 - Adding a reward was tested by the automated checks. In the browser, only its form was looked at.
 - The local database `tto_local` is not upgraded yet. Until `php scripts/migrate.php` is run, order pages on the local site will fail.
 - DTI and the accountant (rewards and ₱0 orders), before real use. The privacy, terms and order policy texts are still drafts.
+
+## Result of Part C, 25 Dec 2026
+
+Built and committed on `dineflow`. **Waiting for the Owner's approval.** The rules as built are in [../modules/LOYALTY.md](../modules/LOYALTY.md). The approved demo campaign, "Eight drinks, one free", is in the database and switched off.
+
+- Full suite: 207 passed, 0 failed, 0 skipped (14 new, in `VisitorStickerTest.php`). It was run in twelve parts at the same time, each on its own throwaway database.
+- Every row of the table under "What happens when an order changes" was tested for both sticker kinds, and for a full card with both reward kinds.
+- Campaign dates were tested one second before and at midnight in Manila: the first day, the last day to collect, the last day to use the reward, and after moving the dates later.
+- Tested with a second process at the same moment: the same full card on two phones, and on a phone and a tablet; the same form sent twice; using a card against the refund of the order that filled it (both ways round); two pickups that fill a card; one order picked up or cancelled on two screens; pickup against a refund (both ways round); joining twice, and joining against switching off; deleting an account against an order (both ways round) and against a pickup.
+- Upgrade, undo with and without a customer who joined, and upgrade again were tested. A past daily summary stayed the same.
+- Browser, on a separate throwaway database: the Rewards page, account page and owner pages were looked at or measured at 390, 768, 1180 x 820 and 1280 px, not every page at every size. None was wider than the screen. Joining, using a full card online, entering a code on the POS and opening "Stop" were done with the keyboard.
+- Fixed after the browser check: two full cards of one campaign were offered twice on the order page; a mistake in the campaign form showed no message at the top on a phone; and the sticker correction chose the first campaign by itself.
+
+### Choices made while building Part C
+
+- **The reward of a campaign** is picked from the Rewards page, so its settings are in one place.
+- **Dates:** all three are filled in, or none. Without dates, turning the campaign on makes it start that day, with 30 days to collect and 30 more to use the reward.
+- **Joining is possible before the first day,** but only orders from the first day count.
+- **An order placed in time and picked up later** still gives its stickers, also after "Stop". This needed one column more than planned: `orders.campaign_ids`.
+- **An order that nobody paid for (₱0)** gives no stickers.
+- **"Stop" is final** once someone joined. Before that, it only switches the campaign off.
+- **Several cards:** the newest unused reward is withdrawn first.
+- **Correcting stickers:** at most one full card's worth at a time.
+- **Undoing older migrations:** the undo scripts of Parts A and B now also keep their tables while a sticker campaign still exists in the database. Otherwise they would stop halfway.
+- **Running the tests:** `TEST_PART=2/9` runs one share of them.
+
+### Not checked in Part C
+
+- A real phone and tablet side by side, a screen reader, a real email, printing on paper, and Hostinger.
+- Adding and saving a campaign was tested by the automated checks. In the browser, only the form and one refused save were tried.
+- The local database `tto_local` is not upgraded yet. Until `php scripts/migrate.php` is run, order pages on the local site will fail.
+- DTI and the accountant, before real use. The privacy and terms texts are still drafts.

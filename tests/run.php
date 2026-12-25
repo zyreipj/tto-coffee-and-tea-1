@@ -5,7 +5,7 @@
  * skipped when the database isn't reachable.
  *
  * To run parts at the same time, give each its own database: TEST_ONLY=OrderTest,MenuTest runs the
- * checks of those files only, and DB_TEST_NAME, DB_TEST_PORT, DB_TEST_USER and DB_TEST_PASS say where.
+ * checks of those files only, TEST_PART=2/3 runs the second of three shares of them, and DB_TEST_NAME, DB_TEST_PORT, DB_TEST_USER and DB_TEST_PASS say where.
  */
 declare(strict_types=1);
 
@@ -19,12 +19,17 @@ $passed = 0;
 $failed = [];
 $skipped = [];
 $only = array_filter(explode(',', (string) getenv('TEST_ONLY')));
+[$part, $parts] = array_map('intval', explode('/', getenv('TEST_PART') ?: '1/1'));
+$found = 0;
 
 function check(string $name, callable $fn): void
 {
-    global $passed, $failed, $skipped, $only, $file;
+    global $passed, $failed, $skipped, $only, $file, $part, $parts, $found;
     if ($only !== [] && !in_array(basename($file, '.php'), $only, true)) {
         return; // another part runs it; the file is still loaded because later files use its helpers
+    }
+    if ($found++ % $parts !== $part - 1) {
+        return; // another share
     }
     try {
         $r = $fn();
@@ -98,9 +103,10 @@ function useTestDatabase(): bool
     return $ready = true;
 }
 
-// By name, because later files use helpers from earlier ones; the points checks use all of them, and the reward checks also theirs.
+// By name, because later files use helpers from earlier ones; the points checks use all of them, the reward checks also theirs, and the sticker checks come last.
 $files = glob(__DIR__ . '/*Test.php') ?: [];
-usort($files, static fn (string $a, string $b): int => [str_contains($a, 'VisitorPoints') + 2 * str_contains($a, 'VisitorReward'), $a] <=> [str_contains($b, 'VisitorPoints') + 2 * str_contains($b, 'VisitorReward'), $b]);
+$last = static fn (string $f): int => (int) array_search(basename($f, '.php'), ['', 'VisitorPointsTest', 'VisitorRewardTest', 'VisitorStickerTest'], true);
+usort($files, static fn (string $a, string $b): int => [$last($a), $a] <=> [$last($b), $b]);
 foreach ($files as $file) {
     echo basename($file, '.php') . "\n";
     require $file;

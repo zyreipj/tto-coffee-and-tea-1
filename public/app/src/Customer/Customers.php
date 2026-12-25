@@ -6,7 +6,9 @@ namespace Tto\Customer;
 use Tto\Audit\Audit;
 use Tto\Auth\Users;
 use Tto\Db;
+use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
+use Tto\Loyalty\Rules;
 use Tto\Mail\Mailer;
 use Tto\Order\Actor;
 use Tto\Order\Orders;
@@ -128,7 +130,7 @@ final class Customers
     /**
      * Deletes the account and its personal details. Past orders keep their number, items and total
      * for the café's records, without the name, phone or notes. An order still being made keeps
-     * them until 30 days after it's finished, like a guest order. The points balance ends for good.
+     * them until 30 days after it's finished, like a guest order. The points balance and sticker cards end for good.
      * Locks the orders, then the points account, like every other change.
      */
     public static function delete(int $id, string $reason): void
@@ -177,9 +179,10 @@ final class Customers
         $soon = $pdo->query("SELECT id, name, email FROM customers WHERE closing_notice_at IS NULL AND $last < $cutoff + INTERVAL " . self::NOTICE_DAYS . ' DAY ORDER BY id LIMIT ' . $maxEmails);
         foreach ($soon->fetchAll() as $c) {
             $points = LoyaltyService::balance((int) $c['id'])['balance'];
+            $lost = [...($points > 0 ? [LoyaltyService::text($points)] : []), ...Campaigns::lostWith((int) $c['id'])];
             $sent = Mailer::send((string) $c['email'], "Your T'TO account will close in " . self::NOTICE_DAYS . ' days', 'Hi ' . $c['name'] . ",\n\n"
                 . "You haven't signed in to your T'TO account for almost " . self::CLOSE_AFTER_MONTHS . " months. To protect your details, we'll close it and delete them in " . self::NOTICE_DAYS . " days.\n\n"
-                . ($points > 0 ? 'Your ' . LoyaltyService::text($points) . " will be lost too.\n\n" : '')
+                . ($lost !== [] ? 'Your ' . Rules::listed($lost) . " will be lost too.\n\n" : '')
                 . "To keep it, sign in once:\n\n" . absolute_url('/account/login') . "\n\nT'TO Coffee and Tea\n");
             if ($sent) {
                 $pdo->prepare('UPDATE customers SET closing_notice_at = NOW() WHERE id = ?')->execute([(int) $c['id']]);

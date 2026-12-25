@@ -1,5 +1,5 @@
 <?php
-/** @var array $customer @var array<string,string> $errors @var array<string,mixed> $old @var int $points */
+/** @var array $customer @var array<string,string> $errors @var array<string,mixed> $old @var int $points @var list<string> $lost stickers and card rewards that go too */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Auth\Users;
@@ -23,6 +23,7 @@ use Tto\View\View;
 <button class="btn primary" type="submit">Save my new password</button></form></section>
 <section class="panel mt-lg"><h2 class="h-md">Delete your account</h2>
 <p class="muted">This removes your name, email, phone number and sign-in for good. The café keeps past order totals without your name or phone. We also close accounts after <?= Customers::CLOSE_AFTER_MONTHS ?> months without a sign-in, and email you <?= Customers::NOTICE_DAYS ?> days before.</p>
+<?php if ($lost !== []): ?><p><b>You have <?= e(\Tto\Loyalty\Rules::listed($lost)) ?>.</b> Deleting your account ends them for good.</p><?php endif; ?>
 <?php if ($points !== 0): ?><p><b>You have <?= e(LoyaltyService::text($points)) ?>.</b> <?= $points > 0 ? 'Deleting your account ends them for good. A new account starts at zero.' : '' ?></p><?php endif; ?>
 <details class="pw"<?= isset($errors['delete_password']) ? ' open' : '' ?>><summary class="btn danger sm">Delete my account</summary><form class="mt" method="post" action="<?= e(url('/account/delete')) ?>" novalidate><?= Csrf::field() ?>
 <?= View::partial('account/field', ['id' => 'dp', 'name' => 'delete_password', 'label' => 'Your password', 'errors' => $errors, 'attrs' => 'type="password" autocomplete="current-password" required']) ?>

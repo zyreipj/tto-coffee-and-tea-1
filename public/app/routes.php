@@ -52,6 +52,7 @@ return static function (Router $r): void {
     $r->customer('GET', '/account/details', [Account::class, 'details']);
     $r->customer('GET', '/account/rewards', [\Tto\Account\RewardsController::class, 'show']);
     $r->customer('POST', '/account/rewards/use', [Order::class, 'chooseReward']);
+    $r->customer('POST', '/account/rewards/join', [\Tto\Account\RewardsController::class, 'join']);
     $r->customer('POST', '/account/rewards/code', [\Tto\Account\RewardsController::class, 'openCode']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
@@ -143,6 +144,11 @@ return static function (Router $r): void {
     $r->get('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'rewards'], 'loyalty.manage');
     $r->post('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
     $r->post('/admin/loyalty/rewards/{id}', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
+    $r->get('/admin/loyalty/campaigns', [\Tto\Loyalty\LoyaltyController::class, 'campaigns'], 'loyalty.manage');
+    $r->post('/admin/loyalty/campaigns', [\Tto\Loyalty\LoyaltyController::class, 'saveCampaign'], 'loyalty.manage');
+    $r->post('/admin/loyalty/campaigns/{id}', [\Tto\Loyalty\LoyaltyController::class, 'saveCampaign'], 'loyalty.manage');
+    $r->post('/admin/loyalty/campaigns/{id}/on', [\Tto\Loyalty\LoyaltyController::class, 'turnOnCampaign'], 'loyalty.manage');
+    $r->post('/admin/loyalty/campaigns/{id}/stop', [\Tto\Loyalty\LoyaltyController::class, 'stopCampaign'], 'loyalty.manage');
     $r->get('/admin/loyalty/account', [\Tto\Loyalty\LoyaltyController::class, 'account'], 'loyalty.adjust');
     $r->post('/admin/loyalty/find', [\Tto\Loyalty\LoyaltyController::class, 'find'], 'loyalty.adjust');
     $r->post('/admin/loyalty/correct', [\Tto\Loyalty\LoyaltyController::class, 'correct'], 'loyalty.adjust');

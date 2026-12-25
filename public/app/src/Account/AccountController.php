@@ -11,6 +11,7 @@ use Tto\Customer\EmailLinks;
 use Tto\Db;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rules;
 use Tto\View\View;
@@ -27,7 +28,7 @@ final class AccountController
     {
         $c = CustomerAuth::user();
         return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : [],
-            'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'collecting' => $c !== null && Rules::current()['is_on'] === 1]);
+            'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'cards' => $c ? Campaigns::cards((int) $c['id']) : [], 'joinable' => $c ? Campaigns::joinable((int) $c['id']) : [], 'collecting' => $c !== null && Rules::current()['is_on'] === 1]);
     }
 
     public static function loginForm(Request $req): Response
@@ -148,7 +149,7 @@ final class AccountController
     {
         $c = CustomerAuth::user();
         $old += ['name' => $c['name'], 'phone_raw' => (string) $c['phone'], 'marketing' => (int) $c['marketing_opt_in'] === 1];
-        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance']], $status);
+        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance'], 'lost' => Campaigns::lostWith((int) $c['id'])], $status);
     }
 
     public static function saveDetails(Request $req): Response

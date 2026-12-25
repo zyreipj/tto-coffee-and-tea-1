@@ -8,6 +8,7 @@ use Tto\Branch;
 use Tto\Cafe\Ordering;
 use Tto\Clock;
 use Tto\Db;
+use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\Codes;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rewards;
@@ -41,7 +42,7 @@ final class OrderService
      *
      * @param mixed $shown what the page showed (Cart::changes()), or null when nobody was shown a price
      * @param array{user_id:int, device_id:?int, payment:array<string,mixed>, hand_over:bool}|null $counter payment from PaymentService::fromForm()
-     * @param array{id:int, code:?int}|null $reward the reward to use, and at the counter the code the cashier typed (Codes::claim())
+     * @param array{id:int, code:?int, card?:?int}|null $reward the reward to use, at the counter the code the cashier typed (Codes::claim()), and the full sticker card that pays for it instead of points
      * @return array{order: ?array<string,mixed>, created: bool, error: ?string, changes: list<string>, priced: ?array<string,mixed>}
      */
     public static function place(array $lines, array $checkout, string $key, ?int $customerId = null, mixed $shown = null, string $type = 'pickup', ?array $counter = null, ?array $reward = null): array
@@ -66,7 +67,7 @@ final class OrderService
                 return $done(null, false, self::ACCOUNT_GONE);
             }
             if ($reward !== null && ($existing = Orders::findByKey($key))) {
-                return $done($existing, false); // the same form sent twice: the first one took the points
+                return $done($existing, false); // the same form sent twice: the first one took the points or the card
             }
             $state = Ordering::state(Clock::now());
             if ($counter === null && !$state['accepting']) {
@@ -75,8 +76,8 @@ final class OrderService
             $priced = Cart::price($lines);
             if ($reward !== null) {
                 // Online the customer is signed in. At the counter only their code proves they want this.
-                $held = $counter === null || $account !== null && $reward['code'] !== null && Codes::isHeld($reward['code'], $customerId, $reward['id'], $counter['user_id']);
-                $priced = Rewards::apply($priced, Rewards::find($reward['id']), $account === null ? 0 : LoyaltyService::usable($account), $held ? null : Codes::REPLACED);
+                $held = $counter === null || $account !== null && $reward['code'] !== null && Codes::isHeld($reward['code'], $customerId, $reward['id'], $reward['card'] ?? null, $counter['user_id']);
+                $priced = Rewards::apply($priced, Rewards::pick($reward['id'], $reward['card'] ?? null, (int) $customerId), $account === null ? 0 : LoyaltyService::usable($account), $held ? null : Codes::REPLACED);
             }
             if ($priced['problems']) {
                 return $done(null, false, $priced['problems'][0], [], $priced);
@@ -157,7 +158,7 @@ final class OrderService
                 LoyaltyService::returnReward($pdo, $orderId, $by);
             }
             self::recordStatus($pdo, $orderId, $number, $from, $to, $by, $reason);
-            LoyaltyService::settle($pdo, $orderId, $by); // points are given at pickup
+            LoyaltyService::settle($pdo, $orderId, $by); // points and stickers are given at pickup
             return true;
         }));
         if (!$changed) {
@@ -452,8 +453,8 @@ final class OrderService
     /** @param array<string,mixed> $priced @param array<string,string> $c @param array<string,mixed>|null $counter @param array<string,mixed>|null $account the customer's points account, locked */
     private static function insert(\PDO $pdo, array $priced, array $c, string $key, ?int $customerId, string $type, ?array $counter, ?array $account): void
     {
-        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, discount, payment_status, idempotency_key, loyalty_rules_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?, ?)')
-            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $priced['discount'], $key, $customerId === null ? null : Rules::current()['id']]);
+        $pdo->prepare('INSERT INTO orders (branch_id, customer_id, public_token, order_type, channel, device_id, customer_name, customer_phone, note, pickup_at, total, discount, payment_status, idempotency_key, loyalty_rules_id, campaign_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'unpaid\', ?, ?, ?)')
+            ->execute([Branch::currentId(), $customerId, bin2hex(random_bytes(32)), $type, $counter === null ? 'website' : 'pos', $counter['device_id'] ?? null, $c['name'], $c['phone'], $c['note'], $c['pickup'] . ':00', $priced['total'], $priced['discount'], $key, $customerId === null ? null : Rules::current()['id'], $account === null ? '' : implode(',', array_column(Campaigns::collecting((int) $account['id']), 'id'))]);
         $id = (int) $pdo->lastInsertId();
         $number = 'TTO-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
         $pdo->prepare('UPDATE orders SET order_number = ? WHERE id = ?')->execute([$number, $id]);

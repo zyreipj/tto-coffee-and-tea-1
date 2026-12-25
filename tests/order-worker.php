@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, and code for a claimed one); or open (a customer id) and use for a reward code; or claim (a code) and user. Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -43,7 +43,11 @@ if (isset($in['correct'])) {
     exit;
 }
 if (isset($in['open'])) {
-    echo json_encode(\Tto\Loyalty\Codes::create($in['open'], $in['use']), JSON_THROW_ON_ERROR);
+    echo json_encode(\Tto\Loyalty\Codes::create($in['open'], $in['use'], $in['card'] ?? null), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['join'])) {
+    echo json_encode(\Tto\Loyalty\LoyaltyService::join($in['join'], $in['campaign']), JSON_THROW_ON_ERROR);
     exit;
 }
 if (isset($in['claim'])) {

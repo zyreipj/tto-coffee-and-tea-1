@@ -265,3 +265,14 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .reward-form:has([value="free_item"]:checked) .for-money,.reward-form:has([value="money_off"]:checked) .for-item{display:none}
 .field .tg{position:relative}
 .field .tg .sr-check{width:1px;height:1px;min-height:0;padding:0;border:0}
+.reward-list.mt{margin-top:var(--s3)}
+.sticker-dots{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--s3)}
+.sticker-dots span{display:grid;place-items:center;width:40px;height:40px;border:2px dashed #D9C4A3;border-radius:50%}
+.sticker-dots .on{border:2px solid var(--espresso);background:var(--espresso);color:var(--crema)}
+.sticker-dots .icon{width:20px;height:20px}
+.reward-list a.inline{display:inline;min-height:0;color:var(--brass-text);text-decoration:underline;text-underline-offset:3px}
+.campaign-list li{flex-direction:column;gap:var(--s2)}
+.campaign-list form{margin:0}
+.campaign-list details[open]{flex-basis:100%}
+.tag-on{background:var(--espresso);color:var(--crema)}
+.campaign-form:has([value="per_item"]:checked) .for-order,.campaign-form:has([value="per_order"]:checked) .for-item{display:none}

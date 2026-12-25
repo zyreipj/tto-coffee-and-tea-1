@@ -1,5 +1,5 @@
 <?php
-/** @var ?array $customer @var list<array> $orders @var ?array $points @var bool $collecting */
+/** @var ?array $customer @var list<array> $orders @var ?array $points @var list<array> $cards @var list<array> $joinable campaigns @var bool $collecting */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Order\Status;
@@ -19,7 +19,10 @@ use Tto\View\View;
 <?php else: ?><ul class="order-list"><?php foreach ($orders as $o): ?>
 <li><a href="<?= e(url('/order/' . $o['public_token'])) ?>"><b><?= e($o['order_number']) ?></b><span class="muted small"><?= e((new DateTimeImmutable($o['created_at']))->format('j M Y')) ?> · <?= e(Status::forCustomer((string) $o['status'], $o['cancelled_by'])) ?><?= in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) ? ' · Paid' : ($o['payment_status'] === 'refunded' ? ' · Refunded' : '') ?></span><span class="small"><?= e($o['summary'] ?? '') ?></span></a><b class="price"><?= e(peso((int) $o['total'])) ?></b></li>
 <?php endforeach; ?></ul><?php endif; ?></section>
-<section class="panel mt-lg"><h2 class="h-md">Rewards</h2><?php if (!$collecting && $points['id'] === null): ?><p class="muted no-mb">Points aren't switched on yet, so nothing is being collected.</p>
-<?php else: ?><?= View::partial('partials/points-balance', ['points' => $points]) ?><p class="mt no-mb"><a class="btn quiet sm" href="<?= e(url('/account/rewards')) ?>">See your points</a></p><?php endif; ?></section>
+<section class="panel mt-lg"><h2 class="h-md">Rewards</h2><?php if (!$collecting && $points['id'] === null && $joinable === []): ?><p class="muted no-mb">Points aren't switched on yet, so nothing is being collected.</p>
+<?php else: ?><?= View::partial('partials/points-balance', ['points' => $points]) ?>
+<?php foreach ($cards as $c): $ready = count(array_filter($c['rewards'], static fn (array $w): bool => $w['status'] === 'ready')); ?><p class="mt no-mb"><b><?= e($c['name']) ?>:</b> <?= $ready > 0 ? 'a full card is ready to use' : ($c['on_card'] === null ? 'your card is full and used' : max(0, $c['on_card']) . ' of ' . e(\Tto\Loyalty\LoyaltyService::stickerText($c['needed']))) ?></p><?php endforeach; ?>
+<?php foreach ($joinable as $c): ?><p class="mt no-mb"><b><?= e($c['name']) ?>:</b> join on your Rewards page to collect stickers.</p><?php endforeach; ?>
+<p class="mt no-mb"><a class="btn quiet sm" href="<?= e(url('/account/rewards')) ?>">See your rewards</a></p><?php endif; ?></section>
 <?php endif; ?>
 </div></section>

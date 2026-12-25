@@ -9,6 +9,7 @@ use Tto\Customer\CustomerAuth;
 use Tto\Http\RateLimit;
 use Tto\Http\Request;
 use Tto\Http\Response;
+use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rewards;
 use Tto\Menu\Menu;
@@ -23,21 +24,23 @@ final class OrderController
     /** Session: the reward a signed-in customer chose for this order. */
     private const REWARD = 'order_reward';
 
-    /** POST /account/rewards/use: puts a reward on the order being built. id 0 takes it off. No points are taken yet. */
+    /** POST /account/rewards/use: puts a reward on the order being built: 'id' for one that costs points, or 'card' for a full sticker card. Neither takes it off. Nothing is used yet. */
     public static function chooseReward(Request $req): Response
     {
+        $customerId = (int) CustomerAuth::user()['id'];
+        $card = (int) $req->input('card') ?: null;
         $id = (int) $req->input('id');
-        if ($id < 1) {
+        if ($id < 1 && $card === null) {
             Session::forget(self::REWARD);
             return Response::redirect(url('/order'));
         }
-        $r = Rewards::find($id);
+        $r = Rewards::pick($id, $card, $customerId);
         if ($r === null || $r['is_shown'] !== 1) {
-            Session::flash(Rewards::GONE, 'error');
+            Session::flash($card === null ? Rewards::GONE : Campaigns::CARD_GONE, 'error');
             return Response::redirect(url('/order'));
         }
-        Session::put(self::REWARD, ['id' => $id, 'customer' => (int) CustomerAuth::user()['id']]);
-        Session::flash($r['name'] . (Cart::lines() === [] ? ' is chosen. Now add something to your order.' : ' is on your order. Your points are used when you send it.'));
+        Session::put(self::REWARD, ['id' => $r['id'], 'card' => $card, 'customer' => $customerId]);
+        Session::flash($r['name'] . (Cart::lines() === [] ? ' is chosen. Now add something to your order.' : ' is on your order. Your ' . ($card === null ? 'points are' : 'full card is') . ' used when you send it.'));
         return Response::redirect(url('/order'));
     }
 
@@ -49,7 +52,7 @@ final class OrderController
         if (!is_array($chosen) || $customer === null || $chosen['customer'] !== (int) $customer['id']) {
             return $priced;
         }
-        return $priced['lines'] === [] ? $priced : Rewards::preview($priced, $chosen['id'], $chosen['customer']);
+        return $priced['lines'] === [] ? $priced : Rewards::preview($priced, $chosen['id'], $chosen['card'] ?? null, $chosen['customer']);
     }
 
     /** The rewards this customer has enough points for. @return list<array<string,mixed>> */
@@ -94,6 +97,8 @@ final class OrderController
             'old' => $old,
             'signedIn' => $customer !== null,
             'points' => $customer !== null ? LoyaltyService::forCart($priced) : 0,
+            'stickers' => $customer !== null ? LoyaltyService::stickersForCart($priced, (int) $customer['id']) : [],
+            'cards' => $customer !== null && $priced['reward'] === null ? array_reverse(array_column(array_reverse(Campaigns::ready((int) $customer['id'])), null, 'campaign')) : [], // one card of each campaign
             'rewards' => $customer !== null && $priced['reward'] === null ? self::usable((int) $customer['id']) : [],
             'checkoutKey' => (string) Session::get('_checkout_key'),
             'flash' => Session::takeFlash(),
@@ -173,7 +178,7 @@ final class OrderController
             return self::show($req, ['form' => 'You have sent several orders in a few minutes. Please wait a little, or call the café.'], $v['data'], 429);
         }
         // Checked again while saving: prices, sold out, opening hours and the pause switch.
-        $r = OrderService::place(Cart::lines(), $v['data'], $key, $customer === null ? null : (int) $customer['id'], $shown, $req->input('order_type', 'pickup'), null, $priced['reward'] === null ? null : ['id' => $priced['reward']['id'], 'code' => null]);
+        $r = OrderService::place(Cart::lines(), $v['data'], $key, $customer === null ? null : (int) $customer['id'], $shown, $req->input('order_type', 'pickup'), null, $priced['reward'] === null ? null : ['id' => $priced['reward']['id'], 'code' => null, 'card' => $priced['reward']['card']]);
         if ($r['order'] === null) {
             return self::show($req, ['form' => (string) $r['error']], $v['data'], 422, null, $r['changes'], $r['priced']);
         }
@@ -195,7 +200,7 @@ final class OrderController
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
         $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
-        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => LoyaltyService::order((int) $o['id']),
+        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => LoyaltyService::order((int) $o['id']), 'stickers' => LoyaltyService::stickersFrom((int) $o['id']),
             'canCancel' => $o['status'] === 'new' && $o['channel'] === 'website' && !in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) && OrderService::customersCanCancel(),
             'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));

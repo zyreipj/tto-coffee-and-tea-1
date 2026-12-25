@@ -1,5 +1,5 @@
 <?php
-/** @var array $now the rules in force @var array $form @var list<array> $versions newest first @var list<array> $groups @var array<string,string> $errors @var ?string $error @var list<array> $mismatches @var ?array $flash */
+/** @var array $now the rules in force @var array $form @var list<array> $versions newest first @var list<array> $groups @var array<string,string> $errors @var ?string $error @var list<array> $mismatches @var list<string> $cardMismatches @var ?array $flash */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Auth\Csrf;
@@ -9,11 +9,11 @@ $err = static fn (string $f): string => isset($errors[$f]) ? '<span class="err-m
 $aria = static fn (string $f): string => ' aria-describedby="' . e($f) . '-hint' . (isset($errors[$f]) ? ' ' . e($f) . '-err" aria-invalid="true"' : '"');
 $cls = static fn (string $f): string => 'field' . (isset($errors[$f]) ? ' err' : '');
 ?>
-<div class="toolbar"><div><h1>Points</h1><p class="muted small no-mb"><?= $now['is_on'] === 1 ? 'Points are on.' : 'Points are off. New orders don\'t collect.' ?></p></div><div class="actions"><a class="btn quiet sm" href="<?= e(url('/admin/loyalty/rewards')) ?>">Rewards</a><?php if (Auth::can('loyalty.adjust')): ?><a class="btn quiet sm" href="<?= e(url('/admin/loyalty/account')) ?>">Find a customer's points</a><?php endif; ?></div></div>
+<div class="toolbar"><div><h1>Points</h1><p class="muted small no-mb"><?= $now['is_on'] === 1 ? 'Points are on.' : 'Points are off. New orders don\'t collect.' ?></p></div><div class="actions"><a class="btn quiet sm" href="<?= e(url('/admin/loyalty/rewards')) ?>">Rewards</a><a class="btn quiet sm" href="<?= e(url('/admin/loyalty/campaigns')) ?>">Sticker campaigns</a><?php if (Auth::can('loyalty.adjust')): ?><a class="btn quiet sm" href="<?= e(url('/admin/loyalty/account')) ?>">Find a customer's points</a><?php endif; ?></div></div>
 <?= View::partial('account/flash', ['flash' => $flash ?? null]) ?>
 <?php if ($error !== null): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif; ?>
-<?php if ($mismatches !== []): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><div><b>Some balances don't match their records.</b> Nothing was corrected.<ul class="changes"><?php foreach ($mismatches as $m): ?><li>Points account <?= (int) $m['id'] ?>: the balance is <?= (int) $m['balance'] ?>, but its rows add up to <?= (int) $m['rows'] ?>.</li><?php endforeach; ?></ul></div></div>
-<?php else: ?><p class="muted small cash-line"><?= icon('check') ?>Every balance matches its records.</p><?php endif; ?>
+<?php if ($mismatches !== [] || $cardMismatches !== []): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><div><b>Some balances don't match their records.</b> Nothing was corrected.<ul class="changes"><?php foreach ($mismatches as $m): ?><li>Points account <?= (int) $m['id'] ?>: the balance is <?= (int) $m['balance'] ?>, but its rows add up to <?= (int) $m['rows'] ?>.</li><?php endforeach; ?><?php foreach ($cardMismatches as $m): ?><li><?= e($m) ?></li><?php endforeach; ?></ul></div></div>
+<?php else: ?><p class="muted small cash-line"><?= icon('check') ?>Every balance and sticker card matches its records.</p><?php endif; ?>
 <div class="split">
 <section class="panel" aria-labelledby="rules-h"><h2 id="rules-h" class="h-md">Rules</h2>
 <p class="muted">Changes count for orders placed after you save. Earlier orders keep their rules.</p>

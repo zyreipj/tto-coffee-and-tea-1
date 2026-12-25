@@ -3,7 +3,7 @@
  * The customer's order page, reached only with the unguessable link (docs/SECURITY.md): first name,
  * items, pickup time and status. No phone number, surname or order note. It refreshes itself by
  * polling /order/{token}/status.json every 10 seconds while the tab is visible (site.js).
- * @var ?array $points from LoyaltyService::order()
+ * @var ?array $points from LoyaltyService::order() @var list<array> $stickers from LoyaltyService::stickersFrom()
  * @var array<string,mixed> $order @var bool $canCancel @var ?array $flash
  */
 defined('TTO_PUBLIC') || exit;
@@ -66,8 +66,16 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <div class="total"><span><?= $refunded ? 'Refunded' : ($status === 'cancelled' ? 'Total (not charged)' : ($isPaid ? 'Paid' : ($status === 'picked_up' ? 'Total' : 'To pay at pickup'))) ?></span><span><?= e(peso((int) $order['total'])) ?></span></div>
 <?php if (($order['payment_status'] ?? null) === 'partially_refunded'): ?><p class="muted small">Part of this payment was given back.</p><?php endif; ?>
 <?php if (!$final && !$isPaid && !$free): ?><p class="muted xs mt cash-line"><?= icon('cash') ?>Cash or GCash at the counter.</p><?php endif; ?>
-<?php if ($points !== null && $status === 'picked_up' && $points['given'] > 0): ?><p class="small mt no-mb">You collected <?= e(\Tto\Loyalty\LoyaltyService::text($points['given'])) ?> with this order.</p>
-<?php elseif ($points !== null && !$final && $points['coming'] > 0): ?><p class="small mt no-mb">You'll collect <?= e(\Tto\Loyalty\LoyaltyService::text($points['coming'])) ?> when this order is paid and picked up.</p><?php endif; ?>
+<?php
+$k = $status === 'picked_up' ? 'given' : 'coming';
+$gives = $points !== null && $points[$k] > 0 ? [\Tto\Loyalty\LoyaltyService::text($points[$k])] : [];
+foreach ($stickers as $s) {
+    if ($s[$k] > 0) {
+        $gives[] = \Tto\Loyalty\LoyaltyService::stickerText($s[$k]) . ' for ' . $s['campaign'];
+    }
+}
+?>
+<?php if ($gives !== [] && $status !== 'cancelled'): ?><p class="small mt no-mb"><?= $status === 'picked_up' ? 'You collected ' : 'You\'ll collect ' ?><?= e(\Tto\Loyalty\Rules::listed($gives)) ?><?= $status === 'picked_up' ? ' with this order.' : ' when this order is paid and picked up.' ?></p><?php endif; ?>
 <?php if ($final && ($order['channel'] ?? 'website') !== 'pos'): ?><p class="muted xs no-mb">Pickup was <?= e($pickupWhen) ?>.</p><?php endif; ?>
 </div>
 <?php if ($canCancel): ?>

@@ -13,9 +13,10 @@ use Tto\Payment\PaymentService;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * The only place that changes points and uses or returns rewards (docs/modules/LOYALTY.md). It works out what an order should have
- * given by now and saves only the difference, so running it twice changes nothing. Rows are only added,
- * and a balance changes in the same save as its row.
+ * The only place that changes points, stickers and the rewards of full cards, and that uses or returns rewards
+ * (docs/modules/LOYALTY.md). It works out what an order should have given by now and saves only the
+ * difference, so running it twice changes nothing. Rows are only added, and a balance changes in the same
+ * save as its row. Every change of a card holds the lock on its points account.
  * Locks: the order, its items, its payment, then the points account, before the first plain read.
  */
 final class LoyaltyService
@@ -24,6 +25,8 @@ final class LoyaltyService
 
     /** Customers see these on their Rewards page. */
     public const REASONS = ['missing' => 'Points missing from an order', 'apology' => 'Sorry for a problem', 'mistake' => 'Points given by mistake', 'undo' => 'Undoing an earlier correction'];
+
+    public const STICKER_REASONS = ['missing' => 'Stickers missing from an order', 'apology' => 'Sorry for a problem', 'mistake' => 'Stickers given by mistake', 'undo' => 'Undoing an earlier correction'];
 
     /** What an order itself gave and lost. */
     private const FROM_ORDER = "('collected', 'taken_back')";
@@ -73,13 +76,19 @@ final class LoyaltyService
         if ($o === null) {
             return;
         }
-        $points = $o['should'] - $o['given'];
-        if ($points === 0 || $points < 0 && $cause === null) {
-            return; // a difference nobody caused is reported by Reconciliation, never corrected here
+        // Less than it gave, without a cause, is reported by Reconciliation and never corrected here.
+        $differs = static fn (array $x): bool => $x['should'] > $x['given'] || $x['should'] < $x['given'] && $cause !== null;
+        $stickers = array_filter(self::stickersFrom($orderId), $differs);
+        $a = $differs($o) || $stickers !== [] ? self::lockAccount($pdo, $o['customer_id']) : null;
+        if ($a === null) {
+            return;
         }
-        $a = self::lockAccount($pdo, $o['customer_id']);
-        if ($a !== null) {
-            self::write($pdo, $a, $points > 0 ? 'collected' : 'taken_back', $points, $points > 0 ? 'payment:' . $o['payment_id'] : (string) $cause, $by, $orderId);
+        $row = static fn (int $n): array => $n > 0 ? ['collected', $n, 'payment:' . $o['payment_id']] : ['taken_back', $n, (string) $cause];
+        if ($differs($o)) {
+            self::write($pdo, $a, ...[...$row($o['should'] - $o['given']), $by, $orderId]);
+        }
+        foreach ($stickers as $s) {
+            self::writeStickers($pdo, $s['enrollment_id'], ...[...$row($s['should'] - $s['given']), $by, $orderId]);
         }
     }
 
@@ -89,8 +98,52 @@ final class LoyaltyService
      */
     public static function order(int $orderId): ?array
     {
+        $o = self::read($orderId);
+        if ($o === null || ($rules = Rules::find((int) $o['loyalty_rules_id'])) === null) {
+            return null;
+        }
+        $off = $o['reward'] === null ? 0 : min((int) $o['discount'], (int) array_sum(array_column($o['items'], 'line_total')));
+        $points = Rules::points($rules, self::collecting($rules, $o['items']), $o['paid'] ? (int) $o['refunded_freely'] : 0, $o['kept'], self::offCollecting($rules, $o['items'], $off, $o['reward']['order_item_id'] ?? null));
+        return ['customer_id' => (int) $o['customer_id'], 'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'], 'given' => (int) $o['given']] + self::byNow($o, $points);
+    }
+
+    /**
+     * The same for stickers: one for each campaign the order counts for.
+     * @return list<array{enrollment_id:int, campaign:string, given:int, should:int, coming:int}>
+     */
+    public static function stickersFrom(int $orderId): array
+    {
+        $o = self::read($orderId);
+        if ($o === null || $o['campaign_ids'] === '') {
+            return [];
+        }
+        $s = Db::pdo()->prepare('SELECT e.id, e.campaign_id, (SELECT COALESCE(SUM(t.stickers), 0) FROM sticker_transactions t WHERE t.enrollment_id = e.id AND t.order_id = ? AND t.kind IN ' . self::FROM_ORDER . ') AS given
+            FROM campaign_enrollments e JOIN loyalty_accounts a ON a.id = e.account_id WHERE a.customer_id = ? AND FIND_IN_SET(e.campaign_id, ?) ORDER BY e.id');
+        $s->execute([$orderId, $o['customer_id'], $o['campaign_ids']]);
+        return array_map(static function (array $e) use ($o): array {
+            $c = Campaigns::find((int) $e['campaign_id']);
+            return ['enrollment_id' => (int) $e['id'], 'campaign' => (string) $c['name'], 'given' => (int) $e['given']] + self::byNow($o, Campaigns::stickers($c, $o['items'], $o['kept'], $o['reward']['order_item_id'] ?? null));
+        }, $s->fetchAll());
+    }
+
+    /** @param array<string,mixed> $o from read() @param int $worth what the order is worth now @return array{should:int, coming:int} */
+    private static function byNow(array $o, int $worth): array
+    {
+        return [
+            'should' => $o['paid'] && $o['status'] === 'picked_up' ? $worth : 0,
+            'coming' => $o['status'] === 'cancelled' || $o['payment_status'] === 'refunded' ? 0 : $worth,
+        ];
+    }
+
+    /**
+     * An order that can collect, with 'items' still on it, 'reward' while it's used, whether it is 'paid', and
+     * 'kept', the centavos the café keeps, or would.
+     * @return array<string,mixed>|null
+     */
+    private static function read(int $orderId): ?array
+    {
         $s = Db::pdo()->prepare(
-            'SELECT o.customer_id, o.status, o.payment_status, o.total, o.discount, o.loyalty_rules_id, p.id AS payment_id, p.amount_centavos,
+            'SELECT o.id, o.customer_id, o.status, o.payment_status, o.total, o.discount, o.loyalty_rules_id, o.campaign_ids, p.id AS payment_id, p.amount_centavos,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id AND r.order_item_id IS NULL) AS refunded_freely,
                 (SELECT COALESCE(SUM(t.points), 0) FROM loyalty_transactions t WHERE t.order_id = o.id AND t.kind IN ' . self::FROM_ORDER . ') AS given
@@ -99,24 +152,15 @@ final class LoyaltyService
         );
         $s->execute([$orderId]);
         $o = $s->fetch();
-        if (!$o || ($rules = Rules::find((int) $o['loyalty_rules_id'])) === null) {
+        if (!$o) {
             return null;
         }
-        $items = Db::pdo()->prepare("SELECT id AS `key`, category_id, line_total FROM order_items WHERE order_id = ? AND NOT prep_status <=> 'cancelled'");
+        $items = Db::pdo()->prepare("SELECT id AS `key`, category_id, quantity, line_total FROM order_items WHERE order_id = ? AND NOT prep_status <=> 'cancelled'");
         $items->execute([$orderId]);
-        $items = $items->fetchAll();
         $used = (int) $o['discount'] > 0 ? self::rewardOn($orderId) : null;
-        $off = $used !== null && $used['status'] === 'used' ? min((int) $o['discount'], (int) array_sum(array_column($items, 'line_total'))) : 0;
         $paid = in_array($o['payment_status'], PaymentService::HOLDS_MONEY, true) && $o['payment_id'] !== null;
-        $money = $paid ? (int) $o['amount_centavos'] - (int) $o['refunded'] : (int) $o['total'] * 100;
-        $points = Rules::points($rules, self::collecting($rules, $items), $paid ? (int) $o['refunded_freely'] : 0, $money, self::offCollecting($rules, $items, $off, $used['order_item_id'] ?? null));
-        return [
-            'customer_id' => (int) $o['customer_id'],
-            'payment_id' => $o['payment_id'] === null ? null : (int) $o['payment_id'],
-            'given' => (int) $o['given'],
-            'should' => $paid && $o['status'] === 'picked_up' ? $points : 0,
-            'coming' => $o['status'] === 'cancelled' || $o['payment_status'] === 'refunded' ? 0 : $points,
-        ];
+        return $o + ['items' => $items->fetchAll(), 'reward' => $used !== null && $used['status'] === 'used' ? $used : null, 'paid' => $paid,
+            'kept' => $paid ? (int) $o['amount_centavos'] - (int) $o['refunded'] : (int) $o['total'] * 100];
     }
 
     /** What a cart would give under today's rules. @param array{lines: list<array<string,mixed>>, total:int} $cart from Cart::price() */
@@ -125,6 +169,15 @@ final class LoyaltyService
         $rules = Rules::current();
         $lines = array_filter($cart['lines'], static fn (array $l): bool => $l['problem'] === null);
         return Rules::points($rules, self::collecting($rules, $lines), 0, $cart['total'] * 100, self::offCollecting($rules, $lines, $cart['discount'], $cart['reward']['key'] ?? null));
+    }
+
+    /** The stickers a cart would give now. @param array<string,mixed> $cart from Cart::price() @return list<array{campaign:string, coming:int}> */
+    public static function stickersForCart(array $cart, int $customerId): array
+    {
+        $s = Db::pdo()->prepare('SELECT id FROM loyalty_accounts WHERE customer_id = ?');
+        $s->execute([$customerId]);
+        $lines = array_filter($cart['lines'], static fn (array $l): bool => $l['problem'] === null);
+        return array_map(static fn (array $c): array => ['campaign' => (string) $c['name'], 'coming' => Campaigns::stickers($c, $lines, $cart['total'] * 100, $cart['reward']['key'] ?? null)], Campaigns::collecting((int) $s->fetchColumn()));
     }
 
     /**
@@ -157,8 +210,8 @@ final class LoyaltyService
     }
 
     /**
-     * Uses a reward on an order that was just made, in the same transaction, and takes its points. The
-     * customer's code ends with it.
+     * Uses a reward on an order that was just made, in the same transaction, and takes its points or its full
+     * card. The customer's code ends with it.
      * @param array<string,mixed> $a from lockAccount(), with enough points @param array<string,mixed> $r 'reward' from Rewards::apply(), without a problem
      * @param ?int $itemId the order item a free item reward pays for
      */
@@ -167,20 +220,24 @@ final class LoyaltyService
         if (!$pdo->inTransaction() || $r['problem'] !== null || self::usable($a) < $r['points']) {
             throw new \LogicException('A reward is checked first and used with its order.');
         }
-        $pdo->prepare('INSERT INTO reward_redemptions (branch_id, order_id, account_id, reward_id, order_item_id, name, kind, points, amount, discount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([Branch::currentId(), $orderId, $a['id'], $r['id'], $itemId, $r['name'], $r['kind'], $r['points'], $r['amount'], $r['discount'], PaymentService::now()]);
+        $pdo->prepare('INSERT INTO reward_redemptions (branch_id, order_id, account_id, reward_id, sticker_reward_id, order_item_id, name, kind, points, amount, discount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([Branch::currentId(), $orderId, $a['id'], $r['id'], $r['card'], $itemId, $r['name'], $r['kind'], $r['points'], $r['amount'], $r['discount'], PaymentService::now()]);
         $id = (int) $pdo->lastInsertId();
-        self::write($pdo, $a, 'used', -$r['points'], "used:$id", $by, $orderId);
+        if ($r['card'] === null) {
+            self::write($pdo, $a, 'used', -$r['points'], "used:$id", $by, $orderId);
+        } elseif (!self::setCard($pdo, $r['card'], 'ready', 'used')) {
+            throw new \LogicException('Only a full card gives its reward.');
+        }
         $pdo->prepare('DELETE FROM reward_codes WHERE account_id = ?')->execute([$a['id']]);
-        Audit::recordAs($by->type, $by->id, 'reward.used', 'order', $orderId, ['reward' => $r['name'], 'points' => $r['points'], 'pesos' => $r['discount'], 'source' => $by->source]);
+        Audit::recordAs($by->type, $by->id, 'reward.used', 'order', $orderId, ['reward' => $r['name'], 'points' => $r['points'], 'card' => $r['card'], 'pesos' => $r['discount'], 'source' => $by->source]);
     }
 
     /**
      * Ends the reward on an order that is cancelled, refunded in full, or lost its free item, and gives the
-     * points back. When the customer account was deleted, nothing is left to give them to. Asking again changes
+     * points or the full card back. When the customer account was deleted, nothing is left to give them to. Asking again changes
      * nothing. Call it while the order is locked, after lockFor().
      * @param ?int $paymentId the payment that stands, when the free item is taken off a paid order
-     * @return bool whether the points went back
+     * @return bool whether the customer got something back
      */
     public static function returnReward(\PDO $pdo, int $orderId, Actor $by, ?int $paymentId = null): bool
     {
@@ -193,10 +250,14 @@ final class LoyaltyService
         $a = $s->fetch();
         $open = $a['closed_at'] === null;
         $pdo->prepare('UPDATE reward_redemptions SET status = ?, returned_at = ?, returned_payment_id = ? WHERE id = ?')->execute([$open ? 'returned' : 'lost', PaymentService::now(), $paymentId, $used['id']]);
-        if ($open) {
+        if ($used['sticker_reward_id'] !== null) {
+            $card = (int) $used['sticker_reward_id'];
+            self::setCard($pdo, $card, 'used', $open ? 'ready' : 'closed');
+            self::fillCards($pdo, (int) $pdo->query("SELECT enrollment_id FROM sticker_rewards WHERE id = $card")->fetchColumn()); // it may have lost a sticker since
+        } elseif ($open) {
             self::write($pdo, $a, 'returned', (int) $used['points'], 'returned:' . $used['id'], $by, $orderId);
         }
-        Audit::recordAs($by->type, $by->id, 'reward.returned', 'order', $orderId, ['reward' => $used['name'], 'points' => $open ? (int) $used['points'] : 0, 'source' => $by->source]);
+        Audit::recordAs($by->type, $by->id, 'reward.returned', 'order', $orderId, ['reward' => $used['name'], 'points' => $open ? (int) $used['points'] : 0, 'card' => $used['sticker_reward_id'], 'source' => $by->source]);
         return $open;
     }
 
@@ -243,9 +304,78 @@ final class LoyaltyService
         }));
     }
 
+    /** The customer joins a campaign: orders placed from now on count. Joining again changes nothing. @return array{ok: bool, message: string} */
+    public static function join(int $customerId, int $campaignId): array
+    {
+        $no = static fn (string $m): array => ['ok' => false, 'message' => $m];
+        $seen = Campaigns::find($campaignId);
+        if ($seen === null) {
+            return $no("This campaign isn't open any more.");
+        }
+        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($customerId, $campaignId, $seen, $no): array {
+            Rewards::lock($pdo, $seen['reward_id']);
+            Campaigns::lock($pdo, $campaignId);
+            $a = self::lockAccount($pdo, $customerId);
+            $c = Campaigns::find($campaignId);
+            $s = $pdo->prepare('SELECT 1 FROM campaign_enrollments WHERE campaign_id = ? AND account_id = ?');
+            $s->execute([$campaignId, $a['id'] ?? 0]);
+            if ($s->fetchColumn()) {
+                return ['ok' => true, 'message' => "You've joined {$c['name']}."];
+            }
+            if ($a === null || !in_array($c['state'], ['running', 'coming'], true)) {
+                return $no("This campaign isn't open any more.");
+            }
+            if ($c['reward_id'] !== $seen['reward_id']) {
+                return $no('This campaign was just changed. Check it, then join again.');
+            }
+            $pdo->prepare('INSERT INTO campaign_enrollments (campaign_id, account_id, joined_at) VALUES (?, ?, ?)')->execute([$campaignId, $a['id'], PaymentService::now()]);
+            return ['ok' => true, 'message' => "You've joined {$c['name']}. " . ($c['state'] === 'coming' ? 'Orders placed from ' . Campaigns::day($c['first_day']) . ' count.' : 'Your next order counts.')];
+        }));
+    }
+
+    /**
+     * A manager adds or removes stickers, at most one card of them. It can't take the stickers below zero.
+     * @param int $stickers below zero to remove @param string $key one per form, so sending it twice counts once
+     * @return array{ok: bool, message: string}
+     */
+    public static function correctStickers(int $customerId, int $enrollmentId, int $stickers, string $reason, string $key, int $userId): array
+    {
+        $no = static fn (string $m): array => ['ok' => false, 'message' => $m];
+        if (!isset(self::STICKER_REASONS[$reason])) {
+            return $no('Choose a reason.');
+        }
+        if (!preg_match('/^[0-9a-f]{32}$/', $key)) {
+            return $no('Please try again. Nothing was saved.');
+        }
+        return OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($customerId, $enrollmentId, $stickers, $reason, $key, $userId, $no): array {
+            if (self::lockAccount($pdo, $customerId) === null) {
+                return $no('That account was deleted. Nothing was saved.');
+            }
+            $c = array_column(Campaigns::cards($customerId, true), null, 'enrollment_id')[$enrollmentId] ?? null;
+            if ($c === null) {
+                return $no('Choose the campaign.');
+            }
+            if ($stickers === 0 || abs($stickers) > $c['needed']) {
+                return $no("Enter 1 to {$c['needed']} stickers.");
+            }
+            $same = $pdo->prepare('SELECT 1 FROM sticker_transactions WHERE enrollment_id = ? AND source_key = ?');
+            $same->execute([$enrollmentId, "correction:$key"]);
+            if ($same->fetchColumn()) {
+                return ['ok' => true, 'message' => 'The correction is saved.']; // the same form sent twice
+            }
+            $now = $c['stickers'] + $stickers;
+            if ($stickers < 0 && $now < 0) {
+                return $no($c['stickers'] > 0 ? 'There are ' . self::stickerText($c['stickers']) . ", so you can't remove more than that." : 'There are no stickers to remove.');
+            }
+            self::writeStickers($pdo, $enrollmentId, 'corrected', $stickers, "correction:$key", new Actor('team', $userId, 'owner_area'), null, $reason);
+            Audit::recordAs('team', $userId, 'stickers.corrected', 'campaign_enrollment', $enrollmentId, ['campaign' => $c['name'], 'stickers' => $stickers, 'reason' => $reason, 'total' => $now]);
+            return ['ok' => true, 'message' => self::stickerText(abs($stickers)) . ($stickers > 0 ? ' added.' : ' removed.') . ' That makes ' . self::stickerText($now) . ' in all for ' . $c['name'] . '.'];
+        }));
+    }
+
     /**
      * Ends the points account of a customer who is being deleted, in the same transaction, with their reward
-     * code. The rows stay, without a name, and can't be reached from a new account. Rewards on open orders
+     * code, sticker cards and unused card rewards. The rows stay, without a name, and can't be reached from a new account. Rewards on open orders
      * stay on them.
      */
     public static function close(\PDO $pdo, int $customerId, Actor $by): void
@@ -255,6 +385,14 @@ final class LoyaltyService
             return;
         }
         $pdo->prepare('DELETE FROM reward_codes WHERE account_id = ?')->execute([$a['id']]);
+        $s = $pdo->prepare('SELECT id, stickers FROM campaign_enrollments WHERE account_id = ? ORDER BY id');
+        $s->execute([$a['id']]);
+        foreach ($s->fetchAll() as $e) {
+            $pdo->prepare("UPDATE sticker_rewards SET status = 'closed', changed_at = ? WHERE enrollment_id = ? AND status IN ('ready', 'withdrawn')")->execute([PaymentService::now(), $e['id']]);
+            if ((int) $e['stickers'] !== 0) {
+                self::writeStickers($pdo, (int) $e['id'], 'closed', -(int) $e['stickers'], 'closed', $by);
+            }
+        }
         self::expire($pdo, $a);
         if ($a['balance'] !== 0) {
             self::write($pdo, $a, 'closed', -$a['balance'], 'closed:' . $a['id'], $by);
@@ -290,7 +428,16 @@ final class LoyaltyService
         return $s->fetchAll();
     }
 
-    /** A row in plain words. @param array<string,mixed> $t from rows() */
+    /** The same for stickers, with the 'campaign'. @return list<array<string,mixed>> 'points' is the number of stickers */
+    public static function stickerRows(int $accountId, int $page = 1): array
+    {
+        $s = Db::pdo()->prepare('SELECT t.kind, t.stickers AS points, t.reason, t.created_at, c.name AS campaign, o.order_number, o.public_token, u.name AS actor_name FROM sticker_transactions t JOIN campaign_enrollments e ON e.id = t.enrollment_id JOIN sticker_campaigns c ON c.id = e.campaign_id
+            LEFT JOIN orders o ON o.id = t.order_id LEFT JOIN users u ON u.id = t.actor_id AND t.actor_type = \'team\' WHERE e.account_id = ? ORDER BY t.id DESC LIMIT ' . (self::PAGE + 1) . ' OFFSET ' . max(0, $page - 1) * self::PAGE);
+        $s->execute([$accountId]);
+        return $s->fetchAll();
+    }
+
+    /** A row in plain words. @param array<string,mixed> $t from rows() or stickerRows() */
     public static function label(array $t): string
     {
         return match ($t['kind']) {
@@ -298,7 +445,7 @@ final class LoyaltyService
             'used' => 'Used for ' . ($t['reward_name'] ?? 'a reward'),
             'returned' => 'Returned: ' . ($t['reward_name'] ?? 'a reward'),
             'taken_back' => 'Taken back, because money was returned',
-            'corrected' => ((int) $t['points'] > 0 ? 'Added' : 'Removed') . ' by the café: ' . mb_strtolower(self::REASONS[$t['reason']] ?? 'correction'),
+            'corrected' => ((int) $t['points'] > 0 ? 'Added' : 'Removed') . ' by the café: ' . mb_strtolower((isset($t['campaign']) ? self::STICKER_REASONS : self::REASONS)[$t['reason']] ?? 'correction'),
             'expired' => 'Expired',
             'closed' => 'Account closed',
         };
@@ -308,6 +455,12 @@ final class LoyaltyService
     public static function text(int $points): string
     {
         return number_format($points) . (abs($points) === 1 ? ' point' : ' points');
+    }
+
+    /** "1 sticker", "8 stickers" */
+    public static function stickerText(int $stickers): string
+    {
+        return $stickers . (abs($stickers) === 1 ? ' sticker' : ' stickers');
     }
 
     /** Writes off balances past their last day. Runs when a team member signs in (no cron on the hosting plan). @return int accounts */
@@ -332,6 +485,70 @@ final class LoyaltyService
         return array_map(static fn (array $r): array => array_map('intval', $r), Db::pdo()->query(
             'SELECT a.id, a.balance, COALESCE(SUM(t.points), 0) AS `rows` FROM loyalty_accounts a LEFT JOIN loyalty_transactions t ON t.account_id = a.id GROUP BY a.id, a.balance HAVING a.balance <> `rows` ORDER BY a.id'
         )->fetchAll());
+    }
+
+    /** Sticker cards that don't match their rows, their number of stickers or the orders they were used on. It only reports. @return list<string> */
+    public static function cardMismatches(): array
+    {
+        $out = [];
+        $all = Db::pdo()->query("SELECT e.id, e.stickers, c.needed, c.most_cards, (SELECT COALESCE(SUM(t.stickers), 0) FROM sticker_transactions t WHERE t.enrollment_id = e.id) AS `rows`,
+                (SELECT COUNT(*) FROM sticker_rewards w WHERE w.enrollment_id = e.id AND w.status = 'ready') AS ready, (SELECT COUNT(*) FROM sticker_rewards w WHERE w.enrollment_id = e.id AND w.status = 'used') AS used,
+                (SELECT COUNT(*) FROM reward_redemptions d JOIN sticker_rewards w ON w.id = d.live_sticker_reward_id WHERE w.enrollment_id = e.id) AS on_orders
+            FROM campaign_enrollments e JOIN sticker_campaigns c ON c.id = e.campaign_id ORDER BY e.id");
+        foreach ($all as $e) {
+            [$id, $stickers, $needed, $most, $rows, $ready, $used, $onOrders] = array_map('intval', array_values($e));
+            $should = self::readyCards($stickers, $needed, $most, $used);
+            $stickers === $rows || $out[] = "Sticker card $id: it has " . self::stickerText($stickers) . ", but its rows add up to $rows.";
+            $ready === $should || $out[] = "Sticker card $id: rewards to use are $ready, but should be $should.";
+            $used === $onOrders || $out[] = "Sticker card $id: rewards marked as used are $used, but on orders there are $onOrders.";
+        }
+        return $out;
+    }
+
+    /** How many full cards still have their reward to use. */
+    private static function readyCards(int $stickers, int $needed, int $most, int $used): int
+    {
+        return max(0, min($most, intdiv(max(0, $stickers), $needed)) - $used);
+    }
+
+    /** Adds one row and changes the stickers and cards with it. Call it while the points account is locked. */
+    private static function writeStickers(\PDO $pdo, int $enrollmentId, string $kind, int $stickers, string $sourceKey, Actor $by, ?int $orderId = null, ?string $reason = null): void
+    {
+        $pdo->prepare('INSERT INTO sticker_transactions (enrollment_id, branch_id, order_id, kind, stickers, reason, source_key, actor_type, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$enrollmentId, Branch::currentId(), $orderId, $kind, $stickers, $reason, $sourceKey, $by->type, $by->type === 'team' ? $by->id : null, PaymentService::now()]);
+        $pdo->prepare('UPDATE campaign_enrollments SET stickers = stickers + ? WHERE id = ?')->execute([$stickers, $enrollmentId]);
+        self::fillCards($pdo, $enrollmentId);
+    }
+
+    /**
+     * Gives each full card its reward once, and withdraws an unused one when stickers are missing. A used
+     * reward stays used, so missing stickers come off the next card.
+     */
+    private static function fillCards(\PDO $pdo, int $enrollmentId): void
+    {
+        $e = $pdo->query("SELECT e.stickers, c.needed, c.most_cards FROM campaign_enrollments e JOIN sticker_campaigns c ON c.id = e.campaign_id WHERE e.id = $enrollmentId")->fetch();
+        $cards = $pdo->query("SELECT id, status FROM sticker_rewards WHERE enrollment_id = $enrollmentId ORDER BY card_number")->fetchAll();
+        $with = static fn (string $status): array => array_values(array_map(static fn (array $c): int => (int) $c['id'], array_filter($cards, static fn (array $c): bool => $c['status'] === $status)));
+        [$ready, $withdrawn] = [$with('ready'), $with('withdrawn')];
+        $more = self::readyCards((int) $e['stickers'], (int) $e['needed'], (int) $e['most_cards'], count($with('used'))) - count($ready);
+        for (; $more < 0; $more++) {
+            self::setCard($pdo, (int) array_pop($ready), 'ready', 'withdrawn');
+        }
+        for ($next = count($cards) + 1; $more > 0; $more--) {
+            if ($withdrawn !== []) {
+                self::setCard($pdo, array_shift($withdrawn), 'withdrawn', 'ready');
+                continue;
+            }
+            $pdo->prepare("INSERT INTO sticker_rewards (enrollment_id, card_number, status, created_at, changed_at) VALUES (?, ?, 'ready', ?, ?)")->execute([$enrollmentId, $next++, PaymentService::now(), PaymentService::now()]);
+        }
+    }
+
+    /** @return bool false when the card wasn't $from any more */
+    private static function setCard(\PDO $pdo, int $id, string $from, string $to): bool
+    {
+        $u = $pdo->prepare('UPDATE sticker_rewards SET status = ?, changed_at = ? WHERE id = ? AND status = ?');
+        $u->execute([$to, PaymentService::now(), $id, $from]);
+        return $u->rowCount() === 1;
     }
 
     private static function expireNow(int $customerId): void
