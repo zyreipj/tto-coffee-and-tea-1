@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built and tested locally, waiting for approval:** see [Result of Part B](#result-of-part-b-25-dec-2026). Parts C to E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). Parts C to E are not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -310,13 +310,13 @@ Two existing tests are touchy, with or without Part A. Several privacy tests loo
 
 ## Result of Part B, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waiting for the Owner's approval.** Parts C to E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`e899999`, `45b6daa`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Parts C to E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** the pages Items and groups, and Preparation times; the top five items and the groups on the overview.
 - **The migration `0027_add_report_fields` only adds indexes.** Phase 7 (`0024`) already added `order_items.category_id` and saves it with each new line. Undoing `0027` leaves that column, because points use it. Undoing and upgrading again is tested.
 - **Full suite:** 223 passed, 0 failed, 0 skipped (7 new, in `VisitorReportItemsTest.php`), run in ten parts at the same time, each on its own throwaway database.
 - **Everything adds up.** In the worked example, the made-up month and a generated year, the items and the groups each add up to gross sales exactly.
-- **Speed,** with a year of generated orders (100 a day), measured locally. **A full year of preparation times is slower than the plan's 2 seconds.** Its queries were rewritten once (5.6 seconds before); nothing else was added.
+- **Speed,** with a year of generated orders (100 a day), measured locally. **A full year of preparation times is slower than the plan's 2 seconds.** Its queries were rewritten once (5.6 seconds before); nothing else was added. The Owner was told before approving and asked for no change.
 
 | | Year | Month | Day |
 |---|---|---|---|
