@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Proposed]** It waits for the Owner's approval. Nothing is built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. Nothing is built yet.
 
 ## Objective
 

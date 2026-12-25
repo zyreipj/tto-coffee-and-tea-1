@@ -2,13 +2,13 @@
 
 Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has a plan that waits for approval. Each has its plan and result in [phases/](phases/).
+- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan and isn't built yet. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
-- **Phase 8** (messages and referrals): plan written, **not approved**, nothing built: [phases/PHASE-8.md](phases/PHASE-8.md). Part A messages in the account, Part B referrals, Part C news and emails (optional).
+- **Phase 8** (messages and referrals): plan approved, nothing built: [phases/PHASE-8.md](phases/PHASE-8.md). Part A messages in the account, Part B referrals, Part C news and emails (last, emails switched off).
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves the Phase 8 plan, with its 5 decisions and 11 questions. Then record it in the decision log and build Part A in a new session. Build nothing before that. The next free migration number is 0030.
+- **Next step:** build Phase 8 Part A (messages in the account) in a new session, then stop for the Owner's approval before Part B. The next free migration number is 0030.
 
 ## Waiting on the Owner
 
@@ -17,7 +17,7 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
 4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
 5. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
-6. The Phase 8 plan. Only questions 9 to 11 there (real emails, consent wording, DTI) block real use; none blocks building.
+6. Before real use of Phase 8: the mailbox and daily limit for real emails, the consent and privacy wording, and DTI on the invitation offer (questions 9 to 11 in its plan).
 
 ## Warnings
 

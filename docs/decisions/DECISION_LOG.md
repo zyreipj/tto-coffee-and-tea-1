@@ -144,3 +144,22 @@ Before real use: ask DTI about a promotion permit, and the accountant about rewa
 ## 25 Dec 2026: Phase 9 Part A approved
 
 "Approve Part A", by the Owner in chat. **[Confirmed / Approved]** The sales report and overview are approved with the choices listed in the [result](../phases/PHASE-9.md). A full year's report takes about 3 seconds locally instead of the plan's 2. This was reported with the request for approval, and no change was asked for. The items under "Not checked" there stay open. Parts B to E are not built.
+
+## 25 Dec 2026: Phase 8 plan approved
+
+"Approve all", by the Owner in chat. **[Confirmed / Approved]** The [Phase 8 plan](../phases/PHASE-8.md) with its five proposals:
+
+- **Order messages:** one line for each order that always shows its latest state.
+- **Reward for inviting a friend:** points for both, in the same records as other points.
+- **When it is given:** when the friend's first order that counts is paid and picked up. It is taken back after a refund.
+- **Deleting an account and starting again:** when a rewarded friend deletes their account, a scrambled code of the email address is kept for 12 months, only to refuse a second reward. The privacy page and delete page will say so.
+- **News and emails (Part C):** built last, with emails switched off.
+
+The eleven suggested settings are approved as demo defaults, not café policy:
+
+- **Inviting:** 50 points each, for a new account with a first order of ₱200 or more within 30 days. The customer who invites has bought before, and at most 5 friends a month are rewarded. Invitations start switched off.
+- **Messages:** about points and stickers on, news and optional emails off. Reminders 14 days before points expire and 7 days before a campaign or full card ends. Messages are kept for 12 months.
+- **News:** only the owner writes and sends it.
+- **Not built:** birthday gifts, and a screen in the café with the numbers that are ready.
+
+Before real use: the mailbox and daily limit for real emails, the consent and privacy wording, and DTI on the invitation offer.
