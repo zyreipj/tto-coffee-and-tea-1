@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d-25-dec-2026). **Part E is built and tested locally, and waits for approval:** see [Result of Part E](#result-of-part-e-25-dec-2026).
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d-25-dec-2026). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e-25-dec-2026).
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -427,7 +427,7 @@ Built and committed on `dineflow` (`552f1f1`). **[Confirmed / Approved]** by the
 
 ## Result of Part E, 25 Dec 2026
 
-Built and committed on `dineflow` (`befd1b5`). **Waiting for the Owner's approval.** It is the last part of Phase 9. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`befd1b5`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. It is the last part, so Phase 9 is finished. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** the page Discounts and loyalty (`/admin/reports/loyalty`) for the owner and managers, a panel with the same figures on the overview, and a fifth file for a spreadsheet, for the owner only.
 - **No migration.** The tables of Phase 7 have what is needed, and `0030` stays free.
