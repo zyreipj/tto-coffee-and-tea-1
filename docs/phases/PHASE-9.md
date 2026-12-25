@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built and tested locally, not approved yet:** see [Result of Part D](#result-of-part-d-25-dec-2026). Part E is not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d-25-dec-2026). Part E is not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -380,7 +380,7 @@ Built and committed on `dineflow` (`765845c`). **[Confirmed / Approved]** by the
 
 ## Result of Part D, 25 Dec 2026
 
-Built and committed on `dineflow` (`552f1f1`). **Not approved yet.** Part E is not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`552f1f1`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Part E is not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** four files for a spreadsheet, for the owner only: sales by day, payments and refunds, items and groups, and preparation times. The buttons are on the report each file belongs to, for the days and branch shown there.
 - **The migration `0029_add_export_permission`** adds the permission `reports.export` for the owner. Undoing it removes the permission and keeps every record. Undoing and upgrading again is tested.

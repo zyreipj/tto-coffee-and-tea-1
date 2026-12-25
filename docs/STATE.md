@@ -5,18 +5,17 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
-- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built and tested locally, **waiting for the Owner's approval**. Part E is not built.
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E is not built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves Part D. Then build Part E (discounts and loyalty) in a new session, from the approved [plan](phases/PHASE-9.md).
+- **Next step:** build Phase 9 Part E (discounts and loyalty), the last part, in a new session, from the approved [plan](phases/PHASE-9.md). If it needs a migration, the next free number is 0030, with an undo script.
 
 ## Waiting on the Owner
 
-1. Approval of Phase 9 Part D (exports).
-2. Refund rules checked with the accountant or DTI before real use.
-3. The final privacy, terms and order policy wording (all marked drafts).
-4. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
-5. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
-6. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
+1. Refund rules checked with the accountant or DTI before real use.
+2. The final privacy, terms and order policy wording (all marked drafts).
+3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
+4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+5. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
 
 ## Warnings
 
