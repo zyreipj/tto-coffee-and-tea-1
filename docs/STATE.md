@@ -5,9 +5,9 @@ Updated 25 Dec 2026. History is in PROJECT-LOG.md.
 - **Status:** Phases 1 to 6 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
-- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built and tested locally, and **waits for the Owner's approval**. Parts D and E are not built.
+- **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Parts D and E are not built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves Part C. Then build Phase 9 Part D (exports) in a new session, from the approved [plan](phases/PHASE-9.md). Its migration needs the next free number (0029) and an undo script.
+- **Next step:** build Phase 9 Part D (exports) in a new session, from the approved [plan](phases/PHASE-9.md). Its migration needs the next free number (0029) and an undo script.
 
 ## Waiting on the Owner
 

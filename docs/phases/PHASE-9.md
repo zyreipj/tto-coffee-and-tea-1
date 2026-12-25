@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built and tested locally, and waits for approval:** see [Result of Part C](#result-of-part-c-25-dec-2026). Parts D and E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). Parts D and E are not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -346,7 +346,7 @@ Built and committed on `dineflow` (`e899999`, `45b6daa`). **[Confirmed / Approve
 
 ## Result of Part C, 25 Dec 2026
 
-Built and committed on `dineflow`. **Waiting for the Owner's approval.** Parts D and E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`765845c`). **[Confirmed / Approved]** by the Owner on 25 Dec 2026. Parts D and E are not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** the page Activity (`/admin/activity`), for the owner only, with a tab in the team menu and a link on the overview. All 57 kinds of record in the code have plain text, including the points, rewards and sticker records from Phase 7.
 - **The migration `0028_add_activity_permission`** adds the permission `activity.view` for the owner. Undoing it removes the permission and keeps every record. Undoing and upgrading again is tested.
