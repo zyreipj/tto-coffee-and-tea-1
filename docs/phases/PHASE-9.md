@@ -427,7 +427,7 @@ Built and committed on `dineflow` (`552f1f1`). **[Confirmed / Approved]** by the
 
 ## Result of Part E, 25 Dec 2026
 
-Built and committed on `dineflow` (`COMMIT`). **Waiting for the Owner's approval.** It is the last part of Phase 9. Nothing pushed or deployed, and `tto_local` was not upgraded.
+Built and committed on `dineflow` (`befd1b5`). **Waiting for the Owner's approval.** It is the last part of Phase 9. Nothing pushed or deployed, and `tto_local` was not upgraded.
 
 - **Built:** the page Discounts and loyalty (`/admin/reports/loyalty`) for the owner and managers, a panel with the same figures on the overview, and a fifth file for a spreadsheet, for the owner only.
 - **No migration.** The tables of Phase 7 have what is needed, and `0030` stays free.
