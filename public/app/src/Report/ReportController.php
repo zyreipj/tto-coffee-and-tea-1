@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tto\Report;
 
+use Tto\App;
 use Tto\Auth\Auth;
 use Tto\Branch;
 use Tto\Clock;
@@ -13,7 +14,10 @@ use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
 
-/** GET /admin/reports, /admin/reports/items and /admin/reports/preparation, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD. Read-only. */
+/**
+ * GET /admin/reports, /admin/reports/items and /admin/reports/preparation, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD,
+ * and POST /admin/reports/export for the files. Read-only, apart from the activity record of a download.
+ */
 final class ReportController
 {
     public static function sales(Request $req): Response
@@ -39,6 +43,31 @@ final class ReportController
     {
         [$period, $branches] = self::period($req);
         return Response::html(View::render('admin/report-preparation', ['title' => 'Preparation times', 'tab' => 'reports', 'period' => $period, 'branches' => $branches, 't' => PrepTimes::forPeriod($period)], 'layouts/app'));
+    }
+
+    /** One report as a file, with the period and branch of its page. With a wrong period there is no file: the page says what's wrong. */
+    public static function export(Request $req): Response
+    {
+        $report = $req->input('report');
+        if (!isset(Export::REPORTS[$report])) {
+            return App::notFound();
+        }
+        $asked = new Request('GET', '/admin/reports', [], ['from' => $req->input('from'), 'to' => $req->input('to'), 'branch' => $req->input('branch')], $req->ip);
+        [$period] = self::period($asked);
+        if (!Export::allowed($report, $period->branch)) {
+            return App::forbidden();
+        }
+        if ($period->problem !== null) {
+            $page = match (Export::REPORTS[$report][1]) {
+                'items' => self::items($asked),
+                'preparation' => self::preparation($asked),
+                default => self::sales($asked),
+            };
+            $page->status = 422;
+            return $page;
+        }
+        $file = Export::file($report, $period);
+        return new Response($file['body'], 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="' . $file['name'] . '"', 'Cache-Control' => 'no-store']);
     }
 
     /** @return array{Period, array<int,string>} the period asked for, and the branches to choose from */

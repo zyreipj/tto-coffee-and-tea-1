@@ -91,10 +91,9 @@ function addsUp(Period $p, string $what = ''): array
     return $s;
 }
 
-check('REPORTS, THE WORKED EXAMPLE of the approved plan, with the amounts typed in by hand', function () {
-    if (!useTestDatabase()) {
-        return 'skip';
-    }
+/** The two days of the worked example in the plan. @return int who sold everything */
+function workedExample(): int
+{
     $me = posSession();
     foreach (['Butter Croissant' => 300, 'Classic Cinnamon Roll' => 250, 'Caramel Macchiato' => 120, 'Matcha Latte' => 80, 'Classic Spanish Latte' => 330, 'Café Americano' => 90] as $name => $price) {
         setPrice('products', $name, $price);
@@ -113,7 +112,14 @@ check('REPORTS, THE WORKED EXAMPLE of the approved plan, with the amounts typed 
     same(true, OrderService::changeStatus($o, 'new', 'cancelled', 'team', $me, 'orders_screen', 'An item ran out')['ok']);
     Clock::fix(manila('2026-12-02 09:00'));
     same(true, PaymentService::refund(paymentOf($first), 10000, 'quality', '', true, aKey(), $me)['ok']);
+    return $me;
+}
 
+check('REPORTS, THE WORKED EXAMPLE of the approved plan, with the amounts typed in by hand', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = workedExample();
     foreach ([
         // gross, discounts, sales, refunds, net, paid orders, cash and GCash after refunds, average, voids, voided, cancelled
         ['2026-12-01', '2026-12-01', [100000, 0, 100000, 0, 100000, 4, 42000, 58000, 25000, 1, 33000, 1]],
@@ -215,10 +221,9 @@ check('REPORTS, MIDNIGHT: a payment, an order and a refund at 23:59:59 and at 00
     Clock::fix(null);
 });
 
-check('REPORTS, A WHOLE MONTH with every kind of case adds up in every direction, and the check finds nothing', function () {
-    if (!useTestDatabase()) {
-        return 'skip';
-    }
+/** November 2026 with every kind of case, and the first two days of December. @return int who sold everything */
+function wholeMonth(): int
+{
     [$me, $ana] = rewardSession(500);
     givePoints($ana, $me, 500);
     $pay = static fn (int $o): int => paymentOf($o);
@@ -273,6 +278,14 @@ check('REPORTS, A WHOLE MONTH with every kind of case adds up in every direction
     same(true, PaymentService::refundItem($pay($free), itemOf($free, 'Caramel Macchiato'), orderVersion($free), 'unavailable', true, aKey(), $me)['ok']);
 
     Clock::fix(manila('2026-12-02 12:00'));
+    return $me;
+}
+
+check('REPORTS, A WHOLE MONTH with every kind of case adds up in every direction, and the check finds nothing', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = wholeMonth();
     $month = between('2026-11-01', '2026-11-30');
     same([], Reconciliation::forPeriod(between('2026-11-01', '2026-12-02')), 'everything matches');
     $s = addsUp($month, 'November');

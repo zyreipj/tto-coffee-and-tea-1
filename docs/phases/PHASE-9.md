@@ -1,6 +1,6 @@
 # Phase 9: Dashboard, reports and activity records
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). Parts D and E are not built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all three decisions on how it works and all five suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a-25-dec-2026). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b-25-dec-2026). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c-25-dec-2026). **Part D is built and tested locally, not approved yet:** see [Result of Part D](#result-of-part-d-25-dec-2026). Part E is not built.
 
 **Phase 7 is finished.** As in its approved [plan](PHASE-7.md), ₱0 orders (fully covered by a reward) are counted on their own and left out of the average order. The definitions below say so since Part A. If Phase 7 has already added `order_items.category_id`, Part B skips it.
 
@@ -377,3 +377,50 @@ Built and committed on `dineflow` (`765845c`). **[Confirmed / Approved]** by the
 - A real phone or tablet, a screen reader, and browsers other than the built-in one.
 - Hostinger: speed there may differ.
 - `tto_local`: the page wasn't opened on it, and it needs `0028` first.
+
+## Result of Part D, 25 Dec 2026
+
+Built and committed on `dineflow`. **Not approved yet.** Part E is not built. Nothing pushed or deployed, and `tto_local` was not upgraded.
+
+- **Built:** four files for a spreadsheet, for the owner only: sales by day, payments and refunds, items and groups, and preparation times. The buttons are on the report each file belongs to, for the days and branch shown there.
+- **The migration `0029_add_export_permission`** adds the permission `reports.export` for the owner. Undoing it removes the permission and keeps every record. Undoing and upgrading again is tested.
+- **Full suite:** 239 passed, 0 failed, 0 skipped (9 new, in `VisitorExportTest.php`), run in ten parts at the same time, each on its own throwaway database.
+- **The files match the screens.** The worked example gives the amounts typed in by hand. The made-up month, single days, a period over two months and an empty one give the figures of the screen, in total and by day, method, item and group.
+- **Privacy:** names, phones, GCash references, typed notes, typed reasons and team members were planted everywhere. None appeared in any of the four files.
+- **Safe to open:** item, group, extra and branch names starting with `=`, `+`, `-` or `@` get an apostrophe in front, in the file only. Opened in Excel on this computer: no formula in any file, amounts are numbers (also negative ones), dates are dates, and ₱ and é are right.
+- **Recorded:** each download is in the activity records, with who, which report, which period and how many rows. When the record can't be saved, there is an error page and no file.
+- **Speed,** with a year of generated orders (36,500), measured locally. **A year of preparation times takes longer than 2 seconds,** like its page. A year of payments is 31,642 rows and 2 MB.
+
+| | Year | Month |
+|---|---|---|
+| Sales by day | 0.8 to 0.9 s | 0.1 s |
+| Payments and refunds | 1.7 to 1.9 s | 0.2 s |
+| Items and groups | 0.5 s | 0.1 s |
+| Preparation times | 2.5 to 2.9 s | 0.4 to 0.5 s |
+
+- **Browser,** on a separate throwaway database with that year: the three report pages measured at 390, 768, 1180 x 820 and 1280 px, and none is wider than the screen. The buttons are 44 px high. They were used with the keyboard only, and the focus was visible. A wrong period was looked at too.
+
+### Choices made while building
+
+- **The payments file has a row for each payment and each refund.** A refund is on the day the money was given back, also for an earlier sale. Payments, refunds and voided payments each have their own column, so each column adds up to the figure on the screen.
+- **Orders from before payments were recorded** have no payment, so no row. Their total has its own line at the end, so sales still match the screen.
+- **A ₱0 payment that ended because its order was cancelled** is left out, as on the screen.
+- **Amounts are in pesos with two decimals,** without a sign for the currency, so a spreadsheet can add them up. Preparation times are in minutes.
+- **The items file also has the extras,** and the preparation file also says what wasn't measured, like their pages.
+- **"Rows" in the activity record** are the rows with figures, without headings and totals.
+- **A wrong period makes no file.** The page says what's wrong instead, and nothing is recorded.
+- **A new kind to search by** on the Activity page: "Report downloads".
+- **A download of another branch** also needs the permission there. The record names that branch.
+
+### Good to know
+
+- **The record says that a file was made,** not that it was saved or opened. A download that the browser stops is recorded too.
+- **Excel can show dates as "####"** until the column is made wider. The dates themselves are right.
+
+### Not checked
+
+- Other spreadsheet programs, and Excel set to a country that separates cells with a semicolon.
+- The browser's own "Save" step: the file was read in the browser and made by the same code for Excel, but not saved with a button.
+- A real phone or tablet, a screen reader, and browsers other than the built-in one.
+- Hostinger: speed there may differ.
+- `tto_local`: the pages weren't opened on it, and it needs `0029` first.

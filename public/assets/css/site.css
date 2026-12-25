@@ -281,6 +281,7 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 /* Overview and reports (Phase 9) */
 .period-nav{margin-bottom:var(--s3)}
 .day-form select{min-height:44px;padding:8px 10px;border-radius:12px;width:auto}
+.downloads p{margin-top:var(--s2)}
 .overview-panels{display:grid;gap:var(--s4);align-items:start}
 .overview-panels > *{min-width:0}
 @media (min-width:1000px){.overview-panels{grid-template-columns:3fr 2fr}}

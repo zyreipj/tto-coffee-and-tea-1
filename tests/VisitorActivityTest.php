@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // DineFlow Phase 9, Part C: the activity records in plain words, searching them, and what is never shown.
-// Runs last, because it uses the helpers of the other tests.
+// Runs after the others, because it uses their helpers.
 
 use Tto\App;
 use Tto\Audit\ActivityLog;
@@ -195,6 +195,8 @@ function activityExamples(): array
         ['customer.new_password', null, 'A customer changed their password.', 'Customer account', [], ['customer', 8731, 'customer', 8731]],
         ['customer.deleted', ['reason' => 'customer asked'], 'A customer deleted their account.', 'Customer account', [], ['customer', 8731, 'customer', 8731]],
         ['customer.deleted', ['reason' => 'inactive'], "The system deleted a customer account that wasn't used for a long time.", 'Customer account', [], ['customer', 8731, 'customer', 8731]],
+        ['report.downloaded', ['report' => 'payments', 'from' => '2026-11-01', 'to' => '2026-11-30', 'rows' => 128], 'Owner downloaded the report "Payments and refunds" for 1 November 2026 to 30 November 2026, with 128 rows.', 'Reports', []],
+        ['report.downloaded', ['report' => 'sales', 'from' => '2026-12-01', 'to' => '2026-12-01', 'rows' => 1, 'branch' => 1], 'Owner downloaded the report "Sales by day" for 1 December 2026, BRANCH1, with 1 row.', 'Reports', []],
     ];
 }
 
@@ -205,7 +207,7 @@ check('ACTIVITY: every kind in plain words, with who, where, and the old and new
     activityOwner();
     Devices::register('Counter', 'pos', 1);
     $name = static fn (string $table): string => (string) Db::pdo()->query("SELECT name FROM $table WHERE id = 1")->fetchColumn();
-    $names = ['GROUP1' => $name('categories'), 'REWARD1' => $name('loyalty_rewards'), 'CAMPAIGN1' => $name('sticker_campaigns')];
+    $names = ['GROUP1' => $name('categories'), 'REWARD1' => $name('loyalty_rewards'), 'CAMPAIGN1' => $name('sticker_campaigns'), 'BRANCH1' => $name('branches')];
     $seen = [];
     foreach (activityExamples() as $x) {
         [$action, $details, $text, $where, $lines] = $x;
@@ -297,6 +299,7 @@ check('ACTIVITY: what the app itself writes is shown in full, from sign-in to st
     post('/staff/ordering', ['paused' => '1']);
     post('/staff/ordering', ['paused' => '0']);
     post('/admin/hours', hoursForm(['opens' => [1 => '10:00']]) + ['kitchen_waiting_minutes' => '5', 'kitchen_late_minutes' => '8']);
+    same(200, post('/admin/reports/export', ['report' => 'items', 'from' => ACTIVITY_DAY, 'to' => ACTIVITY_DAY])->status);
     post('/admin/cafe', ['cafe_address' => 'Secret St., Santa Rosa, Laguna', 'cafe_phone' => '0917 555 0000']);
     Clock::fix(null);
     newVisitor();

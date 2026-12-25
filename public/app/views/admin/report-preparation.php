@@ -18,6 +18,7 @@ $any = $t['items']['all']['n'] > 0 || $t['ready']['n'] > 0 || $t['online'] > 0;
 <div class="toolbar summary-head"><div><h1>Preparation times</h1><p class="muted small no-mb"><?= e($period->label()) ?><?= $period->includesToday() ? ', so far' : '' ?></p></div></div>
 <?= View::partial('partials/report-tabs', ['on' => 'preparation', 'period' => $period]) ?>
 <?= View::partial('partials/period-form', ['period' => $period, 'branches' => $branches, 'path' => '/admin/reports/preparation']) ?>
+<?= View::partial('partials/downloads', ['on' => 'preparation', 'period' => $period]) ?>
 <p class="muted small">These times run from tap to tap on the kitchen and orders screens. They measure taps, not work: a late tap counts as a long time. Each one counts on the day the item or order became ready.</p>
 <?php if (!$any): ?><p class="panel muted mt">No preparation times were recorded in this period<?= $period->includesToday() ? ' yet' : '' ?>.</p><?php else: ?>
 

@@ -135,6 +135,7 @@ return static function (Router $r): void {
     $r->get('/admin/reports', [\Tto\Report\ReportController::class, 'sales'], 'reports.view');
     $r->get('/admin/reports/items', [\Tto\Report\ReportController::class, 'items'], 'reports.view');
     $r->get('/admin/reports/preparation', [\Tto\Report\ReportController::class, 'preparation'], 'reports.view');
+    $r->post('/admin/reports/export', [\Tto\Report\ReportController::class, 'export'], 'reports.export'); // a POST, so a link from elsewhere can't start one
     $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
     $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
     $r->post('/admin/payments/{id}/refund', [\Tto\Payment\PaymentController::class, 'refund'], 'payments.refund');

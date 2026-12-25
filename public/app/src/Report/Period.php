@@ -145,11 +145,16 @@ final class Period
     /** "Today, Friday 25 December 2026" or "Last 7 days, 19 December to 25 December 2026" */
     public function label(): string
     {
-        $dates = $this->days() === 1
+        $name = self::CHOICES[$this->choice] ?? ($this->days() === 1 && $this->includesToday() ? 'Today' : null);
+        return ($name === null ? '' : "$name, ") . $this->datesText();
+    }
+
+    /** The label without "Today" or "Last 7 days", for text that is read on another day. */
+    public function datesText(): string
+    {
+        return $this->days() === 1
             ? $this->last->format('l j F Y')
             : $this->first->format($this->first->format('Y') === $this->last->format('Y') ? 'j F' : 'j F Y') . ' to ' . $this->last->format('j F Y');
-        $name = self::CHOICES[$this->choice] ?? ($this->days() === 1 && $this->includesToday() ? 'Today' : null);
-        return ($name === null ? '' : "$name, ") . $dates;
     }
 
     /** The same period for another page: "?period=last7". @param ?string $choice another period of CHOICES */

@@ -78,6 +78,7 @@ final class ActivityLog
         return [
             'team' => self::team(),
             'roles' => $pairs('SELECT code, name FROM roles'),
+            'branches' => $pairs('SELECT id, name FROM branches'),
             'devices' => $pairs('SELECT id, name FROM devices'),
             'groups' => $pairs('SELECT id, name FROM categories'),
             'rewards' => $pairs('SELECT id, name FROM loyalty_rewards'),

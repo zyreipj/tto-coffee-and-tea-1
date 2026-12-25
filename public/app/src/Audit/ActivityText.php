@@ -11,6 +11,7 @@ use Tto\Order\Preparation;
 use Tto\Order\Status;
 use Tto\Payment\Money;
 use Tto\Payment\PaymentService;
+use Tto\Report\Export;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -35,6 +36,7 @@ final class ActivityText
         'payments' => ['Payments', ['payment']],
         'points' => ['Points, rewards and stickers', ['loyalty', 'reward', 'campaign', 'stickers']],
         'customers' => ['Customer accounts', ['customer']],
+        'reports' => ['Report downloads', ['report']],
     ];
 
     /** Every kind of record the app writes => the screen it is done on. A record with a "source" says it itself. */
@@ -53,6 +55,7 @@ final class ActivityText
         'reward.added' => 'Rewards', 'reward.changed' => 'Rewards', 'reward.used' => '', 'reward.returned' => '',
         'campaign.added' => 'Sticker campaigns', 'campaign.changed' => 'Sticker campaigns', 'campaign.turned_on' => 'Sticker campaigns', 'campaign.turned_off' => 'Sticker campaigns', 'campaign.stopped' => 'Sticker campaigns',
         'customer.new_password' => 'Customer account', 'customer.deleted' => 'Customer account',
+        'report.downloaded' => 'Reports',
     ];
 
     /** Where an order, payment or reward was changed. The owner area is always the Payments page. */
@@ -160,6 +163,13 @@ final class ActivityText
                 $reason = $this->take('reason');
                 $this->hidden += in_array($reason, ['customer asked', 'inactive'], true) ? 0 : 1;
                 return $reason === 'inactive' ? 'The system deleted a customer account that wasn\'t used for a long time.' : ($reason === 'customer asked' ? 'A customer deleted their account.' : 'A customer account was deleted.');
+            case 'report':
+                $report = $this->code('report', array_map(static fn (array $r): string => $r[0], Export::REPORTS));
+                $day = static fn (mixed $v): ?string => is_string($v) && \Tto\Report\Period::date($v) !== null ? Campaigns::day($v) : null;
+                [$from, $to] = [$this->show('from', $day), $this->show('to', $day)];
+                $rows = $this->show('rows', self::whole(...));
+                return "$who downloaded the report \"$report\" for " . ($from === $to ? $from : "$from to $to") . (isset($this->left['branch']) ? ', ' . $this->show('branch', fn (mixed $v): ?string => self::whole($v) === null ? null : self::plain($this->names['branches'][$v] ?? null)) : '')
+                    . ", with $rows " . ($rows === '1' ? 'row' : 'rows') . '.';
             default:
                 return $this->loyaltyWords($type, $what, $who);
         }

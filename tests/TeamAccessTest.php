@@ -15,7 +15,7 @@ use Tto\Migrator;
 
 /** The approved tables (docs/phases/PHASE-2.md, PHASE-5.md), written out so a change to the seed fails here. */
 const ROLE_TABLE = [
-    'owner' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'team.manage', 'cafe.manage', 'payments.view', 'payments.void', 'payments.refund', 'loyalty.manage', 'loyalty.adjust', 'activity.view'],
+    'owner' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'team.manage', 'cafe.manage', 'payments.view', 'payments.void', 'payments.refund', 'loyalty.manage', 'loyalty.adjust', 'activity.view', 'reports.export'],
     'manager' => ['pos.use', 'kds.use', 'orders.manage', 'menu.manage', 'hours.manage', 'reports.view', 'devices.manage', 'payments.view', 'payments.void', 'payments.refund', 'loyalty.manage', 'loyalty.adjust'],
     'cashier' => ['pos.use', 'kds.use', 'orders.manage'],
     'kitchen' => ['kds.use'],
