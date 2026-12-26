@@ -163,3 +163,7 @@ The eleven suggested settings are approved as demo defaults, not café policy:
 - **Not built:** birthday gifts, and a screen in the café with the numbers that are ready.
 
 Before real use: the mailbox and daily limit for real emails, the consent and privacy wording, and DTI on the invitation offer.
+
+## 26 Dec 2026: Phase 8 Part A approved
+
+"Approve Part A", by the Owner in chat. **[Confirmed / Approved]** Messages in the account are approved with the choices listed in the [result](../phases/PHASE-8.md#result-of-part-a). The items under "Not checked" there stay open. Parts B and C are not built.

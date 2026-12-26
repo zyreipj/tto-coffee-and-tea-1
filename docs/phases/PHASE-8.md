@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. Part A is built and waits for approval ([result](#result-of-part-a)). Parts B and C aren't built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). Parts B and C aren't built.
 
 ## Objective
 
@@ -240,7 +240,7 @@ New, additive migrations, each with an undo script of the same name in `scripts/
 
 ## Result of Part A
 
-Built and tested locally on 26 Dec 2026. **Waiting for the Owner's approval.** How it works: [modules/MESSAGES.md](../modules/MESSAGES.md).
+Built, tested locally and committed on `dineflow` (`eba24df`). **[Confirmed / Approved]** by the Owner on 26 Dec 2026. How it works: [modules/MESSAGES.md](../modules/MESSAGES.md).
 
 ### What was built
 
