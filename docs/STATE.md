@@ -2,17 +2,16 @@
 
 Updated 26 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan; its Part A is approved, and its Part B is built, tested locally and waits for the Owner's approval. Each has its plan and result in [phases/](phases/).
+- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan; its Parts A and B are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
-- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built and tested locally, **not approved yet**. Invitations are switched off. Part C news and emails (last, emails switched off) isn't built.
+- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C news and emails (last, emails switched off) isn't built.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves Phase 8 Part B ([result](phases/PHASE-8.md#result-of-part-b)). Then build Part C in a new session. The next free migration number is 0032.
+- **Next step:** build Phase 8 Part C (news and emails, the last part) in a new session, with emails switched off, then stop for the Owner's approval. The next free migration number is 0032.
 
 ## Waiting on the Owner
 
-0. **Approval of Phase 8 Part B.**
 1. Refund rules checked with the accountant or DTI before real use.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.

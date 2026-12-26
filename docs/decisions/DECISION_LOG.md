@@ -167,3 +167,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 26 Dec 2026: Phase 8 Part A approved
 
 "Approve Part A", by the Owner in chat. **[Confirmed / Approved]** Messages in the account are approved with the choices listed in the [result](../phases/PHASE-8.md#result-of-part-a). The items under "Not checked" there stay open. Parts B and C are not built.
+
+## 26 Dec 2026: Phase 8 Part B approved
+
+"Approve Part B", by the Owner in chat. **[Confirmed / Approved]** Inviting friends ("Share the Good") is approved with the choices listed in the [result](../phases/PHASE-8.md#result-of-part-b). Invitations stay switched off. The items under "Not checked" there stay open. Part C is not built.

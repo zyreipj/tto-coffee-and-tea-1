@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built and tested locally, and waits for the Owner's approval:** see [Result of Part B](#result-of-part-b). Part C isn't built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). Part C isn't built.
 
 ## Objective
 
@@ -285,7 +285,7 @@ Built, tested locally and committed on `dineflow` (`eba24df`). **[Confirmed / Ap
 
 ## Result of Part B
 
-Built and tested locally on `dineflow`. **Not approved yet:** it waits for the Owner. How it works: [modules/LOYALTY.md](../modules/LOYALTY.md#invitations).
+Built, tested locally and committed on `dineflow` (`313aaff`). **[Confirmed / Approved]** by the Owner on 26 Dec 2026. How it works: [modules/LOYALTY.md](../modules/LOYALTY.md#invitations).
 
 ### What was built
 
