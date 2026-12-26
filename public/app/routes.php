@@ -56,6 +56,9 @@ return static function (Router $r): void {
     $r->customer('POST', '/account/rewards/code', [\Tto\Account\RewardsController::class, 'openCode']);
     $r->customer('GET', '/account/messages', [\Tto\Account\MessagesController::class, 'show']);
     $r->customer('POST', '/account/messages/choices', [\Tto\Account\MessagesController::class, 'choices']);
+    $r->customer('GET', '/account/invite', [\Tto\Referral\ReferralController::class, 'show']);
+    $r->customer('POST', '/account/invite', [\Tto\Referral\ReferralController::class, 'makeLink']);
+    $r->get('/invite/{code}', [\Tto\Referral\ReferralController::class, 'offer']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
     $r->customer('POST', '/account/delete', [Account::class, 'delete']);
@@ -69,7 +72,7 @@ return static function (Router $r): void {
     // team screens and the cart are not (they're private or change per visitor).
     $r->get('/robots.txt', static fn () => Response::text(
         Config::allowsIndexing()
-            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\nDisallow: /admin$\nDisallow: /pos\nDisallow: /kds\nDisallow: /account\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
+            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\nDisallow: /admin$\nDisallow: /pos\nDisallow: /kds\nDisallow: /account\nDisallow: /invite/\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
             : "User-agent: *\nDisallow: /\n"
     ));
     $r->get('/sitemap.xml', [\Tto\Pages\PagesController::class, 'sitemap']);
@@ -151,6 +154,8 @@ return static function (Router $r): void {
     $r->get('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'rewards'], 'loyalty.manage');
     $r->post('/admin/loyalty/rewards', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
     $r->post('/admin/loyalty/rewards/{id}', [\Tto\Loyalty\LoyaltyController::class, 'saveReward'], 'loyalty.manage');
+    $r->get('/admin/loyalty/invitations', [\Tto\Referral\ReferralController::class, 'rules'], 'loyalty.manage');
+    $r->post('/admin/loyalty/invitations', [\Tto\Referral\ReferralController::class, 'saveRules'], 'loyalty.manage');
     $r->get('/admin/loyalty/campaigns', [\Tto\Loyalty\LoyaltyController::class, 'campaigns'], 'loyalty.manage');
     $r->post('/admin/loyalty/campaigns', [\Tto\Loyalty\LoyaltyController::class, 'saveCampaign'], 'loyalty.manage');
     $r->post('/admin/loyalty/campaigns/{id}', [\Tto\Loyalty\LoyaltyController::class, 'saveCampaign'], 'loyalty.manage');

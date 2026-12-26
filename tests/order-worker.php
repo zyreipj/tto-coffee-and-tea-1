@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user. Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user; or link (a customer id) for an invitation link; or register (an email) and inviter (a points account). Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -19,6 +19,7 @@ foreach (['PORT', 'USER', 'PASS'] as $k) {
         \Tto\Config::set('DB_' . $k, (string) getenv('DB_TEST_' . $k));
     }
 }
+\Tto\Config::set('REFERRAL_KEY', 'only-for-the-tests-0123456789abcdef');
 \Tto\Clock::fix(new DateTimeImmutable('2026-12-01 08:02:00', new DateTimeZone('Asia/Manila')));
 $in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
 if (isset($in['pay'])) { // the payment of an order that already exists
@@ -57,6 +58,15 @@ if (isset($in['join'])) {
 }
 if (isset($in['claim'])) {
     echo json_encode(\Tto\Loyalty\Codes::claim($in['claim'], $in['user']), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['link'])) {
+    echo json_encode(\Tto\Referral\Referrals::makeCode($in['link']), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['register'])) { // what finishing an account does
+    $invited = \Tto\Order\OrderService::retryOnce(static fn () => \Tto\Db::tx(static fn (\PDO $pdo): bool => \Tto\Referral\Referrals::register($pdo, \Tto\Customer\Customers::create($in['register'], ['name' => 'Dee', 'phone' => null, 'marketing' => false], 'customer-password-1'), $in['inviter'])));
+    echo json_encode(['ok' => true, 'invited' => $invited], JSON_THROW_ON_ERROR);
     exit;
 }
 $kitchen = new \Tto\Order\Actor('team', $in['user'] ?? null, 'kitchen');

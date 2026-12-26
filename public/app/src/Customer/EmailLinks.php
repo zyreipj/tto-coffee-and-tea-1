@@ -23,8 +23,8 @@ final class EmailLinks
     public const MAX_PER_EMAIL_HOUR = 3;
     public const MAX_PER_IP_HOUR = 20;
 
-    /** @param 'register'|'reset' $purpose */
-    public static function request(string $purpose, string $email, string $ip): void
+    /** @param 'register'|'reset' $purpose @param ?string $code an invitation code, kept with the link because that often opens in another browser */
+    public static function request(string $purpose, string $email, string $ip, ?string $code = null): void
     {
         $email = Users::normaliseEmail($email);
         $pdo = Db::pdo();
@@ -44,7 +44,7 @@ final class EmailLinks
         if ($purpose === 'register' && $exists) {
             Mailer::send($email, "You already have a T'TO account", "Hi,\n\nThis email address already has a T'TO account. Sign in here:\n\n" . absolute_url('/account/login') . "\n\nForgot your password? Choose a new one here:\n\n" . absolute_url('/account/forgot') . $end);
         } elseif ($purpose === 'register') {
-            Mailer::send($email, "Finish your T'TO account", "Hi,\n\nTo finish creating your T'TO account, open this link:\n\n" . absolute_url('/account/finish/' . self::issue($email, 'register')) . $once);
+            Mailer::send($email, "Finish your T'TO account", "Hi,\n\nTo finish creating your T'TO account, open this link:\n\n" . absolute_url('/account/finish/' . self::issue($email, 'register', $code)) . $once);
         } elseif ($exists) {
             Mailer::send($email, "Choose a new T'TO password", "Hi,\n\nTo choose a new password for your T'TO account, open this link:\n\n" . absolute_url('/account/reset/' . self::issue($email, 'reset')) . $once);
         } else {
@@ -64,6 +64,14 @@ final class EmailLinks
         return $email === false ? null : (string) $email;
     }
 
+    /** The invitation code that came with a link to register, or null. */
+    public static function codeFor(string $token): ?string
+    {
+        $s = Db::pdo()->prepare("SELECT referral_code FROM customer_links WHERE token_hash = ? AND purpose = 'register'");
+        $s->execute([hash('sha256', $token)]);
+        return $s->fetchColumn() ?: null;
+    }
+
     /** Uses up the link; false if something else already did. Call it in the transaction that acts on it. */
     public static function claim(string $purpose, string $token): bool
     {
@@ -72,13 +80,13 @@ final class EmailLinks
         return $s->rowCount() === 1;
     }
 
-    private static function issue(string $email, string $purpose): string
+    private static function issue(string $email, string $purpose, ?string $code = null): string
     {
         $token = bin2hex(random_bytes(32));
-        Db::tx(static function (\PDO $pdo) use ($email, $purpose, $token): void {
+        Db::tx(static function (\PDO $pdo) use ($email, $purpose, $token, $code): void {
             $pdo->prepare('UPDATE customer_links SET used_at = NOW() WHERE email = ? AND purpose = ? AND used_at IS NULL')->execute([$email, $purpose]);
-            $pdo->prepare('INSERT INTO customer_links (email, purpose, token_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL ' . self::VALID_MINUTES . ' MINUTE)')
-                ->execute([$email, $purpose, hash('sha256', $token)]);
+            $pdo->prepare('INSERT INTO customer_links (email, purpose, referral_code, token_hash, expires_at) VALUES (?, ?, ?, ?, NOW() + INTERVAL ' . self::VALID_MINUTES . ' MINUTE)')
+                ->execute([$email, $purpose, $code, hash('sha256', $token)]);
         });
         return $token;
     }

@@ -1,5 +1,5 @@
 <?php
-/** @var string $token @var ?string $email @var array<string,string> $errors @var array<string,mixed> $old */
+/** @var string $token @var ?string $email @var array<string,string> $errors @var array<string,mixed> $old @var bool $inviting whether codes work now */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Auth\Users;
@@ -17,6 +17,8 @@ use Tto\View\View;
 <?= View::partial('account/field', ['id' => 'nm', 'name' => 'name', 'label' => 'Your name', 'errors' => $errors, 'value' => $old['name'] ?? '', 'attrs' => 'autocomplete="name" maxlength="60" required']) ?>
 <?= View::partial('account/field', ['id' => 'ph', 'name' => 'phone', 'label' => 'Mobile number (optional)', 'errors' => $errors, 'value' => $old['phone_raw'] ?? '', 'hint' => 'Fills in your checkout, so we can contact you about an order.', 'attrs' => 'inputmode="tel" autocomplete="tel" maxlength="20"']) ?>
 <?= View::partial('account/field', ['id' => 'pw', 'name' => 'password', 'label' => 'Password', 'errors' => $errors, 'hint' => 'At least ' . Users::MIN_PASSWORD . ' characters.', 'attrs' => 'type="password" autocomplete="new-password" required']) ?>
+<?php if ($inviting): ?><?= View::partial('account/field', ['id' => 'ic', 'name' => 'code', 'label' => 'Invitation code (optional)', 'errors' => $errors, 'value' => $old['code'], 'hint' => 'From a friend who invited you. It can only be added now.', 'attrs' => 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"']) ?><input type="hidden" name="tried" value="<?= e($old['tried']) ?>">
+<?php elseif ($old['code'] !== ''): ?><p class="small">Invitations are switched off right now, so your code gives no points.</p><?php endif; ?>
 <?= View::partial('account/marketing', ['checked' => $old['marketing'] ?? false]) ?>
 <button class="btn primary block" type="submit">Create my account</button></form>
 <p class="small mt no-mb">See <a href="<?= e(url('/privacy')) ?>">how we use your details</a>.</p>

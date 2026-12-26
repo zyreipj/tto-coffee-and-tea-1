@@ -34,7 +34,7 @@ final class ActivityText
         'cafe' => ['Hours, ordering and café details', ['ordering', 'hours', 'kitchen', 'cafe']],
         'orders' => ['Orders', ['order']],
         'payments' => ['Payments', ['payment']],
-        'points' => ['Points, rewards and stickers', ['loyalty', 'reward', 'campaign', 'stickers']],
+        'points' => ['Points, rewards, stickers and invitations', ['loyalty', 'reward', 'campaign', 'stickers', 'referral']],
         'customers' => ['Customer accounts', ['customer']],
         'reports' => ['Report downloads', ['report']],
     ];
@@ -54,6 +54,7 @@ final class ActivityText
         'loyalty.rules_changed' => 'Points', 'loyalty.corrected' => "A customer's points and stickers", 'stickers.corrected' => "A customer's points and stickers",
         'reward.added' => 'Rewards', 'reward.changed' => 'Rewards', 'reward.used' => '', 'reward.returned' => '',
         'campaign.added' => 'Sticker campaigns', 'campaign.changed' => 'Sticker campaigns', 'campaign.turned_on' => 'Sticker campaigns', 'campaign.turned_off' => 'Sticker campaigns', 'campaign.stopped' => 'Sticker campaigns',
+        'referral.rules_changed' => 'Invitations',
         'customer.new_password' => 'Customer account', 'customer.deleted' => 'Customer account',
         'report.downloaded' => 'Reports',
     ];
@@ -242,6 +243,11 @@ final class ActivityText
         $minimum = ['Smallest order', static fn (mixed $v): ?string => (string) self::whole($v) === '0' ? 'none' : self::peso($v)];
         $groups = ['Menu groups', $this->groups(...)];
         $on = static fn (mixed $v): ?string => self::yes($v) === null ? null : (self::yes($v) === 'yes' ? 'on' : 'off');
+        if ($type === 'referral') {
+            $this->fields(['is_on' => ['Invitations', $on], 'friend_points' => ['Points for the friend', $points], 'inviter_points' => ['Points for the customer who invites', $points], 'minimum_order' => ['Smallest order', self::peso(...)],
+                'days' => ['Days to order', $count], 'monthly_limit' => ['Most rewarded friends in a month', $count]]);
+            return "$who changed the rules for invitations.";
+        }
         if ($type === 'loyalty' && $what === 'rules_changed') {
             $this->fields(['is_on' => ['Collecting points', $on], 'pesos_per_point' => ['Pesos for 1 point', self::peso(...)], 'minimum_order' => $minimum, 'category_ids' => $groups,
                 'expiry_months' => ['Points expire after', static fn (mixed $v): ?string => $v === null ? 'never' : (self::whole($v) === null ? null : "$v months")]]);

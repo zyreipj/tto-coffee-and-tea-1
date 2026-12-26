@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). Parts B and C aren't built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built and tested locally, and waits for the Owner's approval:** see [Result of Part B](#result-of-part-b). Part C isn't built.
 
 ## Objective
 
@@ -282,6 +282,55 @@ Built, tested locally and committed on `dineflow` (`eba24df`). **[Confirmed / Ap
 - Whether the sound could be heard. The check counted that it was played once.
 - Hostinger: speed there may differ.
 - `tto_local`: the page wasn't opened on it. It needs the earlier migrations first, and `0030`.
+
+## Result of Part B
+
+Built and tested locally on `dineflow`. **Not approved yet:** it waits for the Owner. How it works: [modules/LOYALTY.md](../modules/LOYALTY.md#invitations).
+
+### What was built
+
+- **Invite a friend** (`/account/invite`): "Get my link", copy or share it, and the customer's own numbers, never a name.
+- **The friend's page** (`/invite/{code}`) with the offer and its conditions. The code travels with the registration email, or can be typed when finishing the account.
+- **Points for both** when the friend's first order that counts is paid and picked up. Taken back and given again as in the plan, with a message to each.
+- **The rules** (`/admin/loyalty/invitations`), for owners and managers. Invitations start switched off.
+- **The points page of a customer** shows the number of invitations. The Discounts and loyalty report and its file have the new lines, "Payments and orders" checks them, and Activity records each change of the rules.
+- **Draft privacy and terms pages, the delete page and the closing notice** describe invitations. The delete page and the notice tell a rewarded friend about the scrambled email code.
+- **Migration `0031_create_referrals`,** with its undo.
+
+### Checks
+
+- **Full suite:** 275 passed, 0 failed, 0 skipped (260 before).
+- **New tests** (`tests/VisitorReferralTest.php`, 15): the worked example, every row of the order-change and misuse tables, forms sent twice, two processes at once, nothing saved when a change fails, dates around midnight in Manila, planted private details, every new page for every role, and upgrade, undo and upgrade again.
+- **Many at once:** 7 processes with 12 customers for 25 seconds, ordering, refunding, inviting and deleting accounts: 2,337 orders, 269 deleted accounts and 223 invitations that counted. No deletion failed, and no balance or order was wrong. See "Good to know" for the 5 saves that failed.
+- **Speed** with 60,000 orders, 3,000 customers and 2,000 invitations: placing or paying an order takes about as long as before (7 to 9 thousandths of a second). The one pickup that gives the points takes about 25 thousandths instead of 8, and deleting an account about 10 instead of 6. The new pages load in under 0.02 seconds and the loyalty report for a year in about 1.
+- **Made faster after that check:** the sales overview for 30 days had gone from 0.3 to 0.9 seconds, because of the new check of invitation points. That check is now shorter, and the overview takes 0.5 seconds.
+- **Browser,** on a separate throwaway database at 390, 768 and 1280 px, with the main steps by keyboard only: switching it on, the link and copying it, registering with the right and a wrong code, both customers' messages and numbers, the rules and the report. 11 pages at the three widths have nothing wider than the screen. The friend's order was made by a script that uses the site's code, not by tapping through the counter. No emails were sent: the links for registering were made by a script.
+
+### Choices made while building
+
+- **Refused stays refused.** When the number or email shows it isn't a new customer, that invitation is over. Both are told that it doesn't count, not why.
+- **After a refund,** the invitation is open again for a next order. An earlier order doesn't take its place, because giving money back should never earn points.
+- **Above the monthly limit** the customer who invited gets nothing for that friend, also not the month after. The limit is the one from when the friend registered.
+- **The last day** is about placing the order. Paying and picking up can be later.
+- **Switched off later:** a friend who already registered still gets the points, also when collecting points is off.
+- **Must have bought before** is checked once, when the customer gets the link.
+- **A wrong code** is pointed out once. Sending the form again makes the account without an invitation. After 20 wrong codes in 15 minutes from one address, codes wait but registering goes on.
+- **No new link in the menu:** the page is reached from the account page, so the menu stays as it was.
+- **Two small additions to the plan's table list:** a mark on the points account that says the customer was invited, so other orders aren't slowed down, and a kind for wrong codes in the list of sign-in attempts.
+
+### Good to know
+
+- **A secret setting is needed first:** `REFERRAL_KEY`, 32 or more random characters, in the server settings. Without it invitations can't be turned on. It must stay the same afterwards.
+- **Deleting an account during a rush is fixed.** In the same test, the version from Part A finished only 1 of about 300 deletions. The cause was that deleting changed all the customer's orders in one step while others were being saved. It now changes them one at a time.
+- **5 saves failed in the test above** (3 orders, 1 registration and 1 link), with a database error about the next free number (1467). Part A's version has it too: 11 orders in the same test. Nothing was half saved, and trying again works. The cause isn't known, so nothing was changed.
+- **A second account with another email and no number** can't be fully prevented, as the plan says. It needs a real paid order each time.
+
+### Not checked
+
+- A real phone (also its own share menu), a screen reader, and browsers other than the built-in one.
+- A real registration email with a code in it. The tests read the email's text without sending it.
+- Hostinger: speed there may differ, and `REFERRAL_KEY` isn't set there.
+- `tto_local`: it needs the earlier migrations and `0031` first.
 
 ## Decisions on how it works
 

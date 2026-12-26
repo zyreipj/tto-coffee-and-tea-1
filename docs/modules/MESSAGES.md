@@ -1,6 +1,6 @@
 # Messages in a customer's account
 
-Built in Phase 8 Part A ([plan and result](../phases/PHASE-8.md)). Code in `public/app/src/Message/`, table `notifications` (migration 0030).
+Built in Phase 8 Part A ([plan and result](../phases/PHASE-8.md)); Part B added the two kinds about invitations. Code in `public/app/src/Message/`, table `notifications` (migration 0030).
 
 ## The parts
 
@@ -26,6 +26,7 @@ Built in Phase 8 Part A ([plan and result](../phases/PHASE-8.md)). Code in `publ
 | `order` | `order:ID` | It becomes ready, the café cancels it, an item is taken off, or money is given back |
 | `card` | `card:ID` | The card is full, or a full card loses a sticker |
 | `points_corrected`, `stickers_corrected` | one for each correction | Always |
+| `invitation` (the friend), `invited` (the customer who invited) | one line for each invitation | It counted, its points were taken back, it was refused, or (for the inviter) the monthly limit was reached |
 | `points_ending` | `points_ending:DAY` | New: 14 days before |
 | `campaign_ending` | `campaign_ending:ID:DAY` | New: 7 days before |
 | `card_ending` | `card_ending:CARD:DAY` | New: 7 days before |
@@ -42,11 +43,13 @@ There is no scheduled job. `Reminders::make()` runs at sign-in and when the acco
 
 ## The choice
 
-`customers.points_messages`, on by default. Off means no new messages about points and stickers, and order lines without them. Older messages stay. Only the Messages page changes it; saving "Your details" doesn't.
+`customers.points_messages`, on by default. Off means no new messages about points, stickers and invitations, and order lines without them. Older messages stay. Only the Messages page changes it; saving "Your details" doesn't.
 
 ## Locks
 
-The order, its items, its payment, the points account, then `Messages::lock()` (the customer, shared, and the message). All before the first plain read.
+The order, its items, its payment, the points account, for an invited friend the invitation and the inviter ([LOYALTY.md](LOYALTY.md#locks)), then `Messages::lock()` (the customer, shared, and the message). All before the first plain read.
+
+A message to the inviter never says who the friend is, which order it was, or why an invitation was refused.
 
 ## Keeping and deleting
 

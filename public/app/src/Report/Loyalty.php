@@ -24,10 +24,18 @@ final class Loyalty
         'used' => ['Used', 'For a reward, when the order was made.'],
         'returned' => ['Given back', 'The order of the reward was cancelled or refunded, or its free item was taken off.'],
         'taken_back' => ['Taken back', 'After a refund, a voided payment or a cancelled order.'],
+        'invitation' => ['Given for invitations', 'To an invited friend and to the customer who invited, when the friend\'s order counted.'],
+        'invitation_taken_back' => ['Taken back for invitations', 'The friend\'s order was refunded or voided, so it didn\'t count any more.'],
         'expired' => ['Expired', 'Not used in time.'],
         'added' => ['Added by hand', 'Corrections by a manager or the owner.'],
         'removed' => ['Removed by hand', 'Corrections by a manager or the owner.'],
         'closed' => ['Ended with deleted accounts', 'What was left when a customer account was deleted.'],
+    ];
+
+    public const INVITATIONS = [
+        'registered' => ['Friends registered', 'New accounts made with an invitation code.'],
+        'counted' => ['Invitations that counted', 'The friend\'s order was paid, picked up and large enough. One can count again after its points were taken back.'],
+        'taken_back' => ['Rewards taken back', 'The friend\'s order was refunded or voided.'],
     ];
 
     /** The same for sticker_transactions. */
@@ -43,6 +51,7 @@ final class Loyalty
      * @return array{
      *   discounts: array{n:int, amount:int, sources: array<string, array{n:int, amount:int}>, rewards: list<array{name:string, kind:?string, source:string, n:int, amount:int}>},
      *   points: array{rows: array<string, array{n:int, sum:int}>, sum:int},
+     *   invitations: array{registered:int, counted:int, taken_back:int},
      *   held: array{points:int, accounts:int, owed:int, owing:int},
      *   stickers: array{rows: array<string, array{n:int, sum:int}>, sum:int},
      *   cards: array{completed:int, withdrawn:int, used:int, returned:int},
@@ -52,7 +61,15 @@ final class Loyalty
     public static function forPeriod(Period $p): array
     {
         $points = self::added(self::POINTS, self::rows("SELECT " . self::what('points') . ', COUNT(*) AS n, SUM(t.points) AS total FROM loyalty_transactions t WHERE ' . Period::LOYALTY . ' GROUP BY what', $p->forPayments()));
-        return ['discounts' => self::discounts($p), 'points' => $points, 'held' => LoyaltyService::held()] + self::stickers($p);
+        return ['discounts' => self::discounts($p), 'points' => $points, 'invitations' => self::invitations($p), 'held' => LoyaltyService::held()] + self::stickers($p);
+    }
+
+    /** Friends who registered with a code, and how often an order of theirs counted or stopped counting. Never who. @return array{registered:int, counted:int, taken_back:int} */
+    private static function invitations(Period $p): array
+    {
+        $registered = self::rows('SELECT COUNT(*) AS n FROM referrals t WHERE t.branch_id = ? AND t.registered_at >= ? AND t.registered_at < ?', $p->forPayments())[0]['n'];
+        $rows = array_column(self::rows('SELECT t.kind, COUNT(*) AS n FROM loyalty_transactions t WHERE t.kind IN ' . LoyaltyService::FROM_INVITATION . " AND t.source_key LIKE 'friend:%' AND " . Period::LOYALTY . ' GROUP BY t.kind', $p->forPayments()), 'n', 'kind');
+        return ['registered' => (int) $registered, 'counted' => (int) ($rows['invitation'] ?? 0), 'taken_back' => (int) ($rows['invitation_taken_back'] ?? 0)];
     }
 
     /** Whether anything happened, so the overview has something to show. @param array<string,mixed> $l from forPeriod() */

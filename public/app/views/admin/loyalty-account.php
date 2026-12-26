@@ -1,5 +1,5 @@
 <?php
-/** @var ?array $customer @var ?array $points @var list<array> $rows @var int $page @var list<array> $cards from Campaigns::cards() @var list<array> $stickerRows @var int $stickerPage @var string $key @var ?string $error @var array $old @var ?array $flash */
+/** @var ?array $customer @var ?array $points @var list<array> $rows @var int $page @var list<array> $cards from Campaigns::cards() @var list<array> $stickerRows @var int $stickerPage @var ?array $invitations from Referrals::totals() @var string $key @var ?string $error @var array $old @var ?array $flash */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Auth;
 use Tto\Auth\Csrf;
@@ -18,6 +18,7 @@ $text = static fn (string $k): string => is_string($old[$k] ?? null) ? $old[$k] 
 <div class="split mt-lg">
 <section class="panel" aria-labelledby="c-h"><h2 id="c-h" class="h-md"><?= e($customer['name']) ?></h2><p class="muted small"><?= e($customer['email']) ?></p>
 <?= View::partial('partials/points-balance', ['points' => $points]) ?>
+<?php if ($invitations['registered'] > 0): ?><p class="mt no-mb"><b>Invitations:</b> <?= number_format($invitations['registered']) ?> <?= $invitations['registered'] === 1 ? 'friend' : 'friends' ?> registered, <?= number_format($invitations['counted']) ?> counted, <?= number_format($invitations['refused']) ?> refused. This customer got <?= e(LoyaltyService::text($invitations['points'])) ?> for them.</p><?php endif; ?>
 <h3 class="h-md mt-lg">History</h3>
 <?= View::partial('partials/points-rows', ['rows' => $rows, 'page' => $page, 'path' => '/admin/loyalty/account', 'team' => true]) ?></section>
 <section class="panel" aria-labelledby="fix-h"><h2 id="fix-h" class="h-md">Correct the points</h2>

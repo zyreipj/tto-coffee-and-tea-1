@@ -14,6 +14,9 @@
 <h2 class="h-md">Sticker campaigns</h2>
 <p>When a campaign runs, you can join it on the Rewards page in your account. That page shows its dates, which items or orders count, how many stickers fill a card, the reward, how many cards you can fill and the last day to use the reward. Orders placed after you join and within those dates count, and stickers arrive when the order is paid and picked up. A free item gives no sticker.</p>
 <p>Stickers are taken back when an order is refunded in full, and can be taken back after a partial refund. A card that loses a sticker gives its reward again when it is full again. A full card gives its reward once, one reward per order, and it has no cash value. If the order it was used on is cancelled or refunded in full, the reward comes back but keeps its last day. The café can stop a campaign early; rewards from full cards stay valid until their last day. Stickers and unused rewards end when the account is deleted.</p>
+<h2 class="h-md">Invitations</h2>
+<p>When invitations are switched on, a customer who has bought something can invite new customers with a link or code. Both get points when an order of the new customer counts: placed in time, large enough, paid and picked up. The amounts in force are on the invitation and in your account. The code can only be used while creating an account, once for each customer.</p>
+<p>The points are taken back when that order's money is given back, also when they were already used. An invitation doesn't count for the same mobile number twice, or for an email address that already got points as an invited friend in the last <?= \Tto\Referral\Referrals::KEEP_MONTHS ?> months. There is a limit to how many friends you can get points for in a month. The café can stop invitations; friends who already registered keep what they were promised.</p>
 <h2 class="h-md">Not decided yet</h2>
 <p>The café owner still has to supply the rest of the terms.</p>
 </div></section>

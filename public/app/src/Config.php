@@ -10,7 +10,7 @@ defined('TTO_PUBLIC') || exit;
  *  - on the server: a PHP file outside public_html that returns an array
  *    (default: <domain folder>/private/tto-coffee-and-tea-1/config.php, see docs/DEPLOYMENT.md);
  *  - locally: the git-ignored .env file in the repository root (see .env.example).
- * Setting names: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS, APP_ENV, APP_URL, APP_TIMEZONE, SESSION_NAME.
+ * Setting names: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS, APP_ENV, APP_URL, APP_TIMEZONE, SESSION_NAME, REFERRAL_KEY.
  */
 final class Config
 {

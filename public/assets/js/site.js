@@ -23,6 +23,37 @@
   }
 })();
 
+/* T'TO invitations: copy or share the link. Without JavaScript it can be selected and copied by hand. */
+(function () {
+  var box = document.querySelector('[data-share]');
+  if (!box) return;
+  var copy = box.querySelector('[data-copy]'), send = box.querySelector('[data-send-link]');
+  var input = document.getElementById(copy.getAttribute('data-copy'));
+  var live = document.createElement('p');
+  live.className = 'small mt no-mb';
+  live.setAttribute('role', 'status');
+  box.parentNode.insertBefore(live, box.nextSibling);
+  function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
+  function byHand() {
+    input.focus();
+    input.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    say(ok ? 'Copied. Paste it in a message to your friend.' : 'The link is selected. Copy it from here.');
+  }
+  copy.addEventListener('click', function () {
+    if (!navigator.clipboard) { byHand(); return; }
+    navigator.clipboard.writeText(input.value).then(function () { say('Copied. Paste it in a message to your friend.'); }, byHand);
+  });
+  if (navigator.share) {
+    send.hidden = false;
+    send.addEventListener('click', function () {
+      navigator.share({ title: "T'TO Coffee and Tea", text: "Create an account at T'TO with my link, and we both get points.", url: input.value }).catch(function () {}); // closed without sharing
+    });
+  }
+  box.hidden = false;
+})();
+
 /* T'TO ordering: progressive enhancement only. Every form also works without JavaScript.
    Prices shown here are a preview; the server always recalculates them from the menu. */
 (function () {

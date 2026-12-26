@@ -69,7 +69,7 @@ Uses the existing Business plan, its existing database allowance and the free SS
 
 ## 7. Environment variables / config keys (names only)
 
-`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_URL`, `APP_ENV=staging`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`. Stored in a server config file outside the web root.
+`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_URL`, `APP_ENV=staging`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`, and `REFERRAL_KEY` once invitations are used (DineFlow Phase 8). Stored in a server config file outside the web root.
 
 
 ## 8. Staging as built (2026-11-13)

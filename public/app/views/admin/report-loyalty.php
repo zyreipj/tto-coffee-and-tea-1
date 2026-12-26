@@ -45,7 +45,10 @@ $happened = static fn (array $t): bool => array_sum(array_column($t['rows'], 'n'
 <div class="panel mt"><?= $line('Points customers hold now', number_format($l['held']['points']), $l['held']['accounts'] === 0 ? 'Nobody has points. As of now, whatever period is chosen.' : 'On ' . number_format($l['held']['accounts']) . ($l['held']['accounts'] === 1 ? ' account' : ' accounts') . ', as of now, whatever period is chosen.' . ($branches === [] ? '' : ' Points can be used at every branch, so this is for all of them.')) ?>
 <?php if ($l['held']['owing'] > 0): ?><?= $line('Points below zero now', $count(-$l['held']['owed']), 'On ' . number_format($l['held']['owing']) . ($l['held']['owing'] === 1 ? ' account' : ' accounts') . '. Points that were already used were taken back after a refund. New points fill this first.') ?><?php endif; ?></div></div>
 
-<div class="mt-lg"><h2 class="h-md">Stickers</h2>
+<?php if (array_sum($l['invitations']) > 0): ?><div class="mt-lg"><h2 class="h-md">Invitations</h2>
+<div class="panel"><?php foreach (Loyalty::INVITATIONS as $k => $label): ?><?= $line($label[0], number_format($l['invitations'][$k]), $label[1]) ?><?php endforeach; ?></div></div>
+
+<?php endif; ?><div class="mt-lg"><h2 class="h-md">Stickers</h2>
 <?php if (!$happened($l['stickers']) && $l['campaigns'] === []): ?><p class="panel muted">No stickers were given in this period<?= $yet ?>.</p><?php else: ?><?= $changes('What happened to stickers, with the change at the end', 'Stickers', Loyalty::STICKERS, $l['stickers']) ?><?php endif; ?>
 <div class="panel mt"><?= $line('Cards completed', number_format($l['cards']['completed']), 'Full for the first time in this period.' . ($l['cards']['withdrawn'] > 0 ? ' ' . number_format($l['cards']['withdrawn']) . ' of them ' . ($l['cards']['withdrawn'] === 1 ? 'has' : 'have') . ' lost a sticker since, before the reward was used.' : '')) ?>
 <?= $line('Rewards used', number_format($l['cards']['used']), 'Full cards used on an order made in this period.') ?>

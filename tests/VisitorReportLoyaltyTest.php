@@ -115,7 +115,7 @@ check('LOYALTY REPORT, POINTS AND DISCOUNTS over three days, with refunds and a 
     $b = reportPage('/admin/reports/loyalty', $q);
     $row = static fn (string $name, string ...$cells): bool => preg_match('#<th scope="row">' . preg_quote($name, '#') . '(<br>.*?)?</th>' . implode('', array_map(static fn (string $c): string => '<td class="num" data-l="[^"]+">' . preg_quote($c, '#') . '</td>', $cells)) . '</tr>#u', $b) === 1;
     // Gross sales are ₱310 + ₱355 + ₱190 = ₱855
-    foreach ([['Free drink', '1', '₱165', '19.3%'], ['₱50 off', '1', '₱50', '5.8%'], ['Total discounts', '2', '₱215', '25.1%'], ['Earned', '3', '31'], ['Used', '3', '−500'], ['Given back', '2', '200'], ['Taken back', '2', '−15'], ['Expired', '0', '0'], ['Added by hand', '1', '500'], ['Removed by hand', '1', '−30'], ['Change in this period', '12', '186']] as $r) {
+    foreach ([['Free drink', '1', '₱165', '19.3%'], ['₱50 off', '1', '₱50', '5.8%'], ['Total discounts', '2', '₱215', '25.1%'], ['Earned', '3', '31'], ['Used', '3', '−500'], ['Given back', '2', '200'], ['Taken back', '2', '−15'], ['Given for invitations', '0', '0'], ['Taken back for invitations', '0', '0'], ['Expired', '0', '0'], ['Added by hand', '1', '500'], ['Removed by hand', '1', '−30'], ['Change in this period', '12', '186']] as $r) {
         truthy($row(...$r), implode(', ', $r));
     }
     truthy(str_contains($b, '₱855 in this period') && str_contains($b, 'On 1 account, as of now') && str_contains($b, 'No stickers were given in this period') && str_contains($b, '/admin/payments/' . paymentOf($off) . '"'), 'the rest of the page');
@@ -127,7 +127,7 @@ check('LOYALTY REPORT, POINTS AND DISCOUNTS over three days, with refunds and a 
     same('attachment; filename="tto-discounts-and-loyalty-2026-12-01-to-2026-12-03.csv"', $r->headers['Content-Disposition']);
     same([['Free drink', 'Free item', 'Rewards from points', '1', '165.00', '19.30'], ['₱50 off', 'Money off', 'Rewards from points', '1', '50.00', '5.85'], ['Total', '', '', '2', '215.00', '25.15']], tableUnder($rows, 'Reward', 'Kind'));
     same([['2026-12-01 09:00', 'TTO-0001', 'Online', '₱50 off', 'Money off', 'Rewards from points', '50.00'], ['2026-12-01 10:00', 'TTO-0002', 'Online', 'Free drink', 'Free item', 'Rewards from points', '165.00'], ['Total', '', '', '', '', '', '215.00']], tableUnder($rows, 'Paid on', 'Order number'));
-    same([['Earned', '3', '31'], ['Used', '3', '-500'], ['Given back', '2', '200'], ['Taken back', '2', '-15'], ['Expired', '0', '0'], ['Added by hand', '1', '500'], ['Removed by hand', '1', '-30'], ['Ended with deleted accounts', '0', '0'], ['Change in this period', '', '186']], tableUnder($rows, 'Points', 'Times'));
+    same([['Earned', '3', '31'], ['Used', '3', '-500'], ['Given back', '2', '200'], ['Taken back', '2', '-15'], ['Given for invitations', '0', '0'], ['Taken back for invitations', '0', '0'], ['Expired', '0', '0'], ['Added by hand', '1', '500'], ['Removed by hand', '1', '-30'], ['Ended with deleted accounts', '0', '0'], ['Change in this period', '', '186']], tableUnder($rows, 'Points', 'Times'));
     truthy(in_array(['Points customers held when this file was made, at every branch', '186'], $rows, true), 'held');
     Clock::fix(null);
 });
@@ -364,7 +364,7 @@ check('LOYALTY REPORT, EMPTY: nothing at all, a period without anything, and mor
         truthy(!str_contains($b = reportPage('/admin', ['period' => $period]), '<h2 class="h-md">Discounts and loyalty</h2>') && str_contains($b, 'See discounts and loyalty'), 'nothing on the overview');
     }
     $rows = fileRows(download('loyalty', '2026-11-01', '2026-11-30'));
-    same([[['Total', '', '', '0', '0.00', '0.00']], [['Total', '', '', '', '', '', '0.00']], 9, [['Total', '0', '0', '0']]], [tableUnder($rows, 'Reward', 'Kind'), tableUnder($rows, 'Paid on', 'Order number'), count(tableUnder($rows, 'Points', 'Times')), tableUnder($rows, 'Sticker campaign', 'Stickers given')]);
+    same([[['Total', '', '', '0', '0.00', '0.00']], [['Total', '', '', '', '', '', '0.00']], 11, [['Total', '0', '0', '0']]], [tableUnder($rows, 'Reward', 'Kind'), tableUnder($rows, 'Paid on', 'Order number'), count(tableUnder($rows, 'Points', 'Times')), tableUnder($rows, 'Sticker campaign', 'Stickers given')]);
     same(422, download('loyalty', '2026-12-04', '2026-12-01')->status, 'a wrong period');
 
     [$me, $ana] = [$me, pointsCustomer()];

@@ -110,6 +110,20 @@ final class Messages
         return (bool) $s->fetchColumn();
     }
 
+    /**
+     * An order counted for an invitation, or doesn't any more. Each of the two customers keeps one line for it, which never says
+     * anything about the other one.
+     * @param 'invitation'|'invited' $kind for the friend, or for the customer who invited @param 'given'|'limit'|'taken_back'|'refused' $state
+     */
+    public static function invitation(\PDO $pdo, int $customerId, string $kind, int $referralId, string $state, int $points = 0): void
+    {
+        $was = self::find($pdo, $customerId, "$kind:$referralId");
+        $wanted = self::wantsPoints($customerId);
+        if ($was !== null || $wanted) {
+            self::put($pdo, $was, $customerId, $kind, "$kind:$referralId", array_filter(['state' => $state, 'points' => $points]), $wanted);
+        }
+    }
+
     /** The café corrected points or stickers. @param 'points_corrected'|'stickers_corrected' $kind @param string $key one per correction @param array<string,mixed> $details */
     public static function corrected(\PDO $pdo, int $customerId, string $kind, string $key, array $details): void
     {

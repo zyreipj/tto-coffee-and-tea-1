@@ -21,5 +21,6 @@ return [
     'MAIL_USER' => '',    // the mailbox address that sends the link
     'MAIL_PASS' => '',    // that mailbox's password
     'MAIL_FROM' => '',    // usually the same address as MAIL_USER
+    'REFERRAL_KEY' => '', // a random key of at least 32 characters, needed before invitations can be turned on; keep the same one
     'SETUP_KEY' => '',    // a random key of at least 32 characters (see docs/DEPLOYMENT.md); delete this line after setup
 ];

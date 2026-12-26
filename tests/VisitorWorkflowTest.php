@@ -418,7 +418,7 @@ check('ITEM STATUS UPGRADE: open orders match, finished ones stay empty, undo an
     }
     $sum = Summary::forDay(manila('2026-12-01'));
     $undo = static function () use ($pdo): void {
-        foreach (array_reverse(glob(dirname(TTO_PUBLIC) . '/scripts/undo/002[2-9]_*.sql')) as $f) {
+        foreach (array_reverse(array_filter(glob(dirname(TTO_PUBLIC) . '/scripts/undo/00*.sql'), static fn (string $f): bool => basename($f) >= '0022')) as $f) { // newest first
             foreach (Migrator::split((string) file_get_contents($f)) as $sql) {
                 $pdo->exec($sql);
             }

@@ -206,6 +206,11 @@ final class Export
             $csv->row([substr($o['at'], 0, 16), $o['order_number'], $o['channel'] === 'pos' ? 'Counter' : 'Online', $o['reward'], ...$kind($o), Csv::pesos($o['amount'])]);
         }
         $csv->line(['Total', '', '', '', '', '', Csv::pesos($l['discounts']['amount'])]);
+        $csv->line();
+        $csv->line(['Invitations', 'Times']);
+        foreach (Loyalty::INVITATIONS as $k => $label) {
+            $csv->row([$label[0], $l['invitations'][$k]]);
+        }
         foreach ([['Points', Loyalty::POINTS, $l['points']], ['Stickers', Loyalty::STICKERS, $l['stickers']]] as [$what, $labels, $t]) {
             $csv->line();
             $csv->line([$what, 'Times', $what === 'Points' ? 'Number of points' : 'Number of stickers']);

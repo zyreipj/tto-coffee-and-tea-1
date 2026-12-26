@@ -1,6 +1,6 @@
 # Points, rewards and stickers: the rules as built
 
-Phase 7: Part A (collecting points), Part B (rewards) and Part C (sticker campaigns). Plan and result: [../phases/PHASE-7.md](../phases/PHASE-7.md). All settings are demo defaults, not café policy.
+Phase 7: Part A (collecting points), Part B (rewards) and Part C (sticker campaigns). Plan and result: [../phases/PHASE-7.md](../phases/PHASE-7.md). Phase 8 Part B added [invitations](#invitations): [../phases/PHASE-8.md](../phases/PHASE-8.md). All settings are demo defaults, not café policy.
 
 ## Where it lives
 
@@ -102,6 +102,43 @@ Phase 7: Part A (collecting points), Part B (rewards) and Part C (sticker campai
 | Payment method corrected | No change | Stays used |
 | Account deleted | Nothing more is given or taken back | Marked "lost" if the order is cancelled later |
 
+## Invitations
+
+"Share the Good": a customer shares a link, and both get points once the friend's first order that counts is paid and picked up. Switched off at the start.
+
+- `Referral/Referrals` decides who was invited and which order counts. The points change only in `LoyaltyService`. `Referral/Rules` keeps the saved versions of the rules. `Referral/ReferralController`: `/invite/{code}` (public), `/account/invite` and `/admin/loyalty/invitations` (`loyalty.manage`).
+- Migration `0031_create_referrals`. Undoing it removes everything when no invitation points were ever given. Otherwise the records stay and those points rows become corrections with the same points; upgrading again turns them back. Undo 0031 before 0024.
+- **To turn it on:** collecting must be on, and `REFERRAL_KEY` (32 characters or more, random) must be in the server settings. Without the key no code works. Keep the same key: with a new one, the scrambled codes already kept match nobody.
+
+### The rules
+
+- The friend registers with the link or types the code. A code can't be added to an existing account. It travels with the emailed link (`customer_links.referral_code`).
+- The customer who invites has bought at least once. This is checked when the link is made.
+- An invitation follows the rules in force when the friend registered (`referrals.rules_id`), also after invitations or collecting are switched off.
+- **The order must be placed** on or before the last day (`last_day`, the day of registering plus the number of days). Paying and picking up can be later.
+- The money kept must reach the smallest order. An order of ₱0 never counts, and a smaller order doesn't use up the invitation.
+- **Monthly limit:** friends rewarded in this calendar month, Manila time. Above it the friend gets points and the other customer doesn't, also not later. An invitation whose points were taken back doesn't count towards it.
+- **Refused for good:** the friend's number (on the account or an online order) is the inviter's or that of another rewarded friend, or the email address was rewarded before. Both are told that it doesn't count, not why.
+
+### When the order changes
+
+`Referrals::settle()` runs after the order's own points, in the same save.
+
+| What happens | Invitation points, for both |
+|---|---|
+| Cancelled before it was paid, or full refund before pickup | None were given. The invitation stays open |
+| Voided, keeping the order | Taken back. Given again after a new payment |
+| Voided with a cancellation, or full refund | Taken back. Open again until the last day, for a next order |
+| Partial refund or an item taken off | Stay while the money kept reaches the smallest order. Otherwise taken back |
+| Payment method corrected | No change |
+| Friend's account deleted | The other customer keeps theirs, and a later refund takes nothing back |
+| Inviter's account deleted | The link stops. Friends who already registered still get theirs |
+
+- Giving money back never earns anything: an earlier order doesn't take the place of the refunded one.
+- `source_key` starts with `friend:ID:` or `inviter:ID:`, then the payment, refund or void. The inviter's row never names the order, so their Rewards page can't lead to it.
+- **The scrambled email code:** when a rewarded friend's account is deleted, `referral_repeats` keeps an HMAC-SHA256 of the email address, made with `REFERRAL_KEY`, for 12 months. Old ones go when a team member signs in.
+- **Guessing codes:** 20 wrong codes in 15 minutes for each address. Then codes wait, but registering goes on.
+
 ## Expiry
 
 - The whole balance expires after the set number of months without collecting or using points. It can be used through its last day, Manila time.
@@ -118,11 +155,11 @@ Stickers are corrected on the same page: at most one full card's worth at a time
 
 ## Deleting an account
 
-The delete page says how many points, stickers and unused card rewards will be lost. The balance and each sticker total close with one last row, unused card rewards are closed, open codes are deleted, and the points account loses its link to the customer. The rows stay, tied together by an internal number and linked to past orders. Accounts closed after 24 months follow the same steps, and the email 30 days before mentions the same.
+The delete page says how many points, stickers and unused card rewards will be lost. The balance and each sticker total close with one last row, unused card rewards are closed, open codes are deleted, and the points account loses its link to the customer. The rows stay, tied together by an internal number and linked to past orders. Accounts closed after 24 months follow the same steps, and the email 30 days before mentions the same. For a rewarded friend, both also say that a scrambled code of the email address is kept (see [Invitations](#invitations)). Orders are changed one at a time, by number, before the points account is closed.
 
 ## Locks
 
-Lock the order, its items, its payment, then the points account and the customer's message ([MESSAGES.md](MESSAGES.md)), all before the first plain read. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. Joining locks the reward, the campaign, then the points account; changing a campaign locks the first two. Stickers and cards have no lock of their own: the points account covers them. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
+Lock the order, its items, its payment, then the points account and the customer's message ([MESSAGES.md](MESSAGES.md)), all before the first plain read. For an invited friend, `Referrals::lock()` comes between the last two: the friend's points account, the invitation, the inviter's points account, the inviter's customer row, then the friend's message. The inviter's account is always the older one (the database checks it), so orders can't wait for each other in a circle. `loyalty_accounts.invited` says whether to look at all. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. Joining locks the reward, the campaign, then the points account; changing a campaign locks the first two. Stickers and cards have no lock of their own: the points account covers them. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
 
 ## Checks that only report
 
@@ -130,6 +167,7 @@ Lock the order, its items, its payment, then the points account and the customer
 - "Payments and orders" also reports a discount without a reward, a reward without a discount, items minus discount that don't match the total, and a reward not returned after a cancellation or full refund.
 - "Payments and orders" also reports an order whose stickers don't match what it should have given.
 - The points page: a balance that differs from its rows, and a sticker card that differs from its rows, its full cards or the orders it was used on.
+- "Payments and orders" also reports an order whose invitation points don't match its payment.
 
 ## For Phase 9
 
@@ -138,4 +176,4 @@ The reports read all of this through `Report/Loyalty`, and the points customers 
 - `reward_redemptions.discount` keeps the first value. `orders.discount` can go down when an item is taken off an unpaid order, or to ₱0 when a payment is voided after its free item was taken off.
 - A reward from a full card has `points` 0 and a `sticker_reward_id`.
 - The discount is not split over the items, except a free item, which `reward_redemptions.order_item_id` names.
-- Activity records: `reward.added`, `reward.changed`, `reward.used`, `reward.returned`, `campaign.added`, `campaign.changed`, `campaign.turned_on`, `campaign.turned_off`, `campaign.stopped`, `stickers.corrected`.
+- Activity records: `reward.added`, `reward.changed`, `reward.used`, `reward.returned`, `campaign.added`, `campaign.changed`, `campaign.turned_on`, `campaign.turned_off`, `campaign.stopped`, `stickers.corrected`, `referral.rules_changed`.

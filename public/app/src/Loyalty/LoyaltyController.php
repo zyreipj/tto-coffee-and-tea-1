@@ -10,6 +10,7 @@ use Tto\Customer\Customers;
 use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\Menu\Menu;
+use Tto\Referral\Referrals;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -169,7 +170,7 @@ final class LoyaltyController
             'rows' => ($points['id'] ?? null) === null ? [] : LoyaltyService::rows($points['id'], $page),
             'cards' => $c === null ? [] : Campaigns::cards((int) $c['id'], true), 'stickerPage' => $stickerPage,
             'stickerRows' => ($points['id'] ?? null) === null ? [] : LoyaltyService::stickerRows($points['id'], $stickerPage),
-            'key' => bin2hex(random_bytes(16)), 'error' => $error, 'old' => $old, 'flash' => Session::takeFlash(),
+            'invitations' => $c === null ? null : Referrals::totals((int) $c['id']), 'key' => bin2hex(random_bytes(16)), 'error' => $error, 'old' => $old, 'flash' => Session::takeFlash(),
         ], 'layouts/app'), $error === null ? 200 : 422);
     }
 

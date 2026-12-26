@@ -13,6 +13,7 @@ use Tto\Mail\Mailer;
 use Tto\Order\Actor;
 use Tto\Order\Orders;
 use Tto\Order\OrderService;
+use Tto\Referral\Referrals;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -133,12 +134,20 @@ final class Customers
         return $s->fetchAll();
     }
 
+    /** What stays of a customer who got points as an invited friend, for the delete page and the notice before closing. */
+    public static function keptAfterReward(): string
+    {
+        return 'You got points as an invited friend. After the account is deleted we keep a scrambled code of your email address for ' . Referrals::KEEP_MONTHS . " months, only so the same address can't get them twice.";
+    }
+
     /**
      * Deletes the account and its personal details. Past orders keep their number, items and total
      * for the café's records, without the name, phone or notes. An order still being made keeps
      * them until 30 days after it's finished, like a guest order. The points balance and sticker cards end for good, and
      * the messages go with the account (a foreign key).
-     * Locks the orders, then the points account, like every other change.
+     * Locks the orders, then the points account, like every other change. The orders are changed one by one, by their id: a
+     * condition on the customer let the database read other customers' orders too, and it then refused when one of
+     * those had just changed (error 1020).
      */
     public static function delete(int $id, string $reason): void
     {
@@ -148,17 +157,20 @@ final class Customers
                 $s->execute([$id]);
                 return $s->fetchAll(\PDO::FETCH_COLUMN);
             };
-            $lock('SELECT id FROM orders WHERE customer_id = ? ORDER BY id');
-            LoyaltyService::close($pdo, $id, new Actor($reason === 'inactive' ? 'system' : 'customer', null, 'website'));
+            $items = $pdo->prepare("UPDATE order_items SET note = '' WHERE order_id = ?");
+            $order = $pdo->prepare("UPDATE orders SET customer_name = 'Removed', customer_phone = 'Removed', note = '', personal_data_removed_at = NOW() WHERE id = ? AND status IN ('picked_up', 'cancelled')");
+            foreach ($lock('SELECT id FROM orders WHERE customer_id = ? ORDER BY id') as $orderId) {
+                $order->execute([$orderId]);
+                if ($order->rowCount() > 0) {
+                    $items->execute([$orderId]);
+                }
+            }
+            $account = LoyaltyService::close($pdo, $id, new Actor($reason === 'inactive' ? 'system' : 'customer', null, 'website'));
             $email = $lock('SELECT email FROM customers WHERE id = ?')[0] ?? null;
             if ($email === null) {
                 return; // already deleted on another screen
             }
-            $pdo->prepare("UPDATE order_items i JOIN orders o ON o.id = i.order_id SET i.note = '' WHERE o.customer_id = ? AND o.status IN ('picked_up', 'cancelled')")->execute([$id]);
-            $pdo->prepare(
-                "UPDATE orders SET customer_name = 'Removed', customer_phone = 'Removed', note = '', personal_data_removed_at = NOW()
-                 WHERE customer_id = ? AND status IN ('picked_up', 'cancelled')"
-            )->execute([$id]);
+            Referrals::rememberFriend($pdo, (int) $account, $email);
             $pdo->prepare('DELETE FROM customer_links WHERE email = ?')->execute([$email]);
             $pdo->prepare('DELETE FROM customer_attempts WHERE email = ?')->execute([$email]);
             $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$id]); // orders.customer_id becomes empty
@@ -190,6 +202,7 @@ final class Customers
             $sent = Mailer::send((string) $c['email'], "Your T'TO account will close in " . self::NOTICE_DAYS . ' days', 'Hi ' . $c['name'] . ",\n\n"
                 . "You haven't signed in to your T'TO account for almost " . self::CLOSE_AFTER_MONTHS . " months. To protect your details, we'll close it and delete them in " . self::NOTICE_DAYS . " days.\n\n"
                 . ($lost !== [] ? 'Your ' . Rules::listed($lost) . " will be lost too.\n\n" : '')
+                . (Referrals::wasRewarded((int) $c['id']) ? self::keptAfterReward() . "\n\n" : '')
                 . "To keep it, sign in once:\n\n" . absolute_url('/account/login') . "\n\nT'TO Coffee and Tea\n");
             if ($sent) {
                 $pdo->prepare('UPDATE customers SET closing_notice_at = NOW() WHERE id = ?')->execute([(int) $c['id']]);

@@ -15,6 +15,7 @@ use Tto\Loyalty\Rewards;
 use Tto\Loyalty\Rules;
 use Tto\Message\Messages;
 use Tto\Payment\PaymentService;
+use Tto\Referral\Referrals;
 use Tto\Settings;
 
 defined('TTO_PUBLIC') || exit;
@@ -66,6 +67,9 @@ final class OrderService
             $account = $customerId === null ? null : LoyaltyService::lockAccount($pdo, $customerId);
             if ($customerId !== null && $account === null) {
                 return $done(null, false, self::ACCOUNT_GONE);
+            }
+            if ($counter !== null) {
+                Referrals::lock($pdo, $account, null, substr(PaymentService::now(), 0, 10)); // it can be handed over at once
             }
             if ($reward !== null && ($existing = Orders::findByKey($key))) {
                 return $done($existing, false); // the same form sent twice: the first one took the points or the card

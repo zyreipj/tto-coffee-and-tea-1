@@ -176,6 +176,8 @@ function activityExamples(): array
         ['payment.request_declined', null, 'Owner declined the request about the payment for order not recorded.', 'Payments', [], ['team', 1, 'payment', 999]],
         ['loyalty.rules_changed', ['is_on' => ['from' => 0, 'to' => 1], 'pesos_per_point' => ['from' => 20, 'to' => 25], 'minimum_order' => ['from' => 0, 'to' => 100], 'category_ids' => ['from' => [1], 'to' => []], 'expiry_months' => ['from' => 12, 'to' => null]],
             'Owner changed the rules for points.', 'Points', ['Collecting points: on (was off)', 'Pesos for 1 point: ₱25 (was ₱20)', 'Smallest order: ₱100 (was none)', 'Menu groups: none (was GROUP1)', 'Points expire after: never (was 12 months)']],
+        ['referral.rules_changed', ['is_on' => ['from' => 0, 'to' => 1], 'friend_points' => ['from' => 50, 'to' => 1], 'inviter_points' => ['from' => 50, 'to' => 60], 'minimum_order' => ['from' => 200, 'to' => 250], 'days' => ['from' => 30, 'to' => 1], 'monthly_limit' => ['from' => 5, 'to' => 6]],
+            'Owner changed the rules for invitations.', 'Invitations', ['Invitations: on (was off)', 'Points for the friend: 1 point (was 50 points)', 'Points for the customer who invites: 60 points (was 50 points)', 'Smallest order: ₱250 (was ₱200)', 'Days to order: 1 (was 30)', 'Most rewarded friends in a month: 6 (was 5)']],
         ['loyalty.corrected', ['points' => 20, 'reason' => 'missing', 'balance' => 120], "Owner added 20 points for a customer. Reason: Points missing from an order.", "A customer's points and stickers", ['Balance: 120 points (was 100 points)'], ['team', 1, 'loyalty_account', 8731]],
         ['loyalty.corrected', ['points' => -1, 'reason' => 'mistake', 'balance' => 0], "Owner removed 1 point from a customer. Reason: Points given by mistake.", "A customer's points and stickers", ['Balance: 0 points (was 1 point)'], ['team', 1, 'loyalty_account', 8731]],
         ['stickers.corrected', ['campaign' => 'Eight drinks', 'stickers' => -2, 'reason' => 'undo', 'total' => 3], "Owner removed 2 stickers from a customer's card for Eight drinks. Reason: Undoing an earlier correction.", "A customer's points and stickers", ['Stickers in all: 3 stickers (was 5 stickers)'], ['team', 1, 'campaign_enrollment', 8731]],
@@ -257,6 +259,8 @@ check('ACTIVITY: what the app itself writes is shown in full, from sign-in to st
     same(true, OrderService::changeStatus($o, 'new', 'cancelled', 'team', $me, 'orders_screen', 'Not picked up')['ok']);
     $rules = Rules::current();
     same(true, Rules::save(['pesos_per_point' => 33, 'expiry_months' => ''] + array_intersect_key($rules, array_flip(['is_on', 'minimum_order', 'category_ids'])), $rules['id'], $me)['ok']);
+    $invite = \Tto\Referral\Rules::current();
+    same(true, \Tto\Referral\Rules::save(['days' => 14] + array_intersect_key($invite, ['is_on' => 0] + \Tto\Referral\Rules::LIMITS), $invite['id'], $me)['ok']);
     $reward = array_intersect_key(Rewards::find(rewardId('money_off')), array_flip(['name', 'kind', 'points', 'amount', 'minimum_order', 'category_ids', 'is_shown']));
     same(true, Rewards::save(['name' => 'Another reward'] + $reward, null, $me)['ok']);
     same(true, Rewards::save(['is_shown' => 0, 'name' => 'Another reward'] + $reward, (int) $pdo->query('SELECT MAX(id) FROM loyalty_rewards')->fetchColumn(), $me)['ok']);

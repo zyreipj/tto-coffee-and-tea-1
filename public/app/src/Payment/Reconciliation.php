@@ -6,12 +6,13 @@ namespace Tto\Payment;
 use Tto\Db;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Order\Orders;
+use Tto\Referral\Referrals;
 use Tto\Report\Period;
 
 defined('TTO_PUBLIC') || exit;
 
 /**
- * Compares the orders of a period with their items, payments, rewards, points and stickers, and says what doesn't match.
+ * Compares the orders of a period with their items, payments, rewards, points, stickers and invitations, and says what doesn't match.
  * It only reports. An order belongs to the period when it was made, paid or refunded in it. Orders without a payment
  * status finished before payments were recorded, so only their items are checked.
  */
@@ -56,6 +57,7 @@ final class Reconciliation
         );
         $s->execute($ids);
         $loyalty = LoyaltyService::given($ids);
+        $invitations = Referrals::problems($ids);
         $out = [];
         foreach ($s->fetchAll() as $o) {
             $say = static function (string $text) use (&$out, $o): void {
@@ -108,6 +110,7 @@ final class Reconciliation
                     $say('It should have given ' . LoyaltyService::stickerText($c['should']) . ' for ' . $c['campaign'] . ', but its records add up to ' . $c['given'] . '.');
                 }
             }
+            array_map($say, $invitations[(int) $o['id']] ?? []);
         }
         return $out;
     }

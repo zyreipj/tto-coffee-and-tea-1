@@ -16,6 +16,8 @@ use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rules;
 use Tto\Message\Messages;
 use Tto\Message\Reminders;
+use Tto\Order\OrderService;
+use Tto\Referral\Referrals;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -33,7 +35,8 @@ final class AccountController
             Reminders::make((int) $c['id']);
         }
         return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : [], 'unread' => $c ? Messages::unread((int) $c['id']) : 0,
-            'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'cards' => $c ? Campaigns::cards((int) $c['id']) : [], 'joinable' => $c ? Campaigns::joinable((int) $c['id']) : [], 'collecting' => $c !== null && Rules::current()['is_on'] === 1]);
+            'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'cards' => $c ? Campaigns::cards((int) $c['id']) : [], 'joinable' => $c ? Campaigns::joinable((int) $c['id']) : [], 'collecting' => $c !== null && Rules::current()['is_on'] === 1,
+            'invitation' => $c ? Referrals::waitingFor((int) $c['id']) : null, 'inviting' => $c !== null && Referrals::isOpen()]);
     }
 
     public static function loginForm(Request $req): Response
@@ -98,11 +101,30 @@ final class AccountController
         }
         $v = Customers::validateProfile($req->post);
         $errors = $v['errors'] + self::newPasswordErrors($req);
+        $code = mb_substr($req->input('code'), 0, 200);
         if ($errors) {
-            return self::finishPage($token, $errors, $v['data'], 422);
+            return self::finishPage($token, $errors, $v['data'] + ['code' => $code, 'tried' => $req->input('tried')], 422);
         }
+        $inviter = null;
+        if ($code !== '' && Referrals::isOpen()) {
+            $found = Referrals::find($code, $req->ip);
+            $inviter = $found['account'];
+            if ($inviter === null && !$found['locked'] && $code !== $req->input('tried')) { // said once, because a code can't be added later; it never stops anyone
+                return self::finishPage($token, ['code' => "That code doesn't work. Check it, or type your password and create your account without an invitation. A code can't be added later."], $v['data'] + ['code' => $code, 'tried' => $code], 422);
+            }
+        }
+        $invited = false;
         try {
-            $id = Db::tx(static fn (): ?int => EmailLinks::claim('register', $token) ? Customers::create($email, $v['data'], self::password($req, 'password')) : null);
+            $id = OrderService::retryOnce(static function () use ($token, $email, $v, $req, $inviter, &$invited): ?int {
+                return Db::tx(static function (\PDO $pdo) use ($token, $email, $v, $req, $inviter, &$invited): ?int {
+                    if (!EmailLinks::claim('register', $token)) {
+                        return null;
+                    }
+                    $id = Customers::create($email, $v['data'], self::password($req, 'password'));
+                    $invited = $inviter !== null && Referrals::register($pdo, $id, $inviter);
+                    return $id;
+                });
+            });
         } catch (\PDOException $e) {
             if ($e->getCode() !== '23000') {
                 throw $e;
@@ -113,7 +135,7 @@ final class AccountController
             return self::finishPage($token);
         }
         CustomerAuth::signIn($id);
-        Session::flash('Welcome! Your account is ready.');
+        Session::flash('Welcome! Your account is ready' . ($invited ? ', and your invitation is saved.' : ($code !== '' ? ', but without an invitation: the code couldn\'t be used.' : '.')));
         return Response::redirect(url('/account'));
     }
 
@@ -155,7 +177,7 @@ final class AccountController
     {
         $c = CustomerAuth::user();
         $old += ['name' => $c['name'], 'phone_raw' => (string) $c['phone'], 'marketing' => (int) $c['marketing_opt_in'] === 1];
-        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance'], 'lost' => Campaigns::lostWith((int) $c['id'])], $status);
+        return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance'], 'lost' => Campaigns::lostWith((int) $c['id']), 'wasInvited' => Referrals::wasRewarded((int) $c['id'])], $status);
     }
 
     public static function saveDetails(Request $req): Response
@@ -204,23 +226,24 @@ final class AccountController
     private static function sendLink(Request $req, string $purpose): Response
     {
         $email = $req->input('email');
+        $code = $purpose === 'register' ? Referrals::clean($req->input('code')) : null; // from an invitation; checked when the account is made
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) {
-            return self::emailPage($purpose, $email, false, 'Enter your email address, like name@example.com.', 422);
+            return self::emailPage($purpose, $email, false, 'Enter your email address, like name@example.com.', 422, $code);
         }
-        EmailLinks::request($purpose, $email, $req->ip);
+        EmailLinks::request($purpose, $email, $req->ip, $code);
         return self::emailPage($purpose, $email, true); // the same reply for every address
     }
 
-    private static function emailPage(string $purpose, string $email = '', bool $sent = false, string $error = '', int $status = 200): Response
+    private static function emailPage(string $purpose, string $email = '', bool $sent = false, string $error = '', int $status = 200, ?string $code = null): Response
     {
-        return self::page('email', $purpose === 'register' ? 'Create your account' : 'Forgot your password?', ['purpose' => $purpose, 'email' => $email, 'sent' => $sent, 'error' => $error], $status);
+        return self::page('email', $purpose === 'register' ? 'Create your account' : 'Forgot your password?', ['purpose' => $purpose, 'email' => $email, 'sent' => $sent, 'error' => $error, 'code' => $code], $status);
     }
 
     /** @param array<string,string> $errors @param array<string,mixed> $old */
     private static function finishPage(string $token, array $errors = [], array $old = [], int $status = 200): Response
     {
         $email = EmailLinks::emailFor('register', $token);
-        return self::linkPage('finish', 'Finish your account', ['token' => $token, 'email' => $email, 'errors' => $errors, 'old' => $old], $email === null ? 410 : $status);
+        return self::linkPage('finish', 'Finish your account', ['token' => $token, 'email' => $email, 'errors' => $errors, 'old' => $old + ['code' => (string) EmailLinks::codeFor($token), 'tried' => ''], 'inviting' => Referrals::isOpen()], $email === null ? 410 : $status);
     }
 
     /** @param array<string,string> $errors */
@@ -267,6 +290,6 @@ final class AccountController
     /** Only these return addresses (no open redirects). */
     private static function safeNext(string $next): string
     {
-        return in_array($next, ['/order', '/account/details', '/account/rewards', '/account/messages'], true) ? $next : '';
+        return in_array($next, ['/order', '/account/details', '/account/rewards', '/account/messages', '/account/invite'], true) ? $next : '';
     }
 }

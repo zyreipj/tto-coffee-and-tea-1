@@ -10,6 +10,7 @@ use Tto\Message\Messages;
 use Tto\Order\Actor;
 use Tto\Order\OrderService;
 use Tto\Payment\PaymentService;
+use Tto\Referral\Referrals;
 
 defined('TTO_PUBLIC') || exit;
 
@@ -18,7 +19,7 @@ defined('TTO_PUBLIC') || exit;
  * (docs/modules/LOYALTY.md). It works out what an order should have given by now and saves only the
  * difference, so running it twice changes nothing. Rows are only added, and a balance changes in the same
  * save as its row. Every change of a card holds the lock on its points account.
- * Locks: the order, its items, its payment, then the points account, before the first plain read.
+ * Locks: the order, its items, its payment, the points account, then the invitation (Referrals::lock()), before the first plain read.
  */
 final class LoyaltyService
 {
@@ -32,15 +33,19 @@ final class LoyaltyService
     /** What an order itself gave and lost. */
     private const FROM_ORDER = "('collected', 'taken_back')";
 
+    /** What inviting a friend gave and lost. */
+    public const FROM_INVITATION = "('invitation', 'invitation_taken_back')";
+
     /**
      * Locks what an order's points depend on. Call it right after locking the order. Orders that can
      * never collect need no more locks.
      */
     public static function lockFor(\PDO $pdo, int $orderId): void
     {
-        $s = $pdo->prepare('SELECT customer_id FROM orders WHERE id = ? AND loyalty_rules_id IS NOT NULL FOR UPDATE');
+        $s = $pdo->prepare('SELECT customer_id, created_at FROM orders WHERE id = ? AND loyalty_rules_id IS NOT NULL FOR UPDATE');
         $s->execute([$orderId]);
-        $customerId = (int) $s->fetchColumn();
+        $o = $s->fetch();
+        $customerId = (int) ($o['customer_id'] ?? 0);
         if ($customerId === 0) {
             return;
         }
@@ -49,7 +54,7 @@ final class LoyaltyService
             $s->execute([$orderId]);
             $s->fetchAll();
         }
-        self::lockAccount($pdo, $customerId);
+        Referrals::lock($pdo, self::lockAccount($pdo, $customerId), $orderId, substr((string) $o['created_at'], 0, 10));
     }
 
     /** The customer's points account, locked, and made when it's the first time. @return array<string,mixed>|null null when the customer account is gone */
@@ -73,14 +78,15 @@ final class LoyaltyService
      */
     public static function settle(\PDO $pdo, int $orderId, Actor $by, ?string $cause = null): void
     {
-        $o = self::order($orderId);
+        $orders = self::read([$orderId]);
+        $o = self::points($orders)[$orderId] ?? null;
         if ($o === null) {
             return;
         }
         // Less than it gave, without a cause, is reported by Reconciliation and never corrected here.
         $differs = static fn (array $x): bool => $x['should'] > $x['given'] || $x['should'] < $x['given'] && $cause !== null;
-        $stickers = array_filter(self::stickersFrom($orderId), $differs);
-        $a = $differs($o) || $stickers !== [] ? self::lockAccount($pdo, $o['customer_id']) : null;
+        $stickers = array_filter(self::stickers($orders)[$orderId] ?? [], $differs);
+        $a = self::lockAccount($pdo, $o['customer_id']);
         if ($a === null) {
             return;
         }
@@ -91,6 +97,24 @@ final class LoyaltyService
         foreach ($stickers as $s) {
             self::writeStickers($pdo, $s['enrollment_id'], ...[...$row($s['should'] - $s['given']), $by, $orderId]);
         }
+        if ((int) $a['invited'] === 1) {
+            Referrals::settle($pdo, $orders[$orderId], $by, $cause);
+        }
+    }
+
+    /**
+     * Points for an invitation, given or taken back. Only Referrals calls it, in the transaction of the friend's order.
+     * @param int $points below zero to take back @param ?int $orderId only for the friend: the other customer never sees the order
+     */
+    public static function forInvitation(\PDO $pdo, int $accountId, int $points, string $sourceKey, Actor $by, ?int $orderId = null): void
+    {
+        $s = $pdo->prepare('SELECT * FROM loyalty_accounts WHERE id = ? FOR UPDATE');
+        $s->execute([$accountId]);
+        $a = $s->fetch();
+        if (!$pdo->inTransaction() || $a['customer_id'] === null) {
+            throw new \LogicException('Points for an invitation are saved with its order, on an open account.');
+        }
+        self::write($pdo, $a, $points > 0 ? 'invitation' : 'invitation_taken_back', $points, $sourceKey, $by, $orderId);
     }
 
     /**
@@ -197,7 +221,7 @@ final class LoyaltyService
             return [];
         }
         $s = Db::pdo()->prepare(
-            'SELECT o.id, o.customer_id, o.status, o.payment_status, o.total, o.discount, o.loyalty_rules_id, o.campaign_ids, p.id AS payment_id, p.amount_centavos,
+            'SELECT o.id, o.customer_id, o.status, o.payment_status, o.created_at, o.total, o.discount, o.loyalty_rules_id, o.campaign_ids, p.id AS payment_id, p.amount_centavos,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
                 (SELECT COALESCE(SUM(r.amount_centavos), 0) FROM refunds r WHERE r.payment_id = p.id AND r.order_item_id IS NULL) AS refunded_freely,
                 (SELECT COALESCE(SUM(t.points), 0) FROM loyalty_transactions t WHERE t.order_id = o.id AND t.kind IN ' . self::FROM_ORDER . ') AS given
@@ -453,16 +477,18 @@ final class LoyaltyService
 
     /**
      * Ends the points account of a customer who is being deleted, in the same transaction, with their reward
-     * code, sticker cards and unused card rewards. The rows stay, without a name, and can't be reached from a new account. Rewards on open orders
+     * code, invitation link, sticker cards and unused card rewards. The rows stay, without a name, and can't be reached from a new account. Rewards on open orders
      * stay on them.
+     * @return ?int the closed account, or null when the customer is already gone
      */
-    public static function close(\PDO $pdo, int $customerId, Actor $by): void
+    public static function close(\PDO $pdo, int $customerId, Actor $by): ?int
     {
         $a = self::lockAccount($pdo, $customerId);
         if ($a === null) {
-            return;
+            return null;
         }
         $pdo->prepare('DELETE FROM reward_codes WHERE account_id = ?')->execute([$a['id']]);
+        $pdo->prepare('DELETE FROM referral_codes WHERE account_id = ?')->execute([$a['id']]); // the customer's link stops
         $s = $pdo->prepare('SELECT id, stickers FROM campaign_enrollments WHERE account_id = ? ORDER BY id');
         $s->execute([$a['id']]);
         foreach ($s->fetchAll() as $e) {
@@ -476,6 +502,7 @@ final class LoyaltyService
             self::write($pdo, $a, 'closed', -$a['balance'], 'closed:' . $a['id'], $by);
         }
         $pdo->prepare('UPDATE loyalty_accounts SET customer_id = NULL, closed_at = ? WHERE id = ?')->execute([PaymentService::now(), $a['id']]);
+        return (int) $a['id'];
     }
 
     /**
@@ -526,6 +553,8 @@ final class LoyaltyService
             'corrected' => ((int) $t['points'] > 0 ? 'Added' : 'Removed') . ' by the café: ' . mb_strtolower((isset($t['campaign']) ? self::STICKER_REASONS : self::REASONS)[$t['reason']] ?? 'correction'),
             'expired' => 'Expired',
             'closed' => 'Account closed',
+            'invitation' => str_starts_with((string) $t['source_key'], 'inviter:') ? 'For inviting a friend' : 'For accepting an invitation',
+            'invitation_taken_back' => 'Invitation points taken back, because the order doesn\'t count any more',
         };
     }
 
@@ -691,7 +720,7 @@ final class LoyaltyService
     }
 
     /**
-     * Adds one row and changes the balance with it. Collecting and using points restart the expiry time;
+     * Adds one row and changes the balance with it. Collecting (also with an invitation) and using points restart the expiry time;
      * so does a correction that brings the balance above zero, because those points need a start.
      * @param array<string,mixed> $a from lockAccount(), kept up to date
      */
@@ -705,7 +734,7 @@ final class LoyaltyService
             ->execute([$a['id'], Branch::currentId(), $orderId, $kind, $points, $reason, $sourceKey, $by->type, $by->type === 'team' ? $by->id : null, $now]);
         $was = (int) $a['balance'];
         $a['balance'] = $was + $points;
-        if (in_array($kind, ['collected', 'used'], true) || $was <= 0 && $a['balance'] > 0) {
+        if (in_array($kind, ['collected', 'invitation', 'used'], true) || $was <= 0 && $a['balance'] > 0) {
             $a['last_activity_at'] = $now;
         }
         $pdo->prepare('UPDATE loyalty_accounts SET balance = ?, last_activity_at = ? WHERE id = ?')->execute([$a['balance'], $a['last_activity_at'], $a['id']]);

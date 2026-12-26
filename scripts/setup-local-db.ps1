@@ -18,6 +18,10 @@ $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $appPw = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
 
+# Another one for invitations (REFERRAL_KEY)
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$referralKey = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
+
 $sql = @"
 CREATE DATABASE IF NOT EXISTS tto_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'tto_local'@'localhost' IDENTIFIED BY '$appPw';
@@ -45,5 +49,6 @@ try {
 
 $env = Get-Content (Join-Path $root '.env.example') -Raw
 $env = $env -replace '(?m)^DB_PASS=.*$', "DB_PASS=$appPw"
+$env = $env -replace '(?m)^REFERRAL_KEY=.*$', "REFERRAL_KEY=$referralKey"
 Set-Content -Path (Join-Path $root '.env') -Value $env -Encoding ascii
 Write-Host "Done: databases tto_local and tto_test, user tto_local, settings written to .env (git-ignored)."

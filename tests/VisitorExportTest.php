@@ -385,7 +385,7 @@ check('EXPORTS, RECORDED: who, which report, which period and how many rows; wit
         download($report, '2026-12-01', '2026-12-01');
     }
     $of = static fn (string $report, int $empty, int $rows): array => [[$me, ['report' => $report, 'from' => '2026-11-01', 'to' => '2026-11-30', 'rows' => $empty]], [$me, ['report' => $report, 'from' => '2026-12-01', 'to' => '2026-12-01', 'rows' => $rows]]];
-    same([...$of('sales', 30, 1), ...$of('payments', 0, 1), ...$of('items', 0, 2), ...$of('preparation', 12, 12), ...$of('loyalty', 13, 13)], downloads());
+    same([...$of('sales', 30, 1), ...$of('payments', 0, 1), ...$of('items', 0, 2), ...$of('preparation', 12, 12), ...$of('loyalty', 18, 18)], downloads());
     same($was, $sums(), 'nothing else changed');
     $rows = fileRows(download('payments', '2026-11-01', '2026-11-30'));
     same([[['Total', '', '', '', '', '', '', '0.00', '0.00', '0.00']], true], [tableUnder($rows, 'Date and time', 'Order number'), in_array(['Net sales', '0.00'], $rows, true)], 'an empty period is a whole file');

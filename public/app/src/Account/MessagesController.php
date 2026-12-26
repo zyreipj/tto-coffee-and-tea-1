@@ -37,7 +37,11 @@ final class MessagesController
         $res = Response::html(View::render('account/messages', [
             'title' => 'Messages', 'active' => 'messages', 'noindex' => true, 'description' => "Messages about your T'TO orders and rewards.",
             'messages' => array_map(static fn (array $m): array => ['text' => MessageText::of($m, $points, $names), 'new' => $m['read_at'] === null, 'at' => (string) $m['happened_at'],
-                'link' => $m['kind'] !== 'order' ? '/account/rewards' : ($m['token'] === null ? null : '/order/' . $m['token'])], $rows),
+                'link' => match ($m['kind']) {
+                    'order' => $m['token'] === null ? null : ['/order/' . $m['token'], 'See your order'],
+                    'invited' => ['/account/invite', 'See your invitations'],
+                    default => ['/account/rewards', 'See your rewards'],
+                }], $rows),
             'page' => $page, 'older' => $older, 'points' => $points, 'flash' => Session::takeFlash(),
         ]));
         $res->headers['Cache-Control'] = 'no-store, private';
