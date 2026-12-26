@@ -1,5 +1,5 @@
 <?php
-/** @var ?array $customer @var list<array> $orders @var ?array $points @var list<array> $cards @var list<array> $joinable campaigns @var bool $collecting */
+/** @var ?array $customer @var list<array> $orders @var ?array $points @var list<array> $cards @var list<array> $joinable campaigns @var bool $collecting @var int $unread */
 defined('TTO_PUBLIC') || exit;
 use Tto\Auth\Csrf;
 use Tto\Order\Status;
@@ -13,7 +13,7 @@ use Tto\View\View;
 <div class="actions"><a class="btn primary" href="<?= e(url('/account/register')) ?>">Create an account</a><a class="btn outline" href="<?= e(url('/account/login')) ?>">Sign in</a></div>
 <?php else: ?>
 <div class="toolbar"><h1>Hi, <?= e(explode(' ', (string) $customer['name'])[0]) ?></h1>
-<div class="actions"><a class="btn quiet sm" href="<?= e(url('/account/details')) ?>">Your details</a><form method="post" action="<?= e(url('/account/logout')) ?>"><?= Csrf::field() ?><button class="btn quiet sm" type="submit">Sign out</button></form></div></div>
+<div class="actions"><a class="btn quiet sm" href="<?= e(url('/account/messages')) ?>">Messages<?php if ($unread > 0): ?> <span class="count"><?= $unread ?><span class="sr"> unread</span></span><?php endif; ?></a><a class="btn quiet sm" href="<?= e(url('/account/details')) ?>">Your details</a><form method="post" action="<?= e(url('/account/logout')) ?>"><?= Csrf::field() ?><button class="btn quiet sm" type="submit">Sign out</button></form></div></div>
 <section class="panel" aria-labelledby="orders-h"><h2 id="orders-h" class="h-md">Your orders</h2>
 <?php if ($orders === []): ?><p class="muted">Orders you place while signed in appear here.</p><a class="btn primary sm" href="<?= e(url('/order')) ?>">Order for pickup</a>
 <?php else: ?><ul class="order-list"><?php foreach ($orders as $o): ?>

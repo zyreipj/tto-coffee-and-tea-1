@@ -22,7 +22,7 @@ use Tto\View\View;
 <?= View::partial('account/field', ['id' => 'pw', 'name' => 'password', 'label' => 'New password', 'errors' => $errors, 'hint' => 'At least ' . Users::MIN_PASSWORD . ' characters.', 'attrs' => 'type="password" autocomplete="new-password" required']) ?>
 <button class="btn primary" type="submit">Save my new password</button></form></section>
 <section class="panel mt-lg"><h2 class="h-md">Delete your account</h2>
-<p class="muted">This removes your name, email, phone number and sign-in for good. The café keeps past order totals without your name or phone. We also close accounts after <?= Customers::CLOSE_AFTER_MONTHS ?> months without a sign-in, and email you <?= Customers::NOTICE_DAYS ?> days before.</p>
+<p class="muted">This removes your name, email, phone number and sign-in for good. Your messages are deleted too. The café keeps past order totals without your name or phone. We also close accounts after <?= Customers::CLOSE_AFTER_MONTHS ?> months without a sign-in, and email you <?= Customers::NOTICE_DAYS ?> days before.</p>
 <?php if ($lost !== []): ?><p><b>You have <?= e(\Tto\Loyalty\Rules::listed($lost)) ?>.</b> Deleting your account ends them for good.</p><?php endif; ?>
 <?php if ($points !== 0): ?><p><b>You have <?= e(LoyaltyService::text($points)) ?>.</b> <?= $points > 0 ? 'Deleting your account ends them for good. A new account starts at zero.' : '' ?></p><?php endif; ?>
 <details class="pw"<?= isset($errors['delete_password']) ? ' open' : '' ?>><summary class="btn danger sm">Delete my account</summary><form class="mt" method="post" action="<?= e(url('/account/delete')) ?>" novalidate><?= Csrf::field() ?>

@@ -54,6 +54,8 @@ return static function (Router $r): void {
     $r->customer('POST', '/account/rewards/use', [Order::class, 'chooseReward']);
     $r->customer('POST', '/account/rewards/join', [\Tto\Account\RewardsController::class, 'join']);
     $r->customer('POST', '/account/rewards/code', [\Tto\Account\RewardsController::class, 'openCode']);
+    $r->customer('GET', '/account/messages', [\Tto\Account\MessagesController::class, 'show']);
+    $r->customer('POST', '/account/messages/choices', [\Tto\Account\MessagesController::class, 'choices']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
     $r->customer('POST', '/account/delete', [Account::class, 'delete']);

@@ -14,6 +14,8 @@ use Tto\Http\Response;
 use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rules;
+use Tto\Message\Messages;
+use Tto\Message\Reminders;
 use Tto\View\View;
 
 defined('TTO_PUBLIC') || exit;
@@ -27,7 +29,10 @@ final class AccountController
     public static function home(Request $req): Response
     {
         $c = CustomerAuth::user();
-        return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : [],
+        if ($c !== null) {
+            Reminders::make((int) $c['id']);
+        }
+        return self::page('home', 'Your account', ['customer' => $c, 'orders' => $c ? Customers::orders((int) $c['id']) : [], 'unread' => $c ? Messages::unread((int) $c['id']) : 0,
             'points' => $c ? LoyaltyService::balance((int) $c['id']) : null, 'cards' => $c ? Campaigns::cards((int) $c['id']) : [], 'joinable' => $c ? Campaigns::joinable((int) $c['id']) : [], 'collecting' => $c !== null && Rules::current()['is_on'] === 1]);
     }
 
@@ -48,6 +53,7 @@ final class AccountController
             $locked = $r['locked'] ?? false;
             return self::page('login', 'Sign in', ['email' => $email, 'error' => $locked ? self::LOCKED : self::INVALID, 'next' => $next], $locked ? 429 : 422);
         }
+        Reminders::make((int) CustomerAuth::user()['id']);
         return Response::redirect(url($next !== '' ? $next : '/account'));
     }
 
@@ -261,6 +267,6 @@ final class AccountController
     /** Only these return addresses (no open redirects). */
     private static function safeNext(string $next): string
     {
-        return in_array($next, ['/order', '/account/details', '/account/rewards'], true) ? $next : '';
+        return in_array($next, ['/order', '/account/details', '/account/rewards', '/account/messages'], true) ? $next : '';
     }
 }

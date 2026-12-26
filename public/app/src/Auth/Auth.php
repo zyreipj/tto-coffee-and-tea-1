@@ -64,6 +64,7 @@ final class Auth
             \Tto\Order\Orders::removeOldTypedReasons();
             \Tto\Payment\PaymentService::removeOldNotes();
             \Tto\Loyalty\LoyaltyService::expireDue();
+            \Tto\Message\Messages::removeOld();
             \Tto\Customer\Customers::closeInactive(); // D7
         } catch (\Throwable $e) {
             error_log('[tto] customer details cleanup failed: ' . $e->getMessage()); // never blocks signing in

@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. Nothing is built yet.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. Part A is built and waits for approval ([result](#result-of-part-a)). Parts B and C aren't built.
 
 ## Objective
 
@@ -237,6 +237,51 @@ New, additive migrations, each with an undo script of the same name in `scripts/
 - General promotions and discount codes. News can announce something, but gives no discount.
 - Alerts to the team, and messages from customers to the café.
 - Any hosting change. The live case-study site stays as it is.
+
+## Result of Part A
+
+Built and tested locally on 26 Dec 2026. **Waiting for the Owner's approval.** How it works: [modules/MESSAGES.md](../modules/MESSAGES.md).
+
+### What was built
+
+- **Messages page** (`/account/messages`), with the number of unread messages in the menu and a dot on the phone's menu button.
+- **One line for each order,** and messages for full cards, corrections and last days that are near, as in the plan.
+- **Your choices** on the same page: messages about points, stickers and rewards can be switched off.
+- **Order page:** an optional sound, and "Ready" in the browser tab. For guests too.
+- **Draft privacy page** says what is kept, how long, and where to switch it off.
+- **Migration `0030_create_messages`,** with its undo. No messages are made up for old orders.
+
+### Checks
+
+- **Full suite:** 260 passed, 0 failed, 0 skipped (247 before).
+- **New tests** (`tests/VisitorMessageTest.php`, 13): every row of the order table, "ready" undone and ready again, corrections and cards, reminders around midnight in Manila, two processes at once, nothing saved when a change fails, planted private details, access, deletion and 12 months, and undo and upgrade twice.
+- **Many at once:** 7 processes with 12 customers made 2,455 orders in 25 seconds. No order failed, and no line or balance was wrong. See "Good to know" about deleting accounts.
+- **Speed** with 60,000 orders and 48,000 messages: saving a change of an order takes about 2 to 4 thousandths of a second longer than before. Reading the messages takes about 1 thousandth. The whole Messages page for a customer with 113 messages loads in under 0.1 seconds.
+- **Browser,** on a separate throwaway database at 390, 768 and 1280 px: the page, the menu, the choice, the sound and the order page. The menu, the choice and signing in were also done with the keyboard only. For the change to "ready", the order was changed by a script that uses the kitchen's code, not by tapping on a kitchen screen in a second browser.
+- **Fixed after the browser check:** on a tablet held upright, the fifth menu link made the page wider than the screen. A signed-in customer no longer sees the "Open until" label in the header there (768 to 1023 px). The home and visit pages still show the hours.
+
+### Choices made while building
+
+- **An order gets its line when it is placed** ("TTO-0012 was received"), already read. An order that was open before the upgrade gets one when it next changes.
+- **The reason of a cancellation** is shown only when it was chosen from the list. A typed one is never shown, only the link to the order.
+- **With the choice off,** there are no new messages about points and stickers, and order lines leave them out. Older messages stay, and the line of an existing card stays correct but isn't marked unread.
+- **A full card that comes back** with a cancelled order isn't marked unread, because the order's own line is. A used card's line says "You used your full card".
+- **Reminders disappear** when they are no longer true: more points moved the day, the campaign stopped, or the card was used. Points that did expire keep theirs.
+- **Opening the page** marks only the messages on that page as read, and not one that changed in the meantime.
+- **The choice isn't an activity record,** because those are for the team's actions.
+- **The sound button** is hidden in browsers that can't play it. After the page is loaded again, one tap is needed before it can sound; the button says so.
+
+### Good to know
+
+- **Deleting an account during a rush:** in the test with 12 customers, 2 of 14 deletions failed because another order changed at that moment. Nothing was half deleted, and trying again works. With 30 and 60 customers it didn't happen. It probably comes from an older step in deleting accounts, but that isn't proven, so nothing was changed.
+- The order page doesn't check while its tab is hidden, so it can't sound then. It checks at once when the customer comes back.
+
+### Not checked
+
+- A real phone (also whether its silent switch mutes the sound), a screen reader, and browsers other than the built-in one.
+- Whether the sound could be heard. The check counted that it was played once.
+- Hostinger: speed there may differ.
+- `tto_local`: the page wasn't opened on it. It needs the earlier migrations first, and `0030`.
 
 ## Decisions on how it works
 

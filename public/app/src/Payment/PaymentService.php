@@ -10,6 +10,7 @@ use Tto\Clock;
 use Tto\Db;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rewards;
+use Tto\Message\Messages;
 use Tto\Order\Actor;
 use Tto\Order\OrderService;
 use Tto\Order\Status;
@@ -110,6 +111,7 @@ final class PaymentService
                 return $no('That order no longer exists.');
             }
             LoyaltyService::lockFor($pdo, $orderId);
+            Messages::lock($pdo, $orderId);
             $number = (string) $o['order_number'];
             if (in_array($o['payment_status'], self::HOLDS_MONEY, true)) {
                 $was = Payments::forOrder($orderId);
@@ -139,6 +141,7 @@ final class PaymentService
             }
             self::save($pdo, $orderId, $number, $amount, $p, $key, $userId, $deviceId, $source);
             $up = $pickUp && $o['status'] === 'ready' && OrderService::changeStatus($orderId, 'ready', 'picked_up', 'team', $userId, $source)['ok'];
+            $up || Messages::order($pdo, $orderId); // paid again after a void: the points are back
             $free = $amount === 0; // a reward covered it
             return ['ok' => true, 'message' => $number . ($up ? ($free ? ' is picked up.' : ' is paid and picked up.') : ($free ? ' is saved. Nothing to pay.' : ' is paid.'))];
         }));
@@ -256,9 +259,7 @@ final class PaymentService
                 // Its free item was taken off after paying. The next payment is for the other items only.
                 $pdo->prepare('UPDATE orders SET discount = 0 WHERE id = ?')->execute([$o['id']]);
             }
-            if ($cancelOrder) {
-                self::cancelOrder($o, 'void', $reason, $userId);
-            }
+            $cancelOrder ? self::cancelOrder($o, 'void', $reason, $userId) : Messages::order($pdo, (int) $o['id']);
             return ['ok' => true, 'message' => 'The payment is voided. ' . $o['order_number'] . ($cancelOrder ? ' is cancelled.' : ' needs a new payment on the POS.')];
         });
     }
@@ -292,9 +293,7 @@ final class PaymentService
             $all = $amount === $left;
             self::giveBack($pdo, $p, $o, $amount, $all, $reason, $note, $key, $userId);
             $cancel = $all && in_array($o['status'], Status::ACTIVE, true);
-            if ($cancel) {
-                self::cancelOrder($o, 'refund', $reason, $userId);
-            }
+            $cancel ? self::cancelOrder($o, 'refund', $reason, $userId) : Messages::order($pdo, (int) $o['id'], ['refund']);
             return ['ok' => true, 'message' => self::refundedMessage($p, $amount) . ($cancel ? ' ' . $o['order_number'] . ' is cancelled.' : '')];
         });
     }
@@ -347,6 +346,7 @@ final class PaymentService
                 return ['ok' => true, 'message' => $r['message'] . ' It was free with the reward, so no money goes back.'];
             }
             self::giveBack($pdo, $p, $o, $amount, false, $reason, null, $key, $userId, $r['item']);
+            Messages::order($pdo, (int) $o['id'], ['refund']);
             return ['ok' => true, 'message' => $r['message'] . ' ' . self::refundedMessage($p, $amount)];
         });
     }
@@ -443,7 +443,7 @@ final class PaymentService
     }
 
     /**
-     * Locks the order, then its items, payment and points account, like every other change, and runs $fn. A string means refused.
+     * Locks the order, then its items, payment, points account and message, like every other change, and runs $fn. A string means refused.
      * @param callable(\PDO, array<string,mixed>, array<string,mixed>, int): (string|array{ok: bool, message: string}) $fn
      * @return array{ok: bool, message: string}
      */
@@ -462,7 +462,10 @@ final class PaymentService
             LoyaltyService::lockFor($pdo, $orderId);
             $p = $pdo->prepare('SELECT * FROM payments WHERE id = ? FOR UPDATE');
             $p->execute([$paymentId]);
-            $r = $fn($pdo, $p->fetch(), $order, self::refunded($pdo, $paymentId));
+            $payment = $p->fetch();
+            $refunded = self::refunded($pdo, $paymentId);
+            Messages::lock($pdo, $orderId); // the last lock
+            $r = $fn($pdo, $payment, $order, $refunded);
             return is_string($r) ? ['ok' => false, 'message' => $r] : $r;
         }));
     }

@@ -200,7 +200,7 @@ final class OrderController
         }
         $o['updated_at'] = Orders::statusUpdatedAt((int) $o['id']);
         $o['cancelled_by'] = Orders::cancelledBy((int) $o['id']);
-        $res = Response::html(View::render('pages/order-status', ['title' => 'Your order ' . $o['order_number'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => LoyaltyService::order((int) $o['id']), 'stickers' => LoyaltyService::stickersFrom((int) $o['id']),
+        $res = Response::html(View::render('pages/order-status', ['title' => ($o['status'] === 'ready' ? 'Ready: ' : 'Your order ') . $o['order_number'], 'scripts' => ['js/sound.js'], 'active' => '', 'order' => $o, 'noindex' => true, 'points' => LoyaltyService::order((int) $o['id']), 'stickers' => LoyaltyService::stickersFrom((int) $o['id']),
             'canCancel' => $o['status'] === 'new' && $o['channel'] === 'website' && !in_array($o['payment_status'], \Tto\Payment\PaymentService::HOLDS_MONEY, true) && OrderService::customersCanCancel(),
             'flash' => Session::exists() ? Session::takeFlash() : null, // never start a session just to look
             'description' => "The status of your T'TO pickup order."]));

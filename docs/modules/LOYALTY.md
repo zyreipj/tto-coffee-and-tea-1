@@ -122,7 +122,7 @@ The delete page says how many points, stickers and unused card rewards will be l
 
 ## Locks
 
-Lock the order, its items, its payment, then the points account, all before the first plain read. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. Joining locks the reward, the campaign, then the points account; changing a campaign locks the first two. Stickers and cards have no lock of their own: the points account covers them. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
+Lock the order, its items, its payment, then the points account and the customer's message ([MESSAGES.md](MESSAGES.md)), all before the first plain read. A new order locks menu rows, then the points account. Saving a reward's settings locks only that reward. Joining locks the reward, the campaign, then the points account; changing a campaign locks the first two. Stickers and cards have no lock of their own: the points account covers them. `LoyaltyService::lockFor()` does the last step. A deadlock is retried once, by the outermost call only.
 
 ## Checks that only report
 

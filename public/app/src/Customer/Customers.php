@@ -26,7 +26,7 @@ final class Customers
     /** @return array<string,mixed>|null without the password hash */
     public static function find(int $id): ?array
     {
-        $s = Db::pdo()->prepare('SELECT id, name, email, phone, marketing_opt_in, created_at, last_login_at FROM customers WHERE id = ?');
+        $s = Db::pdo()->prepare('SELECT id, name, email, phone, marketing_opt_in, points_messages, created_at, last_login_at FROM customers WHERE id = ?');
         $s->execute([$id]);
         return $s->fetch() ?: null;
     }
@@ -105,6 +105,12 @@ final class Customers
             ->execute([$d['name'], $d['phone'], $m, $m, $id]);
     }
 
+    /** Messages about points, stickers and rewards, on or off. The line for each order always stays. */
+    public static function setPointsMessages(int $id, bool $on): void
+    {
+        Db::pdo()->prepare('UPDATE customers SET points_messages = ? WHERE id = ?')->execute([$on ? 1 : 0, $id]);
+    }
+
     /** Every session with the old password is signed out (CustomerAuth checks a fingerprint). */
     public static function setPassword(int $id, string $password): void
     {
@@ -130,7 +136,8 @@ final class Customers
     /**
      * Deletes the account and its personal details. Past orders keep their number, items and total
      * for the café's records, without the name, phone or notes. An order still being made keeps
-     * them until 30 days after it's finished, like a guest order. The points balance and sticker cards end for good.
+     * them until 30 days after it's finished, like a guest order. The points balance and sticker cards end for good, and
+     * the messages go with the account (a foreign key).
      * Locks the orders, then the points account, like every other change.
      */
     public static function delete(int $id, string $reason): void

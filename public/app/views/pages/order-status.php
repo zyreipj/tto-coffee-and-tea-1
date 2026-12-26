@@ -57,6 +57,7 @@ $stepLabel = ['received', 'being prepared', 'ready for pickup', 'picked up'][$st
 <?php endif; ?>
 <noscript><p class="on-dark-text xs mt no-mb">Reload this page to see the latest status.</p></noscript>
 </div>
+<?php if (!$final): // shown by sound.js; site.js keeps the button while the page updates itself ?><div class="order-sound" data-sound-box hidden><button class="btn quiet sm sound-btn" type="button" data-sound="tto-order-sound" data-off="Turn on a sound for when it's ready" data-on="Sound on for when it's ready" aria-pressed="false" aria-describedby="sound-hint" hidden><?= icon('bell') ?><span data-sound-label>Turn on a sound for when it's ready</span></button><p class="muted small no-mb" id="sound-hint">It only plays while this page is open on your screen, not when your phone is locked.</p></div><?php endif; ?>
 <div class="panel mt-lg"><h2 class="h-md">Your order</h2>
 <?php foreach ($order['items'] as $it): ?>
 <?php $bits = []; if ($it['temperature']) { $bits[] = $tempLabel[$it['temperature']]; } foreach ($it['extras'] as $x) { $bits[] = mb_strtolower($x['extra_name']); } $d = $bits ? ucfirst(implode(', ', $bits)) : ''; if ($it['note'] !== '') { $d .= ($d !== '' ? '. ' : '') . 'Note: “' . $it['note'] . '”'; } ?>

@@ -56,7 +56,8 @@ $shareImage = absolute_url('assets/img/share/tto-share.jpg');
 <script src="<?= e(asset('js/tto.js')) ?>" defer></script>
 <script src="<?= e(asset('js/site.js')) ?>" defer></script>
 <script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
-</head>
+<?php foreach ($scripts ?? [] as $s): ?><script src="<?= e(asset($s)) ?>" defer></script>
+<?php endforeach; ?></head>
 <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
 <?= \Tto\View\View::partial('partials/header', ['active' => $active]) ?>
 <main id="main"><?= $content ?></main>

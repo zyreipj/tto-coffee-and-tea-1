@@ -6,6 +6,7 @@ namespace Tto\Loyalty;
 use Tto\Audit\Audit;
 use Tto\Branch;
 use Tto\Db;
+use Tto\Message\Messages;
 use Tto\Order\Actor;
 use Tto\Order\OrderService;
 use Tto\Payment\PaymentService;
@@ -108,6 +109,22 @@ final class LoyaltyService
     public static function stickersFrom(int $orderId): array
     {
         return self::stickers(self::read([$orderId]))[$orderId] ?? [];
+    }
+
+    /**
+     * What the customer got for an order and what refunds took back, for their messages.
+     * @return array{points:int, stickers:int, points_taken:int, stickers_taken:int}
+     */
+    public static function gave(int $orderId): array
+    {
+        $out = [];
+        foreach (['points' => 'loyalty_transactions', 'stickers' => 'sticker_transactions'] as $what => $table) {
+            $s = Db::pdo()->prepare("SELECT COALESCE(SUM($what), 0) AS now, COALESCE(-SUM(IF(source_key LIKE 'refund:%', $what, 0)), 0) AS taken FROM $table WHERE order_id = ? AND kind IN " . self::FROM_ORDER);
+            $s->execute([$orderId]);
+            $n = $s->fetch();
+            $out += [$what => max(0, (int) $n['now']), $what . '_taken' => (int) $n['taken']];
+        }
+        return $out;
     }
 
     /**
@@ -346,6 +363,7 @@ final class LoyaltyService
             if ($a === null) {
                 return $no('That account was deleted. Nothing was saved.');
             }
+            Messages::lockCustomer($pdo, $customerId);
             $same = $pdo->prepare('SELECT 1 FROM loyalty_transactions WHERE source_key = ?');
             $same->execute(["correction:$key"]);
             if ($same->fetchColumn()) {
@@ -356,6 +374,7 @@ final class LoyaltyService
                 return $no($a['balance'] > 0 ? 'The balance is ' . self::text((int) $a['balance']) . ", so you can't remove more than that." : 'There are no points to remove.');
             }
             self::write($pdo, $a, 'corrected', $points, "correction:$key", new Actor('team', $userId, 'owner_area'), null, $reason);
+            Messages::corrected($pdo, $customerId, 'points_corrected', $key, ['points' => $points, 'reason' => $reason]);
             Audit::recordAs('team', $userId, 'loyalty.corrected', 'loyalty_account', (int) $a['id'], ['points' => $points, 'reason' => $reason, 'balance' => $a['balance']]);
             return ['ok' => true, 'message' => self::text(abs($points)) . ($points > 0 ? ' added.' : ' removed.') . ' The balance is now ' . self::text((int) $a['balance']) . '.'];
         }));
@@ -408,6 +427,7 @@ final class LoyaltyService
             if (self::lockAccount($pdo, $customerId) === null) {
                 return $no('That account was deleted. Nothing was saved.');
             }
+            Messages::lockCustomer($pdo, $customerId);
             $c = array_column(Campaigns::cards($customerId, true), null, 'enrollment_id')[$enrollmentId] ?? null;
             if ($c === null) {
                 return $no('Choose the campaign.');
@@ -425,6 +445,7 @@ final class LoyaltyService
                 return $no($c['stickers'] > 0 ? 'There are ' . self::stickerText($c['stickers']) . ", so you can't remove more than that." : 'There are no stickers to remove.');
             }
             self::writeStickers($pdo, $enrollmentId, 'corrected', $stickers, "correction:$key", new Actor('team', $userId, 'owner_area'), null, $reason);
+            Messages::corrected($pdo, $customerId, 'stickers_corrected', $key, ['campaign' => $c['id'], 'stickers' => $stickers, 'reason' => $reason]);
             Audit::recordAs('team', $userId, 'stickers.corrected', 'campaign_enrollment', $enrollmentId, ['campaign' => $c['name'], 'stickers' => $stickers, 'reason' => $reason, 'total' => $now]);
             return ['ok' => true, 'message' => self::stickerText(abs($stickers)) . ($stickers > 0 ? ' added.' : ' removed.') . ' That makes ' . self::stickerText($now) . ' in all for ' . $c['name'] . '.'];
         }));
@@ -613,6 +634,7 @@ final class LoyaltyService
                 continue;
             }
             $pdo->prepare("INSERT INTO sticker_rewards (enrollment_id, card_number, status, created_at, changed_at) VALUES (?, ?, 'ready', ?, ?)")->execute([$enrollmentId, $next++, PaymentService::now(), PaymentService::now()]);
+            Messages::card($pdo, (int) $pdo->lastInsertId(), 'ready');
         }
     }
 
@@ -621,7 +643,11 @@ final class LoyaltyService
     {
         $u = $pdo->prepare('UPDATE sticker_rewards SET status = ?, changed_at = ? WHERE id = ? AND status = ?');
         $u->execute([$to, PaymentService::now(), $id, $from]);
-        return $u->rowCount() === 1;
+        if ($u->rowCount() !== 1) {
+            return false;
+        }
+        Messages::card($pdo, $id, $to);
+        return true;
     }
 
     private static function expireNow(int $customerId): void
@@ -641,6 +667,14 @@ final class LoyaltyService
         if (self::isExpired($a)) {
             self::write($pdo, $a, 'expired', -$a['balance'], 'expired:' . $a['id'] . ':' . self::lastDay($a), new Actor('system', null, 'system'));
         }
+    }
+
+    /** Whether points were written off after this last day. */
+    public static function endedOn(int $accountId, string $day): bool
+    {
+        $s = Db::pdo()->prepare('SELECT 1 FROM loyalty_transactions WHERE source_key = ?');
+        $s->execute(["expired:$accountId:$day"]);
+        return (bool) $s->fetchColumn();
     }
 
     /** @param array<string,mixed> $a @param ?list<array<string,mixed>> $versions */

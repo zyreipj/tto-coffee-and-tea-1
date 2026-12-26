@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user. Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -35,6 +35,11 @@ if (isset($in['remove'])) {
 }
 if (isset($in['delete'])) {
     \Tto\Customer\Customers::delete($in['delete'], 'customer asked');
+    echo json_encode(['ok' => true]);
+    exit;
+}
+if (isset($in['remind'])) { // what signing in does
+    \Tto\Message\Reminders::make($in['remind']);
     echo json_encode(['ok' => true]);
     exit;
 }

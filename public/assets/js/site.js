@@ -4,9 +4,11 @@
   var panel = document.querySelector('[data-menu]');
   if (!btn || !panel) return;
 
+  var openLabel = btn.hasAttribute('data-unread') ? 'Open menu, you have unread messages' : 'Open menu';
+  btn.setAttribute('aria-label', openLabel);
   function set(open) {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    btn.setAttribute('aria-label', open ? 'Close menu' : openLabel);
     panel.hidden = !open;
   }
 
@@ -87,6 +89,7 @@
     var current = hero.getAttribute('data-order-status');
     var updated = hero.getAttribute('data-updated');
     var wrap = hero.parentNode;
+    var sound = wrap.querySelector('[data-sound-box]'); // its button is already set up by sound.js, so it stays the same one
     var stopped = hero.hasAttribute('data-final');
     var later = function (ms) { clearTimeout(statusTimer); if (!stopped) statusTimer = setTimeout(check, ms); };
     var refresh = function () {
@@ -96,12 +99,16 @@
           var doc = new DOMParser().parseFromString(html, 'text/html');
           var next = doc.querySelector('[data-order-status]');
           if (!next) return;
+          var before = current, focused = sound && sound.contains(document.activeElement) ? document.activeElement : null;
           wrap.innerHTML = next.parentNode.innerHTML;
           document.title = doc.title;
+          var place = wrap.querySelector('[data-sound-box]');
+          if (place && sound) { place.replaceWith(sound); if (focused) focused.focus({ preventScroll: true }); }
           hero = wrap.querySelector('[data-order-status]');
           current = hero.getAttribute('data-order-status');
           updated = hero.getAttribute('data-updated');
           stopped = hero.hasAttribute('data-final');
+          if (current === 'ready' && before !== 'ready' && window.TtoSound) window.TtoSound.beep();
           var h = hero.querySelector('h1');
           if (h) say(h.textContent);
         });

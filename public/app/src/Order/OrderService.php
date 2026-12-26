@@ -13,6 +13,7 @@ use Tto\Loyalty\Codes;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Loyalty\Rewards;
 use Tto\Loyalty\Rules;
+use Tto\Message\Messages;
 use Tto\Payment\PaymentService;
 use Tto\Settings;
 
@@ -146,8 +147,10 @@ final class OrderService
                 return false;
             }
             LoyaltyService::lockFor($pdo, $orderId);
+            $items = $to === 'cancelled' ? self::lockItems($pdo, $orderId) : [];
+            Messages::lock($pdo, $orderId);
             if ($to === 'cancelled') {
-                foreach (self::lockItems($pdo, $orderId) as $it) {
+                foreach ($items as $it) {
                     if (in_array($it['prep_status'], ['queued', 'preparing', 'ready'], true)) {
                         self::setItem($pdo, $it, 'cancelled', $by);
                     }
@@ -159,6 +162,7 @@ final class OrderService
             }
             self::recordStatus($pdo, $orderId, $number, $from, $to, $by, $reason);
             LoyaltyService::settle($pdo, $orderId, $by); // points and stickers are given at pickup
+            Messages::order($pdo, $orderId, $to === 'cancelled' && $by->type === 'team' ? ['cancelled'] : []);
             return true;
         }));
         if (!$changed) {
@@ -285,7 +289,6 @@ final class OrderService
             }
             $used = null;
             if ((int) $o['discount'] > 0) {
-                LoyaltyService::lockFor($pdo, (int) $o['id']); // before the first plain read
                 $used = LoyaltyService::rewardOn((int) $o['id']);
             }
             $cut = Rewards::without($items, $itemId, (int) $o['discount'], $used);
@@ -299,7 +302,7 @@ final class OrderService
             Audit::recordAs('team', $by->id, 'order.item_removed', 'order', (int) $o['id'], ['number' => $o['order_number'], 'item' => $it['quantity'] . ' × ' . $it['product_name'], 'reason' => $reason, 'total_from' => (int) $o['total'], 'total_to' => $total, 'source' => $by->source]);
             $removed = $it;
             return null;
-        }, $by);
+        }, $by, true);
         if ($r['ok']) {
             $r['message'] = $removed['product_name'] . ' is taken off.' . ($refunding ? '' : ' The new total is ' . peso($total) . '.') . ($returned ? ' The reward went back to the customer.' : '');
         }
@@ -311,12 +314,13 @@ final class OrderService
      * This is the only way an order becomes "preparing" or "ready".
      * @param callable(\PDO, array<string,mixed>, array<int,array<string,mixed>>&): ?string $fn null when it
      *        changed something, '' when there was nothing to do, or why it is refused
+     * @param bool $removing an item is taken off, which can return a reward
      * @return array{ok: bool, message: string, status: ?string}
      */
-    private static function prepare(int $orderId, callable $fn, Actor $by): array
+    private static function prepare(int $orderId, callable $fn, Actor $by, bool $removing = false): array
     {
         $branch = Branch::currentId(); // read before the locks
-        return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by, $branch): array {
+        return self::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($orderId, $fn, $by, $removing, $branch): array {
             $s = $pdo->prepare('SELECT id, order_number, status, prep_version, payment_status, total, discount FROM orders WHERE id = ? AND branch_id = ? FOR UPDATE');
             $s->execute([$orderId, $branch]);
             $o = $s->fetch();
@@ -332,6 +336,10 @@ final class OrderService
                 return $no(self::alreadyChanged($number, (string) $o['status']));
             }
             $items = self::lockItems($pdo, $orderId);
+            if ($removing && (int) $o['discount'] > 0) {
+                LoyaltyService::lockFor($pdo, $orderId);
+            }
+            Messages::lock($pdo, $orderId);
             $problem = $fn($pdo, $o, $items);
             if ($problem === '') {
                 return ['ok' => true, 'message' => "$number is up to date.", 'status' => (string) $o['status']];
@@ -341,6 +349,9 @@ final class OrderService
             }
             $now = Preparation::orderStatus(array_column($items, 'prep_status')) ?? (string) $o['status'];
             $pdo->prepare('UPDATE orders SET status = ?, prep_version = prep_version + 1 WHERE id = ?')->execute([$now, $orderId]);
+            if ($removing || $now !== $o['status']) {
+                Messages::order($pdo, $orderId, [...($removing ? ['item'] : []), ...($now === 'ready' && $o['status'] !== 'ready' ? ['ready'] : [])]);
+            }
             if ($now === $o['status']) {
                 return ['ok' => true, 'message' => $number . ': ' . (Preparation::progressText($items) ?? 'updated') . '.', 'status' => $now];
             }
@@ -394,6 +405,7 @@ final class OrderService
             $s = $pdo->prepare('SELECT order_number FROM orders WHERE id = ?');
             $s->execute([$orderId]);
             Audit::recordAs('team', $userId, 'order.status_changed', 'order', $orderId, ['number' => $s->fetchColumn(), 'from' => 'picked_up', 'to' => 'cancelled', 'source' => 'owner_area']);
+            Messages::order($pdo, $orderId, ['cancelled']);
             return ['ok' => true, 'message' => ''];
         });
     }
@@ -473,6 +485,7 @@ final class OrderService
         }
         if ($counter === null) {
             self::addHistory($pdo, $id, null, 'new', 'customer', null, 'website', null);
+            Messages::order($pdo, $id);
             return;
         }
         $user = $counter['user_id'];
@@ -490,6 +503,7 @@ final class OrderService
             Audit::recordAs('team', $user, 'order.status_changed', 'order', $id, ['number' => $number, 'from' => 'new', 'to' => 'picked_up', 'source' => 'pos']);
             LoyaltyService::settle($pdo, $id, $by);
         }
+        Messages::order($pdo, $id);
     }
 
     /** changed_by holds team members only; a customer's id must never be read as a team member's. */
