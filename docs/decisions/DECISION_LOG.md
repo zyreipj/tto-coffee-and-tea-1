@@ -175,3 +175,15 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 27 Dec 2026: Phase 8 Part C approved, Phase 8 finished
 
 "Approve Part C", by the Owner in chat. **[Confirmed / Approved]** News and emails are approved with the choices listed in the [result](../phases/PHASE-8.md#result-of-part-c). Emails stay switched off. The items under "Not checked" there stay open, and questions 9 to 11 of the plan still block real use.
+
+## 27 Dec 2026: Phase 10 plan approved
+
+"Yes to all", by the Owner in chat. **[Confirmed / Approved]** The [plan](../phases/PHASE-10.md) for quality, security, and tablet and phone testing is approved with its six parts and all seven suggested answers:
+
+- **Fixes:** critical and high problems are fixed without asking each time. Medium ones too, if the fix is small and changes no rule, look or database. The rest is listed for the Owner.
+- **Test tools:** Lighthouse and Playwright's Firefox and WebKit may be downloaded from their official sources, outside the project, and are removed at the end. The Owner sees the versions and sizes first.
+- **Own phone and tablet:** the Owner tries about 15 steps in Phase 11, on the test address.
+- **`tto_local`:** a copy may be used to test the upgrade, and is deleted afterwards. The Owner upgrades the real one.
+- **Backups (demo setting):** every day, kept for 14 days, and one before each upgrade.
+- **Busy hour (demo figure):** 60 orders, 5 team screens and 30 customers with their order page open.
+- **Security:** a check by Claude is enough for this demonstration. An independent one is needed before real customers use it.
