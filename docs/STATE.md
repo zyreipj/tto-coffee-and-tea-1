@@ -8,10 +8,12 @@ Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
 - **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails), the last part, is built, tested locally and approved. Emails are switched off. **Phase 8 is finished.**
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** plan Phase 10 of the master plan (quality checks, security, tablet and phone testing) in a new session, then stop for the Owner's approval. Phase 11 (deployment) comes after it. The next free migration number is 0033.
+- **Phase 10** (quality, security, tablet and phone testing): the plan is written and **waits for the Owner's approval**: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. Nothing is started.
+- **Next step:** after approval, Part A (reliable checks and the test plan) in a new session. Phase 11 (deployment) comes after Phase 10. The next free migration number is 0033.
 
 ## Waiting on the Owner
 
+0. **Approval of the Phase 10 plan** and its seven questions ("yes to all" accepts the suggested answers).
 1. Refund rules checked with the accountant or DTI before real use.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
@@ -32,7 +34,7 @@ Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 - Change points, stickers and cards only through `Loyalty/LoyaltyService`: [modules/LOYALTY.md](modules/LOYALTY.md). Lock the points account after the payment, and the message last.
 - Write customer messages only through `Message/Messages`, inside the change's transaction. A new detail needs a line in `MessageText::DETAILS`, and never holds personal details: [modules/MESSAGES.md](modules/MESSAGES.md).
 - Change what a customer wants to hear about only through `Customer/Consent::set()`, which keeps the time, page and words. Send optional emails only through `Mail/Deliveries`, never inside a transaction: [modules/MESSAGES.md](modules/MESSAGES.md#emails).
-- The check "A reward at the counter" can fail by chance (about 1 in 50): it finds "400" in a random code. Run it again.
+- The check "A reward at the counter" can fail by chance (about 1 in 50): it finds "400" in a random code. Run it again until Phase 10 Part A fixes it.
 - Invitations: `Referral/Referrals` decides, `LoyaltyService` changes the points. Two points accounts are locked, the friend's (newer) first, then the inviter's. Never show either customer who the other is: [modules/LOYALTY.md](modules/LOYALTY.md#invitations).
 - Invitations need `REFERRAL_KEY` (32+ random characters) in `.env` or the server config. Never change it afterwards.
 - `orders.total` is after the reward, and `orders.discount` is the reward. Never add up items to get the amount to pay.

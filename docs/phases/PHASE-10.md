@@ -1,0 +1,237 @@
+# Phase 10: Quality, security, and tablet and phone testing
+
+Plan written 27 Dec 2026. **Waiting for the Owner's approval.** Nothing in it has been started, and no code was changed while writing it.
+
+## Objective
+
+Show, with evidence, that the whole system works the way a café would use it: on phone and tablet screens, on a bad connection, with several people working at once, and after a restore from a backup. Fix the serious problems found on the way. Everything runs locally on `dineflow`, in six parts, each tested, approved and committed on its own.
+
+**Scope.** This follows Phase 10 of the master plan. It adds no features. Nothing is pushed or deployed, the live site isn't touched, and no real email is sent.
+
+## Already covered
+
+`tests/` holds 289 automatic checks. They were counted for this plan, not run again. In the last full run (Phase 8 Part C), 288 passed and one failed by chance, then passed when run again.
+
+| Area | What the checks prove today |
+|---|---|
+| Ordering and prices | Totals come from the server. A changed price, a sold-out item, closing time and a pause are all caught again while the order is saved |
+| Permissions | Every team route against every role, signed out, and as a customer. Unregistered and revoked tablets are refused |
+| Sent twice | Orders, payments, refunds, points, rewards, stickers, invitations and news each count once |
+| Two at the same moment | Two separate processes on the same order, payment, refund, reward code, card, item or email |
+| Old screens | A tap on an outdated kitchen ticket or an old form is refused, and the person is told why |
+| Privacy | Planted names, emails, phone numbers and notes never reach the kitchen, reports, messages or files |
+| Figures | Worked examples typed in by hand, and whole months where every total must agree |
+| Upgrades | Every upgrade and every undo, on an existing café and on an empty database |
+
+Pages were also looked at by hand in every phase, mostly at 390, 768 and 1280 px, and the POS and kitchen at 1180 x 820.
+
+## Gaps found
+
+Checked in the code, the tests and the earlier results on 27 Dec 2026. "From reading the code" means that it hasn't been tried yet.
+
+| Gap | What we know today |
+|---|---|
+| No real browser in the automatic checks | They call the site's code directly. Buttons, page scripts, cookies and redirects are only checked by hand |
+| No complete run | Nobody has taken one order by tapping from the menu to pickup, with the customer, POS and kitchen open side by side. Earlier checks used a script for part of it |
+| Slow or stuck connection | From reading the code: only the kitchen screen stops waiting after 10 seconds. The orders screen, the POS list and the customer's order page have no such limit. If an answer never comes, **the orders screen could stop checking without saying so**, and a new order could be missed |
+| Notice on the POS | From reading the code: "no connection" depends on what the browser says. Wi-Fi that is on but has no internet may not count |
+| Lost answers | Not tried in a browser: the order is saved, but the customer never sees the answer and sends it again |
+| Several staff at once | Tested with two processes, or with scripts without screens. The scripts for heavy use weren't kept |
+| **Database error 1467** on saving orders in very heavy use | 3 of 2,337 orders failed in one test, 11 in another with an earlier version, none in a third. Nothing was half saved, and trying again worked. It is older than Phase 8. The cause isn't known |
+| **`/sw.js`,** the helper that shows the offline page | It didn't register in the built-in browser in Phase 6. The page hides the error, so the cause isn't known |
+| Limits for each address | From reading the code: 5 online orders in 10 minutes for one address. **Customers on the café's own Wi-Fi share one address,** so the sixth order there would have to wait |
+| **V4: the visitor's address** | The site uses only the address the server gives it. If Hostinger gives the CDN's address, all visitors share one limit |
+| Checks that fail by chance | "A REWARD AT THE COUNTER" in `tests/VisitorRewardTest.php`, about 1 time in 50: it looks for "400" in the whole page, and the random codes in `_csrf` and `key` can contain it. Privacy checks that look for "0917" can trip over a file's version number. "UNDO keeps today's sold-out marks" fails when the suite is split into 15 parts |
+| Backup | Never tried. There are no written steps |
+| Security review | The last one is from November, before accounts, POS, payments, points and emails |
+| Browsers | Since DineFlow began, only the built-in one. Chrome and Edge were last used in November |
+| Not everything by keyboard | A full online order and a full counter sale by keyboard only are still open from Phases 4 and 5 |
+| Code check ("lint") | None. The master plan asks for one. There is no build step, so nothing to build |
+| `tto_local` | 8 upgrades are waiting (`0025` to `0032`), so order pages on the local site fail |
+
+## Part A: reliable checks and the test plan
+
+- **The check "A REWARD AT THE COUNTER":** take the random codes out of the page before looking for "400". Then prove two things: it passes 500 times in a row, and it still fails when the balance really is on the page.
+- **The checks that look for "0917"** get the same treatment, with one shared helper. "UNDO keeps today's sold-out marks" gets its own starting data, so it no longer depends on other checks.
+- **A code check:** every PHP file with PHP's own check and every script with Node's. One command, no new packages. Only syntax is checked, not style.
+- **`docs/testing/TEST_PLAN.md`:** every line of the master plan's acceptance list, how it is checked, and by which test or screen. It also has the levels for problems (see [What gets fixed](#what-gets-fixed)).
+- **Baseline:** the full suite five times in a row, with the result in `docs/testing/TEST_RESULTS.md`.
+
+## Part B: phone and tablet screens, and complete runs
+
+- **A small script opens the real pages** in the installed Chrome and Edge, clicks through them and takes pictures. It stays in `tests/browser/`, without new packages, so it can be run again after every fix.
+- **Three complete runs,** each with separate browser windows for the customer, POS and kitchen:
+  1. An online order with an account and a reward: paid at the counter, made, picked up, then points and message.
+  2. A guest order with one item taken off, a refund, and the customer's page.
+  3. A counter sale with a customer's account and "Hand over now".
+
+  After each run, the payment, points, messages, records and daily summary must agree.
+- **Every page at the sizes below:** nothing wider than the screen, no text cut off, no error in the browser, and buttons large enough to tap (44 px).
+
+| Screen | Sizes |
+|---|---|
+| Customer pages | 360, 390 and 430 px wide, and 768 px |
+| POS and kitchen, tablet on its side | 1024 x 768, 1180 x 820 and 1280 x 800 |
+| POS and kitchen, tablet upright | 820 x 1180: must work, doesn't have to be ideal |
+| Owner and manager pages | 390, 768, 1180 and 1280 px |
+
+- **Difficult content:** a long item name, 30 lines in one order, 25 tickets in the kitchen, text enlarged to 200%, and reduced motion.
+- **By keyboard only:** a full online order and a full counter sale.
+- **On paper:** the order slip as a print preview.
+- **Layout evidence:** `docs/testing/LAYOUT_EVIDENCE.md` with the results and small pictures in `evidence/phase-10/`. Only made-up customers are used.
+
+## Part C: bad connections and several people at once
+
+- **A small go-between** sits between the browser and the site, and can make it slow, cut it, hold an answer back forever, or lose an answer after the server has saved. It is used only for testing.
+
+| Situation | What must happen |
+|---|---|
+| Slow (about 1.5 Mbit/s, with delays of half a second) | Every step still works, and the buttons show that something is happening |
+| Cut and back again | Each screen says so, says how old its information is, and catches up by itself within 15 seconds |
+| An answer that never comes | No screen stays silent for good. This is the likely fault on the orders screen |
+| An answer lost after saving: order, payment, refund, kitchen tap | Sending it again gives the same order or payment, never a second one |
+| Double taps, the Back button, and loading the page again after sending | One order, one payment, and no button stuck on "Sending…" |
+| Old tabs: signed out elsewhere, new password, role changed, tablet revoked, price changed, order already paid or handed over | Refused with a clear message, and nothing is saved |
+| A tablet asleep for an hour, and a sign-in that ran out | Up to date after waking, or a request to sign in again |
+| Two kitchen screens, two POS and the orders screen on the same orders, with a customer cancelling | One clear result each, and all screens agree within 10 seconds |
+
+- **The offline helper (`/sw.js`):** first in Chrome and Edge with its error shown. If it works there, the fault belongs to the built-in browser, and that is written down. If not, find the cause and fix it. Then check that the offline page appears, and that no page with personal details is kept on the device.
+
+PHP's test server answers one request at a time, so several run side by side on the same database.
+
+## Part D: heavy use, payments and points
+
+- **A script for heavy use that stays in the project** (`tests/load.php`). It places orders, pays, refunds, prepares, collects, uses rewards, invites and deletes accounts, all at once.
+- **Afterwards everything is added up:** one payment for each sale, no refund above its payment, each points balance equal to its rows, no reward or card used twice, no message or email twice, and nothing reported by the site's own matching check.
+- **A normal busy hour** (question 6) must finish without one error. A test far above that looks for the breaking point.
+- **Error 1467, step by step:**
+  1. Make it happen again, and save what the database says at that moment: which table, and who was waiting for whom.
+  2. Test the first suspicion. The database gives this error when waiting for the next free number is broken off. The site tries again after two similar errors (1213 and 1020), but not after this one.
+  3. If the cause is found, fix it there. If not, let the site also try again once after 1467, after proving that nothing was saved the first time. **Either way** the same test must then pass three times without a failed save.
+- **Speed** with a year of generated orders: pages under 2 seconds, as in earlier phases.
+
+## Part E: security
+
+`docs/testing/SECURITY_CHECKLIST.md`, with a result and evidence for each line. It covers section 8 of the master plan and everything added since November.
+
+| Area | What is checked |
+|---|---|
+| Permissions | Every route for every role again, now also through a real browser session. Someone else's order, payment, message, card or branch by changing the number in the address |
+| Sign-in | Limits, a new session at sign-in, sign-out everywhere after a new password, reset links, shared tablets |
+| Forms and pages | Every form without its security code. Scripts typed into every text field. Addresses that try to send someone to another site |
+| Database | Every query with typed text uses safe parameters |
+| Uploads | Files that pretend to be a photo |
+| Secrets | The whole Git history, the pages, the records and the error log. No value is ever printed |
+| Errors | A broken page tells the visitor nothing about the inside |
+| Limits for each address | Sign-in, ordering, reward codes, invitations. Includes the café Wi-Fi case, with a suggestion for the Owner |
+| Records | Refunds, voids, corrections, roles, devices and settings each leave a record that nobody can change |
+| Personal details | What is stored, for how long, and that it is really gone after its time |
+| **V4** | Locally: a visitor can't pretend to have another address. For Hostinger: the exact steps to find out which address PHP gets, and what to change if it's the CDN's |
+
+This is a careful check by the same builder, not an independent test by a security company (question 7).
+
+## Part F: backup, restore and closing
+
+- **Two throwaway database servers** on other ports, never the one with `tto_local`. Both are stopped at the end.
+- **Backup and restore:** make a café with a month of every kind of case, back it up **while orders are coming in**, and restore it on the second server. Then compare every table, the reports and the matching check, sign in, and place, pay and collect an order.
+- **When things go wrong:** an upgrade that breaks halfway, and going back to the backup. A damaged backup file must be noticed before it replaces anything.
+- **What isn't in the database** is part of the backup too: uploaded menu photos, and the server's settings with `REFERRAL_KEY`. Earlier notes say that Hostinger's backups leave out the folder with these settings.
+- **What a restore brings back by mistake:**
+  - accounts that customers deleted after the backup;
+  - emails that were already sent but were still waiting in the backup, so emails must be off before the site opens again;
+  - order numbers that would be given out twice.
+
+  Each gets a tested step.
+- **A copy of `tto_local`** is upgraded on the throwaway server first (question 4). The Owner upgrades the real one afterwards.
+- **Closing:** the acceptance list of the master plan with a result for each line, the full suite, the browser runs and the list of known problems. All of it goes in `TEST_RESULTS.md`. The backup steps become the guide for Phase 11.
+
+## How each task of the master plan is checked
+
+| Task in the master plan | Part | How | Passed when |
+|---|---|---|---|
+| Unit, integration and complete tests | A, B | Full suite five times; three complete runs in real browsers | No failure, also not by chance |
+| Customer phone layouts | B | Every page at 360 to 768 px, in Chrome and Edge | Nothing cut off or wider than the screen |
+| POS and kitchen on a tablet on its side | B | Three tablet sizes with difficult content | All steps possible without scrolling sideways |
+| Slow network | C | Slowed down through the go-between | Every step works, nothing saved twice |
+| Disconnect and reconnect | C | Cut for 10 seconds and for 5 minutes, on each screen | The screen says so, then catches up by itself |
+| Stale tabs | C | Old forms sent after each kind of change | Refused with a clear message |
+| Duplicate sends | C, D | Double taps, Back, lost answers, two processes | One order, payment or reward |
+| Several staff at once | C, D | Five team screens; then heavy use by script | All screens agree, and every total is right |
+| Permission limits | E | Every route and role; other people's numbers in the address | Every attempt refused on the server |
+| Payments and loyalty counted once | D | Everything added up after heavy use | No difference anywhere |
+| Backup and restore | F | From one throwaway server to another | Every table and report is the same |
+| Fix critical and high problems | All | See below | None left open |
+
+## What gets fixed
+
+| Level | Meaning | Example | What happens |
+|---|---|---|---|
+| Critical | Money, points or personal details can go wrong, or nobody can order | A payment counted twice | Work stops. Fixed first, with a new check |
+| High | Part of the café can't work, or staff miss something, without a warning | The orders screen stops without saying so | Fixed in the same part, with a new check |
+| Medium | Annoying, with a way around it | One order in a thousand must be sent again | Question 1 |
+| Low | Looks or wording | An uneven margin | Listed |
+
+After a fix, the related checks run again, and the full suite runs before each commit. A fix that needs a new rule, a new look or a database upgrade is shown to the Owner first. The next free upgrade number is `0033`; none is planned.
+
+## What can't be checked here
+
+| What | Why | When |
+|---|---|---|
+| **A real phone and tablet:** touch, sound with the silent switch, sleep, the keyboard over the page, adding to the home screen | None is connected. A browser in phone size isn't a phone | Phase 11, with the Owner's own devices (question 3) |
+| **A real iPhone** | The best substitute is a browser with the same kind of engine (question 2). It isn't the same | Phase 11 |
+| **Real emails:** arriving, spam, looks in mail programs | No emails may be sent, and no mailbox is chosen | Phase 11, after question 9 of Phase 8 |
+| **Hostinger:** speed, its own database settings, the CDN, V4, the rules in `.htaccess`, how long `/sw.js` is kept, photo folders, its backups | The site isn't there, and nothing may be deployed | Phase 11, on a separate test address and database |
+| **A real receipt printer,** and paper | None here | Before real use |
+| **A screen reader used by someone who needs one** | Automatic checks find only part of the problems | Before real use |
+| **Excel set to use semicolons,** and other spreadsheet programs | Not installed or set here | Before real use, if the café needs it |
+| **Law and tax:** refunds, receipts, promotions, privacy wording | Needs DTI, the accountant and the Owner | Before real use |
+
+These go on a list in `TEST_RESULTS.md`, so Phase 11 can start with it.
+
+## Files
+
+- **New documents:** `docs/testing/TEST_PLAN.md`, `TEST_RESULTS.md`, `SECURITY_CHECKLIST.md` and `LAYOUT_EVIDENCE.md`. Pictures in `evidence/phase-10/`.
+- **New test files:** `tests/lint.php`, `tests/load.php` and `tests/browser/`. None of them belongs to the website, so none is ever uploaded.
+- **Changed tests:** `VisitorRewardTest.php`, `TeamCatalogTest.php` and the checks that look for "0917".
+- **Site code** changes only for a problem that was found and proven first. Likely places: `public/assets/js/staff.js`, `ops.js`, `site.js` and `pwa.js`, and `Order/OrderService`.
+- **Database:** no upgrade planned.
+
+## Not in this phase
+
+- New features, a new look, or a different way of updating the screens.
+- Working without a connection. The screens only have to say so clearly and recover.
+- Hosting, deployment, guides for the team, and real emails (Phase 11).
+- Switching on points, stickers, invitations or emails. They are on only in the throwaway databases.
+
+## Risks
+
+- **A fix breaks something else.** Small fixes, each with its own check, and the full suite before every commit.
+- **Tests that depend on timing fail by chance.** They wait for a result, not for a number of seconds, and must pass five times in a row.
+- **The cause of 1467 stays unknown.** Then the site tries again by itself, and the limit is written down.
+- **Results differ on Hostinger.** The scripts are kept, so they can run against the test address in Phase 11.
+- **A test touches real data.** Every script refuses `tto_local` and any address that isn't this computer.
+
+## Questions for the Owner
+
+"Yes to all" is enough if you agree with the suggested answers.
+
+| # | Question | Suggested answer |
+|---|---|---|
+| 1 | **Which problems may be fixed without asking you each time?** | All critical and high ones. Medium ones too if the fix is small and changes no rule, look or database. The rest is listed for you |
+| 2 | **May free test tools be downloaded to this computer?** Lighthouse (speed, and use by people with a disability) and Playwright's test versions of Firefox and WebKit, the engine that Safari is built on | Yes, from their official sources, in a folder outside the project, and removed at the end. You get the versions and sizes before the download. Without them, only Chrome and Edge are tested |
+| 3 | **Will you try the site on your own phone and tablet?** | Yes, with a list of about 15 steps, in Phase 11 on the test address. The offline page needs a secure address (https), which this computer doesn't have |
+| 4 | **Your local database `tto_local`:** may a copy be used to test the upgrade? | Yes. The copy is deleted at the end of Part F. Then you run the upgrade yourself, with a tested backup in hand |
+| 5 | **Backups in real use:** how often, and how long are they kept? | Every day, kept for 14 days, and one before each upgrade. This is a demo setting. A deleted customer stays in old backups for up to 14 days, and the privacy page would have to say so |
+| 6 | **How busy must the café be able to get?** | 60 orders in an hour, 5 team screens and 30 customers with their order page open. This is a demo figure for a small café |
+| 7 | **Is a security check by Claude enough?** | Yes for this demonstration. Before real customers use it, have someone independent look at it as well |
+
+Two earlier questions don't stop Phase 10, but they do stop Phase 11: whether SSH can be turned on (D5), and a separate test address and database (D2).
+
+## Finished when
+
+- No critical or high problem is known to be open.
+- The three complete runs pass in Chrome and Edge.
+- The code check and the full suite pass five times in a row.
+- The restored café is the same as the original.
+- `docs/testing/` has the plan, the results, the security checklist and the layout evidence, including what failed and what couldn't be checked.
+- The Owner has approved each part.
