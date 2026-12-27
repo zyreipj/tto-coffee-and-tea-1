@@ -83,7 +83,7 @@ check('MESSAGES UPGRADE: nothing is made up for old orders, an open one gets its
     };
     [$me, $ana] = pointsSession();
     [$done, $open] = [memberOrder($ana, $me, 'picked_up'), memberOrder($ana, $me, 'ready')];
-    Customers::setPointsMessages($ana, false);
+    \Tto\Customer\Consent::set($ana, ['points_messages' => false], 'messages_page');
     same(2, countOf('notifications'));
     $rest = static fn (): array => array_map(static fn (string $t): array => $pdo->query("SELECT * FROM $t")->fetchAll(), ['orders', 'payments', 'loyalty_accounts', 'loyalty_transactions', 'order_status_history']);
     $was = $rest();
@@ -289,14 +289,14 @@ check('CARDS AND CORRECTIONS: one line for each full card, one for each correcti
     // Switched off: no new ones, the old ones stay, and the order's line leaves the points out.
     readAll($ana);
     $n = count(messagesOf($ana));
-    Customers::setPointsMessages($ana, false);
+    \Tto\Customer\Consent::set($ana, ['points_messages' => false], 'messages_page');
     LoyaltyService::correct($ana, 5, 'missing', aKey(), $me);
     addStickers($ana, $me, -8);
     same([$n, 0], [count(messagesOf($ana)), Messages::unread($ana)], 'nothing new');
     same(1, count($only("lost a sticker")), 'but a card\'s line still says what is true');
     saleNow($ana, $me);
     same(2, count(preg_grep('/^TTO-\d+ was picked up\.$/', messagesOf($ana))), 'and the lines of the orders stay, without their points');
-    Customers::setPointsMessages($ana, true);
+    \Tto\Customer\Consent::set($ana, ['points_messages' => true], 'messages_page');
     same($n + 1, count(messagesOf($ana)), 'switched on again: nothing is made up');
     booksMatch('after the cards', false);
     Clock::fix(null);
@@ -345,7 +345,7 @@ check('REMINDERS: 14 days before points expire, 7 days before a campaign or full
     // Switched off, no points account, or an account that is gone
     $cy = pointsCustomer('cy@example.test', '0919 000 0000');
     givePoints($cy, $me, 30);
-    Customers::setPointsMessages($cy, false);
+    \Tto\Customer\Consent::set($cy, ['points_messages' => false], 'messages_page');
     atTime('2027-11-20 10:00', fn () => Reminders::make($cy));
     same([], array_filter(messagesOf($cy), static fn ($t) => str_contains($t, 'until')), 'switched off');
     $dan = pointsCustomer('dan@example.test', '0920 000 0000');
@@ -428,14 +428,15 @@ check('YOUR CHOICES: messages about points are on, saved on their own, and "Your
     $now = static fn (): array => array_map('intval', Db::pdo()->query("SELECT points_messages, marketing_opt_in FROM customers WHERE id = $ana")->fetch(PDO::FETCH_NUM));
     same([1, 0], $now(), 'at the start');
     $box = static fn (): bool => (bool) preg_match('/name="points_messages" value="1" checked/', get('/account/messages')->body);
+    $words = ['wording' => \Tto\Customer\Consent::version('messages_page')];
     same(true, $box());
-    same(303, accountPost('/account/messages/choices')->status);
+    same(303, accountPost('/account/messages/choices', $words + ['shown' => 'points_messages'])->status);
     same([[0, 0], false], [$now(), $box()], 'switched off');
     same(303, accountPost('/account/details', ['name' => 'Ana', 'phone' => '', 'marketing' => '1'])->status);
-    same([0, 1], $now(), 'saving the details, with news on');
-    accountPost('/account/messages/choices', ['points_messages' => '1']);
-    same([[1, 1], true], [$now(), $box()], 'on again, and the news box stays');
-    accountPost('/account/details', ['name' => 'Ana', 'phone' => '', 'marketing' => '1']);
+    same([0, 0], $now(), 'saving the details, also from a page that was open before the news box moved');
+    accountPost('/account/messages/choices', $words + ['shown' => '', 'points_messages' => '1', 'news_by_email' => '1']);
+    same([[1, 1], true], [$now(), $box()], 'both on');
+    accountPost('/account/details', ['name' => 'Ana', 'phone' => '']);
     same([1, 1], $now());
     same(403, post('/account/messages/choices', [], false)->status, 'needs the form\'s key');
     newVisitor();

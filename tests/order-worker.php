@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user; or link (a customer id) for an invitation link; or register (an email) and inviter (a points account). Output (JSON): order, created, error, changes.
+ * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user; or link (a customer id) for an invitation link; or register (an email) and inviter (a points account); or news (publish, email, end or send), id or key, and user; or choose (a customer id), set and place; or sign_in, what a team sign-in emails. mail is the port of an imitated mail server; without it emails are only collected. at is another moment. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -22,6 +22,35 @@ foreach (['PORT', 'USER', 'PASS'] as $k) {
 \Tto\Config::set('REFERRAL_KEY', 'only-for-the-tests-0123456789abcdef');
 \Tto\Clock::fix(new DateTimeImmutable('2026-12-01 08:02:00', new DateTimeZone('Asia/Manila')));
 $in = json_decode((string) stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
+if (isset($in['at'])) {
+    \Tto\Clock::fix(new DateTimeImmutable($in['at'], new DateTimeZone('Asia/Manila')));
+}
+\Tto\Mail\Mailer::$outbox = [];
+if (isset($in['mail'])) {
+    foreach (['HOST' => 'mail.example.test', 'USER' => 'u', 'PASS' => 'p', 'FROM' => 'cafe@example.test'] as $k => $v) {
+        \Tto\Config::set('MAIL_' . $k, $v);
+    }
+    \Tto\Mail\Mailer::$connect = static fn (int $wait) => @stream_socket_client('tcp://127.0.0.1:' . $in['mail'], $no, $why, $wait);
+    \Tto\Mail\Mailer::$outbox = null;
+}
+if (isset($in['news'])) {
+    $r = match ($in['news']) {
+        'publish' => \Tto\News\News::publish(['title' => 'Twice', 'body' => 'Sent twice.', 'last_day' => '2026-12-31'], $in['key'], $in['user']),
+        'email' => \Tto\News\News::email($in['id'], $in['user']),
+        'end' => \Tto\News\News::end($in['id'], $in['user']),
+        'send' => \Tto\Mail\Deliveries::sendNews($in['id']),
+    };
+    echo json_encode($r + ['to' => array_column(\Tto\Mail\Mailer::$outbox ?? [], 'to')], JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['choose'])) {
+    echo json_encode(['changed' => \Tto\Customer\Consent::set($in['choose'], $in['set'], $in['place'])], JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['sign_in'])) {
+    echo json_encode(['tried' => \Tto\Mail\Deliveries::atSignIn($in['sign_in']), 'to' => array_column(\Tto\Mail\Mailer::$outbox ?? [], 'to')], JSON_THROW_ON_ERROR);
+    exit;
+}
 if (isset($in['pay'])) { // the payment of an order that already exists
     echo json_encode(\Tto\Payment\PaymentService::record($in['pay'], $in['payment'], $in['key'], $in['user'], null, 'pos', false, $in['shown_total'] ?? null), JSON_THROW_ON_ERROR);
     exit;

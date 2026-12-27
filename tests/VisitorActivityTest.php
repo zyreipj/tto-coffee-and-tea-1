@@ -197,6 +197,12 @@ function activityExamples(): array
         ['customer.new_password', null, 'A customer changed their password.', 'Customer account', [], ['customer', 8731, 'customer', 8731]],
         ['customer.deleted', ['reason' => 'customer asked'], 'A customer deleted their account.', 'Customer account', [], ['customer', 8731, 'customer', 8731]],
         ['customer.deleted', ['reason' => 'inactive'], "The system deleted a customer account that wasn't used for a long time.", 'Customer account', [], ['customer', 8731, 'customer', 8731]],
+        ['news.published', ['title' => 'Slow Sundays', 'last_day' => '2026-12-31'], 'Owner published the news "Slow Sundays", until 31 December 2026.', 'News', []],
+        ['news.ended', ['title' => 'Slow Sundays'], 'Owner ended the news "Slow Sundays".', 'News', []],
+        ['news.emailed', ['title' => 'Slow Sundays', 'customers' => 128], 'Owner put the news "Slow Sundays" on the list to email, for 128 customers.', 'News', []],
+        ['news.emailed', ['title' => 'Slow Sundays', 'customers' => 1], 'Owner put the news "Slow Sundays" on the list to email, for 1 customer.', 'News', []],
+        ['news.emails_switched', ['is_on' => 1], "Owner switched the café's news and reminder emails on.", 'News', []],
+        ['news.emails_switched', ['is_on' => 0], "Owner switched the café's news and reminder emails off.", 'News', []],
         ['report.downloaded', ['report' => 'payments', 'from' => '2026-11-01', 'to' => '2026-11-30', 'rows' => 128], 'Owner downloaded the report "Payments and refunds" for 1 November 2026 to 30 November 2026, with 128 rows.', 'Reports', []],
         ['report.downloaded', ['report' => 'sales', 'from' => '2026-12-01', 'to' => '2026-12-01', 'rows' => 1, 'branch' => 1], 'Owner downloaded the report "Sales by day" for 1 December 2026, BRANCH1, with 1 row.', 'Reports', []],
     ];
@@ -304,6 +310,14 @@ check('ACTIVITY: what the app itself writes is shown in full, from sign-in to st
     post('/staff/ordering', ['paused' => '0']);
     post('/admin/hours', hoursForm(['opens' => [1 => '10:00']]) + ['kitchen_waiting_minutes' => '5', 'kitchen_late_minutes' => '8']);
     same(200, post('/admin/reports/export', ['report' => 'items', 'from' => ACTIVITY_DAY, 'to' => ACTIVITY_DAY])->status);
+    \Tto\Mail\Mailer::$outbox = [];
+    \Tto\Customer\Customers::create('reader@example.test', ['name' => 'Reader', 'phone' => '', 'marketing' => true], CUSTOMER_PW);
+    post('/admin/news/emails', ['on' => '1']);
+    post('/admin/news', ['title' => 'Holiday hours', 'body' => 'We open later.', 'last_day' => ACTIVITY_DAY, 'key' => bin2hex(random_bytes(16)), 'step' => 'publish']);
+    $news = (int) $pdo->query('SELECT MAX(id) FROM news')->fetchColumn();
+    post("/admin/news/$news/email");
+    post("/admin/news/$news/end");
+    \Tto\Mail\Mailer::$outbox = null;
     post('/admin/cafe', ['cafe_address' => 'Secret St., Santa Rosa, Laguna', 'cafe_phone' => '0917 555 0000']);
     Clock::fix(null);
     newVisitor();

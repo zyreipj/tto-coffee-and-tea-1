@@ -33,6 +33,8 @@ final class MessageText
         'points_ending' => ['points' => 'number', 'day' => 'day'],
         'campaign_ending' => ['campaign' => 'number', 'day' => 'day'],
         'card_ending' => ['campaign' => 'number', 'day' => 'day'],
+        // Which news. Its words are in the news table, and the Messages page shows them on their own.
+        'news' => ['news' => 'number'],
     ];
 
     /** The chosen reasons for cancelling an order that a message may name => their words. A typed one is never here. @return array<string,string> */
@@ -84,6 +86,7 @@ final class MessageText
             'points_ending' => isset($d['points'], $day) ? 'Your ' . LoyaltyService::text($d['points']) . " $can be used until $day." : null,
             'campaign_ending' => $day === null ? null : ($over ? "$campaign ended on $day." : "$campaign ends on $day. Orders placed until then count."),
             'card_ending' => $day === null ? null : "The reward of your full card for $campaign $can be used until $day.",
+            'news' => isset($d['news']) ? "There is news from T'TO." : null,
             default => null,
         };
         return $text ?? ($m['kind'] === 'order' ? 'Something changed on one of your orders.' : 'Something changed on your Rewards page.');

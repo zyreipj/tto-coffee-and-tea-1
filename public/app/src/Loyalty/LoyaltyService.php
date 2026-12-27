@@ -580,6 +580,23 @@ final class LoyaltyService
         return count($due);
     }
 
+    /**
+     * Customers who chose reminder emails and whose points have their last day in this time. Each one is checked again before the email is sent.
+     * @return list<array{customer_id:int, event_key:string, last_day:string}>
+     */
+    public static function endingSoon(string $from, string $until): array
+    {
+        $versions = Rules::versions();
+        $out = [];
+        foreach (Db::pdo()->query('SELECT a.* FROM loyalty_accounts a JOIN customers c ON c.id = a.customer_id WHERE c.reminder_emails = 1 AND a.balance > 0')->fetchAll() as $a) {
+            $day = self::lastDay($a, $versions);
+            if ($day !== null && $day >= $from && $day <= $until) {
+                $out[] = ['customer_id' => (int) $a['customer_id'], 'event_key' => "points_ending:$day", 'last_day' => $day];
+            }
+        }
+        return $out;
+    }
+
     /** The open accounts whose balance is past its last day, but not written off yet. @return list<array<string,mixed>> */
     private static function due(): array
     {

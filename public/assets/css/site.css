@@ -33,7 +33,7 @@
 .login h1{font-size:var(--fs-xl)}
 .login-logo{height:56px;width:auto;margin-bottom:var(--s5)}
 @media (min-width:768px){.app-nav .wrap{gap:0}.app-nav a{padding:10px 12px}}
-@media (min-width:768px) and (max-width:1320px){.app-nav a{padding:10px}} /* the owner's 14 screens fit at 1280 */
+@media (min-width:768px) and (max-width:1400px){.app-nav a{padding:10px 8px}} /* the owner's 15 screens fit at 1280 */
 .notice.error{background:#F8E3E0;color:var(--danger)}
 .notice{flex-wrap:nowrap;align-items:flex-start}
 .notice .icon{flex:none;margin-top:2px}
@@ -339,3 +339,6 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .order-sound p{margin-top:var(--s2)}
 .member .nav a{white-space:nowrap}
 @media (min-width:768px) and (max-width:1023px){.member .nav{gap:var(--s4)}.member .head-actions .status-chip{display:none}} /* the fifth link needs the room; the home and visit pages show the hours */
+.message-list .actions{flex:none}
+.news-item{overflow-wrap:anywhere}
+.news-item [hidden]{display:none}

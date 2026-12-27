@@ -36,6 +36,7 @@ final class ActivityText
         'payments' => ['Payments', ['payment']],
         'points' => ['Points, rewards, stickers and invitations', ['loyalty', 'reward', 'campaign', 'stickers', 'referral']],
         'customers' => ['Customer accounts', ['customer']],
+        'news' => ['News and emails', ['news']],
         'reports' => ['Report downloads', ['report']],
     ];
 
@@ -56,6 +57,7 @@ final class ActivityText
         'campaign.added' => 'Sticker campaigns', 'campaign.changed' => 'Sticker campaigns', 'campaign.turned_on' => 'Sticker campaigns', 'campaign.turned_off' => 'Sticker campaigns', 'campaign.stopped' => 'Sticker campaigns',
         'referral.rules_changed' => 'Invitations',
         'customer.new_password' => 'Customer account', 'customer.deleted' => 'Customer account',
+        'news.published' => 'News', 'news.ended' => 'News', 'news.emailed' => 'News', 'news.emails_switched' => 'News',
         'report.downloaded' => 'Reports',
     ];
 
@@ -164,6 +166,16 @@ final class ActivityText
                 $reason = $this->take('reason');
                 $this->hidden += in_array($reason, ['customer asked', 'inactive'], true) ? 0 : 1;
                 return $reason === 'inactive' ? 'The system deleted a customer account that wasn\'t used for a long time.' : ($reason === 'customer asked' ? 'A customer deleted their account.' : 'A customer account was deleted.');
+            case 'news':
+                if ($what === 'emails_switched') {
+                    return "$who switched the café's news and reminder emails " . $this->show('is_on', static fn (mixed $v): ?string => self::yes($v) === null ? null : (self::yes($v) === 'yes' ? 'on' : 'off')) . '.';
+                }
+                $title = $this->text('title');
+                if ($what === 'emailed') {
+                    $n = $this->show('customers', self::whole(...));
+                    return "$who put the news \"$title\" on the list to email, for $n " . ($n === '1' ? 'customer' : 'customers') . '.';
+                }
+                return $what === 'ended' ? "$who ended the news \"$title\"." : "$who published the news \"$title\", until " . $this->show('last_day', static fn (mixed $v): ?string => is_string($v) && \Tto\Report\Period::date($v) !== null ? Campaigns::day($v) : null) . '.';
             case 'report':
                 $report = $this->code('report', array_map(static fn (array $r): string => $r[0], Export::REPORTS));
                 $day = static fn (mixed $v): ?string => is_string($v) && \Tto\Report\Period::date($v) !== null ? Campaigns::day($v) : null;

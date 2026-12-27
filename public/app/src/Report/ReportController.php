@@ -15,7 +15,7 @@ use Tto\View\View;
 defined('TTO_PUBLIC') || exit;
 
 /**
- * GET /admin/reports, /admin/reports/items, /admin/reports/preparation and /admin/reports/loyalty, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD,
+ * GET /admin/reports, /admin/reports/items, /admin/reports/preparation, /admin/reports/loyalty and /admin/reports/messages, with ?period=last7 or ?from=YYYY-MM-DD&to=YYYY-MM-DD,
  * and POST /admin/reports/export for the files. Read-only, apart from the activity record of a download.
  */
 final class ReportController
@@ -52,6 +52,13 @@ final class ReportController
             'title' => 'Discounts and loyalty', 'tab' => 'reports', 'period' => $period, 'branches' => $branches,
             'l' => Loyalty::forPeriod($period), 'orders' => Loyalty::orders($period), 'gross' => Sales::forPeriod($period)['gross'], 'link' => self::mayLink($period),
         ], 'layouts/app'));
+    }
+
+    /** Messages and emails belong to no branch, so there is none to choose. */
+    public static function messages(Request $req): Response
+    {
+        $period = Period::fromQuery(array_diff_key($req->query, ['branch' => 1]), Clock::now());
+        return Response::html(View::render('admin/report-messages', ['title' => 'Messages', 'tab' => 'reports', 'period' => $period, 'm' => Messages::forPeriod($period)], 'layouts/app'));
     }
 
     /** One report as a file, with the period and branch of its page. With a wrong period there is no file: the page says what's wrong. */

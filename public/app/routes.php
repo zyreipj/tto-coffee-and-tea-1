@@ -58,6 +58,8 @@ return static function (Router $r): void {
     $r->customer('POST', '/account/messages/choices', [\Tto\Account\MessagesController::class, 'choices']);
     $r->customer('GET', '/account/invite', [\Tto\Referral\ReferralController::class, 'show']);
     $r->customer('POST', '/account/invite', [\Tto\Referral\ReferralController::class, 'makeLink']);
+    $r->get('/stop-emails/{token}', [\Tto\Account\StopEmailsController::class, 'show']); // from an email, without signing in
+    $r->post('/stop-emails/{token}', [\Tto\Account\StopEmailsController::class, 'stop']);
     $r->get('/invite/{code}', [\Tto\Referral\ReferralController::class, 'offer']);
     $r->customer('POST', '/account/details', [Account::class, 'saveDetails']);
     $r->customer('POST', '/account/password', [Account::class, 'changePassword']);
@@ -72,7 +74,7 @@ return static function (Router $r): void {
     // team screens and the cart are not (they're private or change per visitor).
     $r->get('/robots.txt', static fn () => Response::text(
         Config::allowsIndexing()
-            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\nDisallow: /admin$\nDisallow: /pos\nDisallow: /kds\nDisallow: /account\nDisallow: /invite/\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
+            ? "User-agent: *\nAllow: /\nDisallow: /order/\nDisallow: /cart/\nDisallow: /team/\nDisallow: /staff\nDisallow: /admin/\nDisallow: /admin$\nDisallow: /pos\nDisallow: /kds\nDisallow: /account\nDisallow: /invite/\nDisallow: /stop-emails/\n\nSitemap: " . absolute_url('/sitemap.xml') . "\n"
             : "User-agent: *\nDisallow: /\n"
     ));
     $r->get('/sitemap.xml', [\Tto\Pages\PagesController::class, 'sitemap']);
@@ -141,6 +143,7 @@ return static function (Router $r): void {
     $r->get('/admin/reports/items', [\Tto\Report\ReportController::class, 'items'], 'reports.view');
     $r->get('/admin/reports/preparation', [\Tto\Report\ReportController::class, 'preparation'], 'reports.view');
     $r->get('/admin/reports/loyalty', [\Tto\Report\ReportController::class, 'loyalty'], 'reports.view');
+    $r->get('/admin/reports/messages', [\Tto\Report\ReportController::class, 'messages'], 'reports.view');
     $r->post('/admin/reports/export', [\Tto\Report\ReportController::class, 'export'], 'reports.export'); // a POST, so a link from elsewhere can't start one
     $r->get('/admin/payments', [\Tto\Payment\PaymentController::class, 'index'], 'payments.view');
     $r->get('/admin/payments/{id}', [\Tto\Payment\PaymentController::class, 'show'], 'payments.view');
@@ -172,6 +175,13 @@ return static function (Router $r): void {
     $r->get('/admin/cafe', [\Tto\Cafe\CafeController::class, 'details'], 'cafe.manage');
     $r->post('/admin/cafe', [\Tto\Cafe\CafeController::class, 'saveDetails'], 'cafe.manage');
     $r->get('/admin/activity', [\Tto\Audit\ActivityController::class, 'show'], 'activity.view'); // read-only: there is no other activity route
+    $r->get('/admin/news', [\Tto\News\NewsController::class, 'index'], 'news.manage');
+    $r->post('/admin/news', [\Tto\News\NewsController::class, 'publish'], 'news.manage');
+    $r->post('/admin/news/emails', [\Tto\News\NewsController::class, 'switchEmails'], 'news.manage');
+    $r->get('/admin/news/{id}', [\Tto\News\NewsController::class, 'show'], 'news.manage');
+    $r->post('/admin/news/{id}/end', [\Tto\News\NewsController::class, 'end'], 'news.manage');
+    $r->post('/admin/news/{id}/email', [\Tto\News\NewsController::class, 'email'], 'news.manage');
+    $r->post('/admin/news/{id}/send', [\Tto\News\NewsController::class, 'send'], 'news.manage');
     $r->get('/admin/team', [Team::class, 'team'], 'team.manage');
     $r->post('/admin/team', [Team::class, 'create'], 'team.manage');
     $r->post('/admin/team/{id}/active', [Team::class, 'setActive'], 'team.manage');

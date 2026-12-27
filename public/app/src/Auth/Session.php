@@ -97,6 +97,15 @@ final class Session
         return is_array($f) ? $f : null;
     }
 
+    /** Saves the session and lets go of it, so this person's other pages don't wait for a long request. The next use opens it again. */
+    public static function release(): void
+    {
+        if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+            self::$started = false;
+        }
+    }
+
     /** Tests only: forget everything. */
     public static function reset(): void
     {

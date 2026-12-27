@@ -27,7 +27,7 @@ final class Customers
     /** @return array<string,mixed>|null without the password hash */
     public static function find(int $id): ?array
     {
-        $s = Db::pdo()->prepare('SELECT id, name, email, phone, marketing_opt_in, points_messages, created_at, last_login_at FROM customers WHERE id = ?');
+        $s = Db::pdo()->prepare('SELECT id, name, email, phone, points_messages, news_in_account, created_at, last_login_at FROM customers WHERE id = ?');
         $s->execute([$id]);
         return $s->fetch() ?: null;
     }
@@ -93,23 +93,21 @@ final class Customers
     /** @param array<string,mixed> $d from validateProfile() */
     public static function create(string $email, array $d, string $password): int
     {
-        Db::pdo()->prepare('INSERT INTO customers (name, email, phone, password_hash, marketing_opt_in, marketing_changed_at) VALUES (?, ?, ?, ?, ?, NOW())')
-            ->execute([$d['name'], Users::normaliseEmail($email), $d['phone'], password_hash($password, PASSWORD_DEFAULT), $d['marketing'] ? 1 : 0]);
-        return (int) Db::pdo()->lastInsertId();
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        return Db::tx(static function (\PDO $pdo) use ($email, $d, $hash): int {
+            $pdo->prepare('INSERT INTO customers (name, email, phone, password_hash, marketing_changed_at) VALUES (?, ?, ?, ?, NOW())')->execute([$d['name'], Users::normaliseEmail($email), $d['phone'], $hash]);
+            $id = (int) $pdo->lastInsertId();
+            if ($d['marketing']) {
+                Consent::set($id, ['news_by_email' => true], 'registering');
+            }
+            return $id;
+        });
     }
 
-    /** @param array<string,mixed> $d from validateProfile() */
+    /** The name and number only: what a customer wants to hear about changes in Consent. @param array<string,mixed> $d from validateProfile() */
     public static function updateProfile(int $id, array $d): void
     {
-        $m = $d['marketing'] ? 1 : 0;
-        Db::pdo()->prepare('UPDATE customers SET name = ?, phone = ?, marketing_changed_at = IF(marketing_opt_in = ?, marketing_changed_at, NOW()), marketing_opt_in = ? WHERE id = ?')
-            ->execute([$d['name'], $d['phone'], $m, $m, $id]);
-    }
-
-    /** Messages about points, stickers and rewards, on or off. The line for each order always stays. */
-    public static function setPointsMessages(int $id, bool $on): void
-    {
-        Db::pdo()->prepare('UPDATE customers SET points_messages = ? WHERE id = ?')->execute([$on ? 1 : 0, $id]);
+        Db::pdo()->prepare('UPDATE customers SET name = ?, phone = ? WHERE id = ?')->execute([$d['name'], $d['phone'], $id]);
     }
 
     /** Every session with the old password is signed out (CustomerAuth checks a fingerprint). */
@@ -144,7 +142,8 @@ final class Customers
      * Deletes the account and its personal details. Past orders keep their number, items and total
      * for the café's records, without the name, phone or notes. An order still being made keeps
      * them until 30 days after it's finished, like a guest order. The points balance and sticker cards end for good, and
-     * the messages go with the account (a foreign key).
+     * the messages and choices go with the account (a foreign key). So do waiting emails; the ones already sent stay for the
+     * totals, without the customer.
      * Locks the orders, then the points account, like every other change. The orders are changed one by one, by their id: a
      * condition on the customer let the database read other customers' orders too, and it then refused when one of
      * those had just changed (error 1020).
@@ -173,6 +172,7 @@ final class Customers
             Referrals::rememberFriend($pdo, (int) $account, $email);
             $pdo->prepare('DELETE FROM customer_links WHERE email = ?')->execute([$email]);
             $pdo->prepare('DELETE FROM customer_attempts WHERE email = ?')->execute([$email]);
+            $pdo->prepare("DELETE FROM email_deliveries WHERE customer_id = ? AND state = 'waiting'")->execute([$id]);
             $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$id]); // orders.customer_id becomes empty
             Audit::recordCustomer($id, 'customer.deleted', ['reason' => $reason]);
         }));
@@ -182,14 +182,14 @@ final class Customers
      * D7: an account without a sign-in for 24 months is closed, after an email 30 days before. Runs
      * when a team member signs in (no command line on the hosting plan), so only a few emails are
      * sent each time. An account is never closed without a notice that was sent.
-     * @return array{notified:int, closed:int}
+     * @return array{notified:int, closed:int, tried:int} tried: how many emails were tried, for the most that go out at one sign-in
      */
     public static function closeInactive(int $maxEmails = 2): array
     {
         $pdo = Db::pdo();
         $last = 'COALESCE(last_login_at, created_at)';
         $cutoff = 'NOW() - INTERVAL ' . self::CLOSE_AFTER_MONTHS . ' MONTH';
-        $out = ['notified' => 0, 'closed' => 0];
+        $out = ['notified' => 0, 'closed' => 0, 'tried' => 0];
         $due = $pdo->query("SELECT id FROM customers WHERE closing_notice_at <= NOW() - INTERVAL " . self::NOTICE_DAYS . " DAY AND $last < $cutoff LIMIT 50");
         foreach ($due->fetchAll(\PDO::FETCH_COLUMN) as $id) {
             self::delete((int) $id, 'inactive');
@@ -204,6 +204,7 @@ final class Customers
                 . ($lost !== [] ? 'Your ' . Rules::listed($lost) . " will be lost too.\n\n" : '')
                 . (Referrals::wasRewarded((int) $c['id']) ? self::keptAfterReward() . "\n\n" : '')
                 . "To keep it, sign in once:\n\n" . absolute_url('/account/login') . "\n\nT'TO Coffee and Tea\n");
+            $out['tried']++;
             if ($sent) {
                 $pdo->prepare('UPDATE customers SET closing_notice_at = NOW() WHERE id = ?')->execute([(int) $c['id']]);
                 $out['notified']++;

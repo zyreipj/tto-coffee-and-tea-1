@@ -740,7 +740,7 @@ check('INVITATIONS, ACCESS: every new route for every role, signed out, and as a
     $robots = get('/robots.txt')->body;
     Config::set('APP_ENV', 'local');
     Config::set('SEARCH_INDEXING', '');
-    truthy(str_contains($robots, "Disallow: /invite/\n"), $robots);
+    truthy(str_contains($robots, "Disallow: /invite/\nDisallow: /stop-emails/\n"), $robots);
     truthy(!str_contains(get('/sitemap.xml')->body, 'invite'), 'not in the list for search engines');
     dayEnds();
 });
@@ -960,11 +960,11 @@ check('INVITATIONS KEEP SECRETS: nothing about the friend reaches the other cust
     same([ANA_LOST_IT], array_slice(array_map(static fn ($t) => '* ' . ltrim($t, '* '), invitationLines($ana)), 0, 1));
     // Switched-off messages: no new line, and an existing one stays right without being unread
     $cy = friendWith($code, 'cy@example.test', '0919 222 2222');
-    Customers::setPointsMessages($cy, false);
+    \Tto\Customer\Consent::set($cy, ['points_messages' => false], 'messages_page');
     $o = orderOf($cy, $me, 200);
     same([[], [60]], [invitationLines($cy), has($cy)], 'switched off: the points still come');
     readAll($ana);
-    Customers::setPointsMessages($ana, false);
+    \Tto\Customer\Consent::set($ana, ['points_messages' => false], 'messages_page');
     giveBack($o, 20000, $me);
     same([substr(ANA_LOST_IT, 2), 0], [invitationLines($ana)[0], (int) Db::pdo()->query("SELECT COUNT(*) FROM notifications WHERE customer_id = $ana AND kind = 'invited' AND read_at IS NULL")->fetchColumn()]);
     dayEnds();

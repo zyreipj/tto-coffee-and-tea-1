@@ -5,6 +5,7 @@ namespace Tto\Account;
 
 use Tto\Auth\Session;
 use Tto\Auth\Users;
+use Tto\Customer\Consent;
 use Tto\Customer\CustomerAuth;
 use Tto\Customer\Customers;
 use Tto\Customer\EmailLinks;
@@ -101,6 +102,10 @@ final class AccountController
         }
         $v = Customers::validateProfile($req->post);
         $errors = $v['errors'] + self::newPasswordErrors($req);
+        if ($v['data']['marketing'] && $req->input('wording') !== Consent::version('registering')) {
+            $errors['marketing'] = 'The words next to this box changed while the page was open. Tick it again if you want this.';
+            $v['data']['marketing'] = false;
+        }
         $code = mb_substr($req->input('code'), 0, 200);
         if ($errors) {
             return self::finishPage($token, $errors, $v['data'] + ['code' => $code, 'tried' => $req->input('tried')], 422);
@@ -176,7 +181,7 @@ final class AccountController
     public static function details(Request $req, array $errors = [], array $old = [], int $status = 200): Response
     {
         $c = CustomerAuth::user();
-        $old += ['name' => $c['name'], 'phone_raw' => (string) $c['phone'], 'marketing' => (int) $c['marketing_opt_in'] === 1];
+        $old += ['name' => $c['name'], 'phone_raw' => (string) $c['phone']];
         return self::page('details', 'Your details', ['customer' => $c, 'errors' => $errors, 'old' => $old, 'points' => LoyaltyService::balance((int) $c['id'])['balance'], 'lost' => Campaigns::lostWith((int) $c['id']), 'wasInvited' => Referrals::wasRewarded((int) $c['id'])], $status);
     }
 

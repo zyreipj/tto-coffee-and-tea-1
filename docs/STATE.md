@@ -1,14 +1,14 @@
 # Project state
 
-Updated 26 Dec 2026. History is in PROJECT-LOG.md.
+Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan; its Parts A and B are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
+- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan; its Parts A and B are built, tested locally and approved, and Part C, the last one, is built, tested locally and waits for approval. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
-- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C news and emails (last, emails switched off) isn't built.
+- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails) is built and tested locally, **not approved yet**. Emails are switched off.
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** build Phase 8 Part C (news and emails, the last part) in a new session, with emails switched off, then stop for the Owner's approval. The next free migration number is 0032.
+- **Next step:** the Owner approves Phase 8 Part C or asks for changes. Record the approval; Phase 8 is then finished. The next free migration number is 0033.
 
 ## Waiting on the Owner
 
@@ -31,10 +31,12 @@ Updated 26 Dec 2026. History is in PROJECT-LOG.md.
 - Undo migrations newest first: undoing 0022 relies on 0023 having been undone.
 - Change points, stickers and cards only through `Loyalty/LoyaltyService`: [modules/LOYALTY.md](modules/LOYALTY.md). Lock the points account after the payment, and the message last.
 - Write customer messages only through `Message/Messages`, inside the change's transaction. A new detail needs a line in `MessageText::DETAILS`, and never holds personal details: [modules/MESSAGES.md](modules/MESSAGES.md).
+- Change what a customer wants to hear about only through `Customer/Consent::set()`, which keeps the time, page and words. Send optional emails only through `Mail/Deliveries`, never inside a transaction: [modules/MESSAGES.md](modules/MESSAGES.md#emails).
+- The check "A reward at the counter" can fail by chance (about 1 in 50): it finds "400" in a random code. Run it again.
 - Invitations: `Referral/Referrals` decides, `LoyaltyService` changes the points. Two points accounts are locked, the friend's (newer) first, then the inviter's. Never show either customer who the other is: [modules/LOYALTY.md](modules/LOYALTY.md#invitations).
 - Invitations need `REFERRAL_KEY` (32+ random characters) in `.env` or the server config. Never change it afterwards.
 - `orders.total` is after the reward, and `orders.discount` is the reward. Never add up items to get the amount to pay.
-- `tto_local` may still need `0025` and needs `0026` (and `0027`, indexes only, `0028` for the Activity page, `0029` for downloads, `0030` for messages and `0031` for invitations) before the local site works again: run `php scripts/migrate.php`.
+- `tto_local` may still need `0025` and needs `0026` (and `0027`, indexes only, `0028` for the Activity page, `0029` for downloads, `0030` for messages, `0031` for invitations and `0032` for news) before the local site works again: run `php scripts/migrate.php`.
 - The campaigns an order counts for are saved on it when it is placed (`orders.campaign_ids`). Never work them out again from today's dates.
 - Void, refund and correct payments only through `Payment/PaymentService`. It locks the order, then the payment. Sum refunds with its `refunded()`.
 - A new cancel reason that nobody types must be in `Status::chosenReasons()`, or it is replaced by "Other" after 30 days.

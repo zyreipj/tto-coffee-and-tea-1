@@ -5,6 +5,7 @@ namespace Tto\Message;
 
 use Tto\Customer\CustomerAuth;
 use Tto\Db;
+use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
 use Tto\Order\Orders;
 use Tto\Order\OrderService;
@@ -133,7 +134,7 @@ final class Messages
     }
 
     /**
-     * Saves the reminders that are due and takes away the ones that stopped being true. One that is already there is only kept up to date.
+     * Saves the reminders that are due and new news, and takes away the reminders that stopped being true. One that is already there is only kept up to date.
      * @param array<string,array{0:string, 1:array<string,mixed>}> $due key => [kind, details] @param callable(string): bool $true whether the reminder with this key is still true
      */
     public static function remind(\PDO $pdo, int $customerId, array $due, callable $true): void
@@ -161,10 +162,10 @@ final class Messages
         return array_filter(array_keys($saved), static fn (string $key): bool => !$true($key)) === [];
     }
 
-    /** @return array<string,array<string,mixed>> this customer's reminders, by key */
+    /** @return array<string,array<string,mixed>> this customer's reminders and news, by key */
     private static function reminders(int $customerId): array
     {
-        $s = Db::pdo()->prepare("SELECT event_key, id, details FROM notifications WHERE customer_id = ? AND kind IN ('" . implode("', '", self::REMINDERS) . "') ORDER BY id");
+        $s = Db::pdo()->prepare("SELECT event_key, id, details FROM notifications WHERE customer_id = ? AND kind IN ('news', '" . implode("', '", self::REMINDERS) . "') ORDER BY id");
         $s->execute([$customerId]);
         return array_map([self::class, 'decode'], array_column($s->fetchAll(), null, 'event_key'));
     }
@@ -176,20 +177,39 @@ final class Messages
         return (int) $s->fetchColumn() === 1;
     }
 
+    public static function wantsNews(int $customerId): bool
+    {
+        $s = Db::pdo()->prepare('SELECT news_in_account FROM customers WHERE id = ?');
+        $s->execute([$customerId]);
+        return (int) $s->fetchColumn() === 1;
+    }
+
+    /** News that customers can see now (news w) that belongs to a message (notifications n). Takes today. */
+    private const NEWS_NOW = "n.event_key = CONCAT('news:', w.id) AND w.ended_at IS NULL AND w.last_day >= ?";
+
+    /** The news on this customer's page, newest first. Ended news isn't shown, and nothing is when they switched it off. @return list<array<string,mixed>> */
+    public static function news(int $customerId): array
+    {
+        $s = Db::pdo()->prepare("SELECT n.id, n.version, n.read_at, w.title, w.body, w.last_day, w.published_at FROM notifications n JOIN customers c ON c.id = n.customer_id JOIN news w ON " . self::NEWS_NOW . "
+            WHERE n.customer_id = ? AND n.kind = 'news' AND c.news_in_account = 1 ORDER BY w.id DESC");
+        $s->execute([Campaigns::today(), $customerId]);
+        return $s->fetchAll();
+    }
+
     /**
-     * A customer's messages, newest first; one more than a page when there are older ones. 'token' is the link to
+     * A customer's messages without the news, newest first; one more than a page when there are older ones. 'token' is the link to
      * the order, only when it's this customer's own.
      * @return list<array<string,mixed>>
      */
     public static function page(int $customerId, int $page = 1): array
     {
         $s = Db::pdo()->prepare('SELECT n.id, n.kind, n.details, n.version, n.happened_at, n.read_at, o.public_token AS token FROM notifications n LEFT JOIN orders o ON o.id = n.order_id AND o.customer_id = n.customer_id
-            WHERE n.customer_id = ? ORDER BY n.happened_at DESC, n.id DESC LIMIT ' . (self::PAGE + 1) . ' OFFSET ' . max(0, $page - 1) * self::PAGE);
+            WHERE n.customer_id = ? AND n.kind <> \'news\' ORDER BY n.happened_at DESC, n.id DESC LIMIT ' . (self::PAGE + 1) . ' OFFSET ' . max(0, $page - 1) * self::PAGE);
         $s->execute([$customerId]);
         return array_map([self::class, 'decode'], $s->fetchAll());
     }
 
-    /** Marks the messages a customer was shown as read, except one that changed since. @param list<array<string,mixed>> $rows from page() */
+    /** Marks the messages a customer was shown as read, except one that changed since. @param list<array<string,mixed>> $rows from page() or news() */
     public static function markRead(int $customerId, array $rows): void
     {
         $rows = array_values(array_filter($rows, static fn (array $m): bool => $m['read_at'] === null));
@@ -205,8 +225,9 @@ final class Messages
 
     public static function unread(int $customerId): int
     {
-        $s = Db::pdo()->prepare('SELECT COUNT(*) FROM notifications WHERE customer_id = ? AND read_at IS NULL');
-        $s->execute([$customerId]);
+        $s = Db::pdo()->prepare("SELECT COUNT(*) FROM notifications n WHERE n.customer_id = ? AND n.read_at IS NULL
+            AND (n.kind <> 'news' OR EXISTS (SELECT 1 FROM news w JOIN customers c ON c.id = n.customer_id AND c.news_in_account = 1 WHERE " . self::NEWS_NOW . '))');
+        $s->execute([$customerId, Campaigns::today()]);
         return (int) $s->fetchColumn();
     }
 

@@ -83,7 +83,7 @@ function pointRows(?int $order = null): array
 
 function undoPoints(): void
 {
-    foreach (['0031_create_referrals', '0026_create_sticker_campaigns', '0025_create_rewards', '0024_create_points'] as $undo) { // newest first
+    foreach (['0032_create_news', '0031_create_referrals', '0026_create_sticker_campaigns', '0025_create_rewards', '0024_create_points'] as $undo) { // newest first
         foreach (Migrator::split((string) file_get_contents(dirname(TTO_PUBLIC) . "/scripts/undo/$undo.sql")) as $sql) {
             Db::pdo()->exec($sql);
         }
@@ -105,7 +105,7 @@ check('POINTS UPGRADE: off, with the approved settings; earlier orders never col
     $open = memberOrder($ana, $me, 'ready');
     undoPoints();
     same([[], [], []], [$pdo->query("SHOW TABLES LIKE 'loyalty%'")->fetchAll(), $pdo->query("SHOW COLUMNS FROM order_items LIKE 'category_id'")->fetchAll(), $may()], 'nothing given: removed');
-    same(['0024_create_points.sql', '0025_create_rewards.sql', '0026_create_sticker_campaigns.sql', '0031_create_referrals.sql'], $up());
+    same(['0024_create_points.sql', '0025_create_rewards.sql', '0026_create_sticker_campaigns.sql', '0031_create_referrals.sql', '0032_create_news.sql'], $up());
     pointRules($me);
     same(true, OrderService::changeStatus($open, 'ready', 'picked_up', 'team', $me, 'orders_screen')['ok']);
     same([0, []], [pointsNow($ana), pointRows()], 'an order open during the upgrade');

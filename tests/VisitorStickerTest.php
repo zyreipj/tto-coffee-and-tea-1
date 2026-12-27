@@ -151,7 +151,7 @@ check('STICKERS UPGRADE: the approved campaign, switched off; undo removes it on
     same(true, useTestDatabase());
     [$me, $ana] = stickerSession();
     undoPoints();
-    same(4, count($up()));
+    same(5, count($up()));
     same([0, 0, []], cardOf($ana), 'undone back to before points, and upgraded again');
     Clock::fix(null);
 });

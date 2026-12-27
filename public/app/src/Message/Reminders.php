@@ -6,6 +6,7 @@ namespace Tto\Message;
 use Tto\Db;
 use Tto\Loyalty\Campaigns;
 use Tto\Loyalty\LoyaltyService;
+use Tto\News\News;
 use Tto\Order\OrderService;
 
 defined('TTO_PUBLIC') || exit;
@@ -14,6 +15,7 @@ defined('TTO_PUBLIC') || exit;
  * Reminders of a last day that is near (docs/modules/MESSAGES.md). They are made when the customer signs in or opens
  * their account, because the hosting plan runs no scheduled jobs. Each last day is reminded of once. A reminder
  * goes away when it stops being true, such as when more points moved the day.
+ * News that customers can see now becomes a message at the same moments, for those who chose it.
  */
 final class Reminders
 {
@@ -42,9 +44,15 @@ final class Reminders
         }
     }
 
+    /** Every reminder that is due today, whatever the customer chose to see in the account. @return array<string,array{0:string, 1:array<string,mixed>}> key => [kind, details] */
+    public static function due(int $customerId): array
+    {
+        return self::now($customerId)['all'];
+    }
+
     /**
      * What to remind this customer of today, and a test of whether an earlier reminder still holds.
-     * @return array{due: array<string,array{0:string, 1:array<string,mixed>}>, true: callable(string): bool}
+     * @return array{due: array<string,array{0:string, 1:array<string,mixed>}>, all: array<string,array{0:string, 1:array<string,mixed>}>, true: callable(string): bool}
      */
     private static function now(int $customerId): array
     {
@@ -72,11 +80,18 @@ final class Reminders
                 }
             }
         }
+        $news = [];
+        if (Messages::wantsNews($customerId)) {
+            foreach (News::current() as $n) {
+                $news['news:' . $n['id']] = ['news', ['news' => $n['id']]];
+            }
+        }
         return [
-            'due' => Messages::wantsPoints($customerId) ? $due : [],
+            'due' => (Messages::wantsPoints($customerId) ? $due : []) + $news,
+            'all' => $due,
             'true' => static function (string $key) use ($true, $points): bool {
                 // Points that did end on that day keep their reminder, as history.
-                return in_array($key, $true, true) || preg_match('/^points_ending:(.+)$/', $key, $m) === 1 && $points['id'] !== null && LoyaltyService::endedOn($points['id'], $m[1]);
+                return in_array($key, $true, true) || str_starts_with($key, 'news:') || preg_match('/^points_ending:(.+)$/', $key, $m) === 1 && $points['id'] !== null && LoyaltyService::endedOn($points['id'], $m[1]);
             },
         ];
     }

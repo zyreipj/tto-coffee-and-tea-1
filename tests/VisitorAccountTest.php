@@ -228,7 +228,7 @@ check('DETAILS: changing them, news consent dated, and deleting the account keep
     Db::pdo()->exec("UPDATE customers SET marketing_changed_at = '2026-01-01 00:00:00'");
     accountPost('/account/details', ['name' => 'Ana R', 'phone' => '']);
     same(['Ana R', null, '2026-01-01 00:00:00'], [$row()['name'], $row()['phone'], $row()['marketing_changed_at']], 'consent date only moves when consent changes');
-    accountPost('/account/details', ['name' => 'Ana R', 'phone' => '', 'marketing' => '1']);
+    accountPost('/account/messages/choices', ['wording' => \Tto\Customer\Consent::version('messages_page'), 'shown' => 'points_messages', 'points_messages' => '1', 'news_by_email' => '1']);
     truthy((int) $row()['marketing_opt_in'] === 1 && $row()['marketing_changed_at'] > '2026-01-02', 'consent dated');
 
     $done = placeAs('Ana Reyes');
@@ -262,15 +262,15 @@ check('D7: notice after 23 months, closed 30 days later; signing in cancels it; 
     registerCustomer('new@example.test');
     Db::pdo()->exec("UPDATE customers SET last_login_at = NOW() - INTERVAL 24 MONTH + INTERVAL 31 DAY WHERE id IN ($old, $back)");
     Mailer::$outbox = [];
-    same(['notified' => 0, 'closed' => 0], Customers::closeInactive(), 'a day too early');
+    same(['notified' => 0, 'closed' => 0, 'tried' => 0], Customers::closeInactive(), 'a day too early');
     Db::pdo()->exec("UPDATE customers SET last_login_at = NOW() - INTERVAL 25 MONTH WHERE id IN ($old, $back)");
     Mailer::$outbox = null; // email isn't set up here, so sending fails
     $log = ini_set('error_log', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null');
-    same(['notified' => 0, 'closed' => 0], Customers::closeInactive(), 'nothing closes without a sent notice');
+    same(['notified' => 0, 'closed' => 0, 'tried' => 2], Customers::closeInactive(), 'nothing closes without a sent notice');
     ini_set('error_log', (string) $log);
     Mailer::$outbox = [];
-    same(['notified' => 2, 'closed' => 0], Customers::closeInactive());
-    same(['notified' => 0, 'closed' => 0], Customers::closeInactive(), 'one notice each');
+    same(['notified' => 2, 'closed' => 0, 'tried' => 2], Customers::closeInactive());
+    same(['notified' => 0, 'closed' => 0, 'tried' => 0], Customers::closeInactive(), 'one notice each');
     Db::pdo()->exec('UPDATE customers SET closing_notice_at = NOW() - INTERVAL 31 DAY WHERE closing_notice_at IS NOT NULL');
     same(303, customerSignIn('back@example.test')->status);
     Users::create('Mika', 'mika@tto.test', 'owner-password-123', 'owner');

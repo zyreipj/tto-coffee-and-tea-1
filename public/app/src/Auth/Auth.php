@@ -18,6 +18,8 @@ final class Auth
     public const MAX_FAILS_PER_EMAIL = 5;
     public const MAX_FAILS_PER_IP = 20;
     public const WINDOW_MINUTES = 15;
+    /** Closing notices and reminders together */
+    private const EMAILS_AT_SIGN_IN = 2;
 
     /** @var array<string,mixed>|null|false false = not loaded yet */
     private static array|null|false $user = false;
@@ -66,7 +68,9 @@ final class Auth
             \Tto\Loyalty\LoyaltyService::expireDue();
             \Tto\Message\Messages::removeOld();
             \Tto\Referral\Referrals::removeOld();
-            \Tto\Customer\Customers::closeInactive(); // D7
+            $closing = \Tto\Customer\Customers::closeInactive(self::EMAILS_AT_SIGN_IN); // D7
+            // Reminders only when the mail server took the closing notices, so a broken one is waited for once.
+            \Tto\Mail\Deliveries::atSignIn($closing['tried'] > $closing['notified'] ? 0 : self::EMAILS_AT_SIGN_IN - $closing['tried']);
         } catch (\Throwable $e) {
             error_log('[tto] customer details cleanup failed: ' . $e->getMessage()); // never blocks signing in
         }

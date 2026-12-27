@@ -19,7 +19,7 @@ use Tto\View\View;
 <?= View::partial('account/field', ['id' => 'pw', 'name' => 'password', 'label' => 'Password', 'errors' => $errors, 'hint' => 'At least ' . Users::MIN_PASSWORD . ' characters.', 'attrs' => 'type="password" autocomplete="new-password" required']) ?>
 <?php if ($inviting): ?><?= View::partial('account/field', ['id' => 'ic', 'name' => 'code', 'label' => 'Invitation code (optional)', 'errors' => $errors, 'value' => $old['code'], 'hint' => 'From a friend who invited you. It can only be added now.', 'attrs' => 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"']) ?><input type="hidden" name="tried" value="<?= e($old['tried']) ?>">
 <?php elseif ($old['code'] !== ''): ?><p class="small">Invitations are switched off right now, so your code gives no points.</p><?php endif; ?>
-<?= View::partial('account/marketing', ['checked' => $old['marketing'] ?? false]) ?>
+<?= View::partial('account/marketing', ['checked' => $old['marketing'] ?? false, 'error' => $errors['marketing'] ?? null]) ?>
 <button class="btn primary block" type="submit">Create my account</button></form>
 <p class="small mt no-mb">See <a href="<?= e(url('/privacy')) ?>">how we use your details</a>.</p>
 <?php endif; ?>

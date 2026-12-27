@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). Part C isn't built.
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built and tested locally, and waits for the Owner's approval:** see [Result of Part C](#result-of-part-c).
 
 ## Objective
 
@@ -331,6 +331,55 @@ Built, tested locally and committed on `dineflow` (`313aaff`). **[Confirmed / Ap
 - A real registration email with a code in it. The tests read the email's text without sending it.
 - Hostinger: speed there may differ, and `REFERRAL_KEY` isn't set there.
 - `tto_local`: it needs the earlier migrations and `0031` first.
+
+## Result of Part C
+
+Built and tested locally, and committed on `dineflow`. **Waiting for the Owner's approval.** How it works: [modules/MESSAGES.md](../modules/MESSAGES.md#news).
+
+### What was built
+
+- **News** (`/admin/news`, owner only): write it, see it as customers will, publish it, end it. It appears at the top of the Messages page of customers who chose it, until the end of its last day.
+- **Four choices on the Messages page:** messages about points (on, from Part A), news in the account, news by email and reminder emails (all three off). "Your details" links to them and changes none.
+- **The stop page** (`/stop-emails/{token}`), with one button and without signing in.
+- **Emails:** news in groups of 10 while its page is open, reminders at a team sign-in. **Switched off for the whole café.**
+- **The Messages report** (`/admin/reports/messages`), four new activity records, and the draft privacy page.
+- **Migration `0032_create_news`,** with its undo.
+
+### Checks
+
+- **Full suite:** 289 checks (275 before). In the last full run 288 passed and 1 failed. The one that failed is an older counter check, and it failed by chance: see "Good to know". It passed when run again.
+- **New tests** (`tests/VisitorNewsTest.php`, 14): forms sent twice, two processes at once, nothing saved when a change fails, dates around midnight in Manila, planted private details, every new page and form for every role, a stop link used twice, by a mail program and after deleting the account, and upgrade, undo and upgrade again.
+- **Imitated mail servers** (`tests/mail-server.php`): one that works, and ones that are slow, refuse, are busy, hang up halfway or never answer. An order, a stop and an ended news didn't wait for a slow one.
+- **Many at once:** 7 processes for 25 seconds, ordering, publishing, sending, changing choices and deleting accounts: 1,517 orders and 1,648 emails, no errors. As many emails were sent as the list says, and nobody was on it twice for the same news.
+- **Speed** with 20,000 customers, 370,000 messages and 190,000 listed emails: the Messages page reads in under 0.01 seconds, a team sign-in takes about 0.3 longer when reminders are due, putting 6,666 emails on the list 0.3, and the report for a year 0.5.
+- **Browser,** on a separate throwaway database at 390, 768 and 1280 px, with the main steps by keyboard: writing and publishing news, switching emails on, sending 25 emails to a local folder, the choices, the stop page and the report. No real email was sent.
+
+### Choices made while building
+
+- **News by email moved** from "Your details" to the Messages page, next to the other choices. When registering, the box is still there, unticked.
+- **Only the boxes a customer changed are saved,** so an old page can't switch an email on again that was stopped meanwhile. When the words on the page changed in between, nothing is saved and the customer is asked to check.
+- **News is shown once more before publishing,** because it can't be changed afterwards. Email addresses, mobile numbers and long numbers are refused in it. The last day is at most a year ahead.
+- **A customer who chooses news later** also sees the news that is still running. Emails go only to those who had chosen them when the news was put on the list.
+- **Sending stops at the first problem** with the mail server, and after 3 refusals in a row. An email that the server surely didn't take is tried at most 3 times.
+- **Reminder emails are a choice of their own.** They also come when messages about points in the account are off.
+- **If a closing notice can't be sent,** no reminders are tried at that sign-in, so the team member doesn't wait for a broken mail server more often.
+- **The team's menu** has a new link, News. To keep all 15 in view at 1280 px, the links stand slightly closer together.
+- **No file to download** for the Messages report, because the plan doesn't ask for one.
+
+### Good to know
+
+- **Switching emails on needs the `MAIL_*` settings.** The page also reminds the owner of the open questions first.
+- **"Sent" means that the mail server took it.** Whether it arrived isn't known. An email marked "not known" is never sent again.
+- **A stop link in an email works as long as the account exists.** Some mail programs show their own stop button. It only opens the same page.
+- **Undoing the upgrade loses** the news, the list of emails, the record of choices, and who chose news in the account or reminders. The answers about news by email stay.
+- **An older check can fail by chance,** about 1 time in 50: "A reward at the counter" looks for the number 400 anywhere on the page, and the page has long random codes. In 3,650 pages it was only ever inside such a code, never the customer's balance. The check wasn't changed here.
+
+### Not checked
+
+- A real email: sending through a real mailbox, how it looks in mail programs, and whether it lands in spam.
+- How many emails a day the hosting plan allows (question 9), and the consent and privacy wording (question 10). **Both block real use.**
+- Hostinger, a real phone, a screen reader, and browsers other than the built-in one.
+- `tto_local`: it needs the earlier migrations and `0032` first.
 
 ## Decisions on how it works
 
