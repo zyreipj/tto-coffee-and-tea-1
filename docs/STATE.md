@@ -2,13 +2,13 @@
 
 Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 
-- **Status:** Phases 1 to 7 and 9 are built, tested locally and approved. Phase 8 has an approved plan; its Parts A and B are built, tested locally and approved, and Part C, the last one, is built, tested locally and waits for approval. Each has its plan and result in [phases/](phases/).
+- **Status:** Phases 1 to 9 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
 - **Phase 7** (points, rewards, sticker cards): plan approved. All three parts (collecting points, rewards, sticker campaigns) are built, tested locally and approved. Points and the campaign are switched off: [phases/PHASE-7.md](phases/PHASE-7.md).
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
-- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails) is built and tested locally, **not approved yet**. Emails are switched off.
+- **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails), the last part, is built, tested locally and approved. Emails are switched off. **Phase 8 is finished.**
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Next step:** the Owner approves Phase 8 Part C or asks for changes. Record the approval; Phase 8 is then finished. The next free migration number is 0033.
+- **Next step:** plan Phase 10 of the master plan (quality checks, security, tablet and phone testing) in a new session, then stop for the Owner's approval. Phase 11 (deployment) comes after it. The next free migration number is 0033.
 
 ## Waiting on the Owner
 

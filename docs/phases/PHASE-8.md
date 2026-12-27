@@ -1,6 +1,6 @@
 # Phase 8: Messages and referrals
 
-Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built and tested locally, and waits for the Owner's approval:** see [Result of Part C](#result-of-part-c).
+Plan written 25 Dec 2026. **[Confirmed / Approved]** by the Owner on 25 Dec 2026, with all five decisions on how it works and all eleven suggested demo settings. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Phase 8 is finished.**
 
 ## Objective
 
@@ -334,7 +334,7 @@ Built, tested locally and committed on `dineflow` (`313aaff`). **[Confirmed / Ap
 
 ## Result of Part C
 
-Built and tested locally, and committed on `dineflow`. **Waiting for the Owner's approval.** How it works: [modules/MESSAGES.md](../modules/MESSAGES.md#news).
+Built, tested locally and committed on `dineflow` (`808bc95`). **[Confirmed / Approved]** by the Owner on 27 Dec 2026. How it works: [modules/MESSAGES.md](../modules/MESSAGES.md#news).
 
 ### What was built
 
