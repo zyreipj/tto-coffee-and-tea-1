@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built and tested locally, and waits for the Owner's approval:** see [Result of Part B](#result-of-part-b).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b).
 
 ## Objective
 
@@ -183,7 +183,7 @@ Built, tested locally and committed on `dineflow` (`f1c1df3`). **[Confirmed / Ap
 
 ## Result of Part B
 
-Built, tested locally and committed on `dineflow` on 30 Dec 2026. **Waiting for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-b-screens-and-complete-runs-30-dec-2026). Pictures: [testing/LAYOUT_EVIDENCE.md](../testing/LAYOUT_EVIDENCE.md).
+Built, tested locally and committed on `dineflow` (`5920465`). **[Confirmed / Approved]** by the Owner on 30 Dec 2026. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-b-screens-and-complete-runs-30-dec-2026). Pictures: [testing/LAYOUT_EVIDENCE.md](../testing/LAYOUT_EVIDENCE.md).
 
 ### What was built
 

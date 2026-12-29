@@ -191,3 +191,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 30 Dec 2026: Phase 10 Part A approved
 
 "Approve Part A", by the Owner in chat. **[Confirmed / Approved]** The reliable checks, the code check and the [test plan](../testing/TEST_PLAN.md) are approved, with the [result](../phases/PHASE-10.md#result-of-part-a). The items under "Not checked" there stay open. The label on the POS, kitchen, order slip and team pages is not decided. Parts B to F are not built.
+
+## 30 Dec 2026: Phase 10 Part B approved
+
+"Approve Part B", by the Owner in chat. **[Confirmed / Approved]** The browser checks, the small fixes and the [layout evidence](../testing/LAYOUT_EVIDENCE.md) are approved, with the [result](../phases/PHASE-10.md#result-of-part-b). The items under "Not checked" there stay open. Not decided: the label on the POS, kitchen, order slip and team pages, downloading the test browsers and Lighthouse, and the five small points about screens. Parts C to F are not built.
