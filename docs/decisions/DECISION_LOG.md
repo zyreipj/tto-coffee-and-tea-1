@@ -187,3 +187,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 - **Backups (demo setting):** every day, kept for 14 days, and one before each upgrade.
 - **Busy hour (demo figure):** 60 orders, 5 team screens and 30 customers with their order page open.
 - **Security:** a check by Claude is enough for this demonstration. An independent one is needed before real customers use it.
+
+## 30 Dec 2026: Phase 10 Part A approved
+
+"Approve Part A", by the Owner in chat. **[Confirmed / Approved]** The reliable checks, the code check and the [test plan](../testing/TEST_PLAN.md) are approved, with the [result](../phases/PHASE-10.md#result-of-part-a). The items under "Not checked" there stay open. The label on the POS, kitchen, order slip and team pages is not decided. Parts B to F are not built.

@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built and tested locally,** and waits for the Owner's approval: see [Result of Part A](#result-of-part-a).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a).
 
 ## Objective
 
@@ -147,7 +147,7 @@ This is a careful check by the same builder, not an independent test by a securi
 
 ## Result of Part A
 
-Built, tested locally and committed on `dineflow`. **Waiting for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md).
+Built, tested locally and committed on `dineflow` (`f1c1df3`). **[Confirmed / Approved]** by the Owner on 30 Dec 2026. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md).
 
 ### What was built
 
