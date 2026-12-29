@@ -199,3 +199,28 @@ check('server config is found next to public_html on staging (site in a subfolde
     same(dirname('/work/tto/public', 2), Config::domainDir('/work/tto/public'), 'local: two levels up, as before');
     echo "          staging -> domains/dev.constntdev.com/private/...; production -> domains/ttocoffeeandtea.constntdev.com/private/...\n";
 });
+
+check('BROWSER CHECKS refuse the site\'s own database, and any address or database that isn\'t on this computer', function () {
+    $run = static function (array $command, array $env): array {
+        $p = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env + ['BROWSER_WORK' => sys_get_temp_dir()] + getenv());
+        $said = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+        return [proc_close($p), $said];
+    };
+    $cafe = [PHP_BINARY, __DIR__ . '/browser/cafe.php', 'new'];
+    foreach ([['DB_TEST_NAME' => 'tto_local'], ['DB_TEST_NAME' => ' TTO_Local '], ['DB_TEST_NAME' => 'tto_none', 'DB_TEST_HOST' => '10.0.0.5'], ['DB_TEST_NAME' => 'tto_none', 'BROWSER_WORK' => __DIR__ . '/none']] as $env) {
+        [$code, $said] = $run($cafe, $env);
+        truthy($code === 1 && str_starts_with($said, 'Refused: '), json_encode($env) . " gave $code: $said");
+    }
+    try {
+        [$code] = $run(['node', '--version'], []);
+    } catch (Throwable) {
+        $code = 1;
+    }
+    if ($code !== 0) {
+        return; // the browser checks need Node.js; without it they can't start at all
+    }
+    foreach (['https://ttocoffeeandtea.constntdev.com', 'http://staging.example.test', 'http://127.0.0.1.example.test', 'http://192.168.1.20:8123', 'file:///C:/'] as $site) {
+        [$code, $said] = $run(['node', __DIR__ . '/browser/run.mjs', 'runs', "--site=$site"], ['DB_TEST_NAME' => 'tto_none']);
+        truthy($code === 1 && str_contains($said, 'Refused: '), "$site gave $code: $said");
+    }
+});

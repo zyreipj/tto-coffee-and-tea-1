@@ -124,6 +124,7 @@ check('ORDER SLIP: comes from the saved order, never from the menu, and claims n
         truthy(!str_contains($was, $t), "slip doesn't show $t");
     }
     truthy(!preg_match('/\s(style|on[a-z]+)="/', $was), 'nothing the CSP would block');
+    truthy(str_contains($was, '<link rel="icon"'), 'its own icon: without one the browser asks for /favicon.ico, which is not there');
     setPrice('products', 'Caramel Macchiato', 999);
     setPrice('extras', 'Oat milk', 99);
     Db::pdo()->exec("UPDATE products SET name = 'Renamed', is_active = 0 WHERE name = 'Caramel Macchiato'");

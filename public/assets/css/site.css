@@ -42,7 +42,7 @@
 .mb{margin-bottom:var(--s4)} .mt{margin-top:var(--s3)} .no-mb{margin-bottom:0}
 .h-md{font-size:var(--fs-lg)}
 .split > *,.toolbar > *{min-width:0}
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.table-wrap{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .empty-state{text-align:center;padding:var(--s7) var(--s5)}
 .empty-state .icon-lg{width:44px;height:44px;color:var(--brass);margin-bottom:var(--s3)}
 .row-off td{color:var(--muted)}
@@ -83,7 +83,7 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .seg-radio label:has(.sr-check:checked){background:var(--white);color:var(--espresso);box-shadow:var(--e1)}
 .seg-radio label:has(.sr-check:focus-visible){outline:3px solid var(--leaf-dark);outline-offset:2px}
 .add-row{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap}
-.qty input{width:44px;border:0;background:transparent;text-align:center;font:700 var(--fs-base) var(--body);color:var(--espresso);-moz-appearance:textfield}
+.qty input{width:44px;height:44px;border:0;background:transparent;text-align:center;font:700 var(--fs-base) var(--body);color:var(--espresso);-moz-appearance:textfield}
 .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .line-qty{display:flex;align-items:center;gap:6px;margin-top:6px}
 .line-qty .q{font-size:var(--fs-sm);font-weight:600;min-width:28px;text-align:center}
@@ -342,3 +342,16 @@ fieldset.plain .toggles{margin-top:var(--s2)}
 .message-list .actions{flex:none}
 .news-item{overflow-wrap:anywhere}
 .news-item [hidden]{display:none}
+
+/* DineFlow Phase 10: a finger gets 44 px to tap, while the logo, links and buttons look the same */
+.logo,.nav a,.mini-step,.link-muted,.sum-head a,.app-bar .wrap > a,.app-bar .link-btn{position:relative}
+.logo::after,.nav a::after,.mini-step::after,.link-muted::after,.sum-head a::after,.app-bar .wrap > a::after,.app-bar .link-btn::after{content:"";position:absolute;inset:-2px -4px}
+.mini-step::after{inset:-6px} /* counted from inside its border */
+.link-muted::after{inset:-4px}
+.app-bar .wrap > a::after,.app-bar .link-btn::after{inset:-8px 0}
+.sum-head a::after{inset:-11px 0}
+/* Very large text (200 %) goes to the next line instead of past the edge of the screen */
+.hero .wrap > *,.board > .item,.item > *{min-width:0}
+.item h3{flex:0 1 auto;min-width:0}
+h1,.item h3,.item .desc{overflow-wrap:break-word}
+.steps-labels span{min-width:0;overflow-wrap:break-word}

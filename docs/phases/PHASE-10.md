@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built and tested locally, and waits for the Owner's approval:** see [Result of Part B](#result-of-part-b).
 
 ## Objective
 
@@ -180,6 +180,47 @@ Built, tested locally and committed on `dineflow` (`f1c1df3`). **[Confirmed / Ap
 - Whether the code does the right thing: the code check finds only typing mistakes.
 - Small scripts written inside a page, and the Python and PowerShell helper files. The code check doesn't read them.
 - What can't be checked on this computer: see the [list](../testing/TEST_RESULTS.md#what-cant-be-checked-here).
+
+## Result of Part B
+
+Built, tested locally and committed on `dineflow` on 30 Dec 2026. **Waiting for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-b-screens-and-complete-runs-30-dec-2026). Pictures: [testing/LAYOUT_EVIDENCE.md](../testing/LAYOUT_EVIDENCE.md).
+
+### What was built
+
+- **A script that uses the real pages like a person,** `tests/browser/`, without new packages. It taps, clicks and types in the installed Chrome and Edge, measures each page and takes pictures. It can be run again after every fix.
+- **It refuses** `tto_local`, and every address that isn't this computer. A new check in the suite makes sure of that.
+- **Small fixes** in one stylesheet and the page of the order slip. No rule and no database change, and nothing looks different.
+
+### Checks
+
+- **The three complete runs passed in Chrome and Edge.** Payment, points, stickers, messages, records, daily summary and the customer's pages agreed after each one.
+- **207 pages at four sizes each, in both browsers:** nothing wider than the screen, no text cut off, no browser error, and 44 px or more to tap, except for the small points below.
+- **Difficult content:** a very long item name, 30 lines in one order, 26 tickets, text at 200% and less movement all work.
+- **By keyboard only:** a full online order and a full counter sale. The mark that shows where you are was visible at every stop.
+- **The order slip** fits on 58 mm, 80 mm and A4 in the print preview, on one sheet.
+- **Code check and full suite:** 246 PHP files and 17 scripts without a mistake, and 292 passed, 0 failed, 0 skipped (290 checks before).
+
+### What was fixed
+
+| Level | What |
+|---|---|
+| Medium | With text at 200% on a phone, the home page's headline was cut off and the menu was too wide |
+| Medium | The Team page was 10 px wider than a phone when its forms were open |
+| Medium | Eight kinds of buttons and links reacted only in 24 to 41 px. Now it is 44 px |
+| Low | The order slip caused a browser error each time, because its icon was missing |
+
+### Good to know
+
+- **No critical or high problem was found.**
+- **For the Owner (low):** five small points, with a suggestion for each, in the [evidence](../testing/LAYOUT_EVIDENCE.md#for-the-owner). The first is that the reasons for a refund on the orders screen are 36 px high instead of 44.
+- **The label "demonstration business"** on the POS, kitchen, order slip and team pages is still not decided, so it wasn't built.
+- **For Part C:** when someone changes the kitchen's view twice within a second, the server answers "too many requests" once. The screen asks again by itself, and nobody sees it.
+
+### Not checked
+
+- **Firefox, and the engine of Safari (WebKit).** They need a download. The Owner agreed in the plan, but wants to see versions and sizes first. Lighthouse is for Part E.
+- **A real phone, tablet and receipt printer.** See the [list](../testing/TEST_RESULTS.md#what-cant-be-checked-here).
+- **Bad connections and several people at once.** That is Part C.
 
 ## How each task of the master plan is checked
 

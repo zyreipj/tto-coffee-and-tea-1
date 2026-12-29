@@ -126,3 +126,14 @@ check('APP SHELL: the offline page is the same for everyone, and an unknown mani
     same(404, get('/other.webmanifest')->status);
     Clock::fix(null);
 });
+
+check('SMALL SCREENS: the rules that Phase 10 found missing in a real browser stay in the stylesheet', function () {
+    // tests/browser measures the result; this only keeps the rules from getting lost in between.
+    $css = preg_replace('/\s+/', ' ', (string) file_get_contents(TTO_PUBLIC . '/assets/css/site.css'));
+    truthy(str_contains($css, '.table-wrap{position:relative;overflow-x:auto;'), 'hidden labels stay inside a table that scrolls, so the Team page is no wider than a phone');
+    truthy(str_contains($css, '.qty input{width:44px;height:44px;'), 'the number between minus and plus is 44 px high');
+    foreach (['.logo', '.nav a', '.mini-step', '.link-muted', '.sum-head a', '.app-bar .wrap > a', '.app-bar .link-btn'] as $small) {
+        truthy(preg_match('/(^|[,}\/] ?)' . preg_quote($small, '/') . '::after[,{]/', $css) === 1, "$small reacts to a finger just outside it");
+    }
+    truthy(str_contains($css, '.hero .wrap > *,.board > .item,.item > *{min-width:0}'), 'text at 200 % goes to the next line');
+});

@@ -49,15 +49,66 @@ A page's random codes were made new 500 times, and each page was checked in the 
 | The first proof with 500 pages meant nothing | The pages all had the same codes | The script was corrected and run again. The table above shows only the corrected runs |
 | Runs were cut short three times | Once the test server was stopped on purpose, to make it faster. Twice the app on this computer closed. The second time, two full runs stopped at 249 and 246 checks, without a failure until then | They don't count. The five runs started again from the beginning |
 
+## Part B: screens and complete runs (30 Dec 2026)
+
+Chrome 159.0.8154.113 and Edge 159.0.4402.78 on the same computer, opened by `tests/browser/run.mjs`. Each browser had its own throwaway café, on a separate database server. Page by page, with pictures: [LAYOUT_EVIDENCE.md](LAYOUT_EVIDENCE.md).
+
+| Final run | Chrome | Edge |
+|---|---|---|
+| Three complete runs | 55 of 55 checks | 55 of 55 checks |
+| Every page at every size (207 pages, 4 sizes each) | 12 of 12 groups | 12 of 12 groups |
+| Difficult content, keyboard only, order slip | 32 of 32 checks | 32 of 32 checks |
+| Measurements | 1,331 | 1,331 |
+
+| Suite before the commit | Result |
+|---|---|
+| Code check | 246 PHP files and 17 scripts, 0 with a mistake |
+| Full suite, in 15 shares, about 5 minutes | 292 passed, 0 failed, 0 skipped |
+
+### The three complete runs
+
+Every step was a tap, a click or typing, with a separate window for the customer, POS, kitchen and manager. A manager registered both tablets first.
+
+| Run | What happened | The books afterwards |
+|---|---|---|
+| 1. Online order with a reward | ₱385 of drinks and pastries, ₱50 off for 100 points. Made item by item, ₱335 paid from ₱500, ₱165 change | 400 − 100 + 16 = 316 points, 1 sticker, 1 message. Net sales ₱335 |
+| 2. Guest order | ₱495 by GCash before it was made. The cheesecake (₱165) taken off, then ₱50 back after pickup | ₱215 given back, net sales ₱280. No points and no message for a guest |
+| 3. Counter sale with an account | ₱535 by GCash, handed over at once. The kitchen never got it | 26 points, 4 stickers, 1 message. Net sales ₱535 |
+
+After each run these agreed: the saved order, payment, refunds, points, stickers, message and activity records, the daily summary, the payments list, the POS list and the customer's pages. The site's own matching check found nothing. The kitchen's and the customer's page changed by themselves, without loading them again.
+
+### Failures along the way
+
+**Problems in the site** (all fixed, with new checks):
+
+| What | Level | Found by |
+|---|---|---|
+| Text at 200% on a phone: headline of the home page cut off, menu 478 px wide on a 390 px screen | Medium | Difficult content |
+| Team page 400 px wide on a 390 px screen when its forms are open | Medium | Page sizes |
+| Tap areas of 24 to 41 px in eight places | Medium | Page sizes |
+| The order slip asked for an icon that isn't there (404) on every view | Low | Complete run 3 |
+
+**Problems in the script,** not in the site:
+
+| What happened | Cause | What was done |
+|---|---|---|
+| Runs stopped or took minutes | PHP's test server drops connections when several windows ask at once, and stalled for 19 seconds on a style file | Four servers side by side, and files come from the script |
+| Wrong steps: a phone number typed behind the old one, buttons with other words, hot or iced not chosen | Mistakes in the script | Corrected |
+| Headlines "on top of each other", and small buttons under an open menu | Measured too strictly: the empty room around letters, and buttons that the menu covers | Letters are measured, and "covered" is a finding of its own |
+| The final run was done in two halves | A line was cut out of the script by mistake, so two parts stopped. The other parts had passed | Line put back, and the two parts run again in both browsers |
+| One Edge and one Chrome run ended early | The script sent an answer twice after a dropped connection | Corrected, all started again |
+| One Chrome run was spoiled | Another check used the same database by mistake | Doesn't count. Started again on its own database |
+
 ## Known problems
 
-No critical or high problem was found in Part A. The site's own code wasn't changed. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts B to F are still open.
+No critical or high problem was found in Parts A and B. Part A didn't change the site's own code. Part B changed one stylesheet and the page of the order slip. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts C to F are still open.
 
 ## For the Owner
 
 | Level | What | Suggestion |
 |---|---|---|
-| Low | Only customer pages say "Concept project / demonstration business". The POS, the kitchen screen, the order slip and the team pages don't. The acceptance checklist asks for a clear label (S9) | One small line on these pages. It changes the look, so it needs your yes. It could be done in Part B |
+| Low | Only customer pages say "Concept project / demonstration business". The POS, the kitchen screen, the order slip and the team pages don't. The acceptance checklist asks for a clear label (S9) | One small line on these pages. It changes the look, so it needs your yes. Not built in Part B |
+| Low | Five small points about screens, like the 36 px reasons on the orders screen | [LAYOUT_EVIDENCE.md](LAYOUT_EVIDENCE.md#for-the-owner) |
 
 ## What can't be checked here
 
