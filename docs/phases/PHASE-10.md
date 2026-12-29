@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. No part is started yet.
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built and tested locally,** and waits for the Owner's approval: see [Result of Part A](#result-of-part-a).
 
 ## Objective
 
@@ -144,6 +144,42 @@ This is a careful check by the same builder, not an independent test by a securi
   Each gets a tested step.
 - **A copy of `tto_local`** is upgraded on the throwaway server first (question 4). The Owner upgrades the real one afterwards.
 - **Closing:** the acceptance list of the master plan with a result for each line, the full suite, the browser runs and the list of known problems. All of it goes in `TEST_RESULTS.md`. The backup steps become the guide for Phase 11.
+
+## Result of Part A
+
+Built, tested locally and committed on `dineflow`. **Waiting for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md).
+
+### What was built
+
+- **One shared helper,** `withoutCodes()` in `tests/run.php`. It takes random codes and version numbers out of a page before a check looks for a short number.
+- **9 checks use it:** "A REWARD AT THE COUNTER", 7 privacy checks that look for "0917" or "555", and one that looks for a customer's number.
+- **"UNDO keeps today's sold-out marks"** starts with its own date.
+- **The code check,** `php tests/lint.php`: every PHP file and every script, syntax only.
+- **The [test plan](../testing/TEST_PLAN.md):** all 35 lines of the acceptance checklist, how each is checked and what is still open, the problem levels, and how to run everything.
+- **A safety stop, not in the plan's list for Part A:** the suite refuses to start on `tto_local`, because it empties its database. The plan asks for this under "Risks".
+
+### Checks
+
+- **Code check and full suite, five times without a failure** (30 Dec 2026): each time 243 PHP files and 10 scripts without a mistake, and 290 passed, 0 failed, 0 skipped (289 checks before). Four of the five ran at the same time, each on its own database. A sixth full run with the ordinary command also passed.
+- **Each of the 290 checks alone, and all in 15 shares:** the shares passed. Alone, 289 passed and one failed by chance. That one is fixed too, see "Good to know".
+- **500 pages in a row** with new codes each time: no failure, for "400" and for "555". On the same pages the old checks would have failed between 7 and 20 times.
+- **With the real balance and phone numbers put on the pages,** in a copy of the site, all 9 checks failed, as they should.
+- **Planted mistakes in PHP files and a script** were all found by the code check.
+
+### Good to know
+
+- **No site code was changed,** and no critical or high problem was found.
+- **A second cause of chance failures** came up on the way: made-up sticker campaigns had random names, which could also contain "555". They now have fixed names.
+- **The new check** (290 instead of 289) tests the helper itself. A phone number, a balance or a payment reference is never taken out.
+- **For the Owner (low):** the POS, the kitchen screen, the order slip and the team pages don't say that this is a demonstration business. Only customer pages do. The acceptance checklist asks for a clear label. A small line would change the look, so nothing was changed.
+- **Five of the 35 lines have no automatic check,** or none for the main point: phone screens, tablet screens, backup, hosting and the label. Parts B and F cover the first three, Phase 11 the hosting, and the label needs your decision.
+
+### Not checked
+
+- Anything in a browser. That is Part B.
+- Whether the code does the right thing: the code check finds only typing mistakes.
+- Small scripts written inside a page, and the Python and PowerShell helper files. The code check doesn't read them.
+- What can't be checked on this computer: see the [list](../testing/TEST_RESULTS.md#what-cant-be-checked-here).
 
 ## How each task of the master plan is checked
 

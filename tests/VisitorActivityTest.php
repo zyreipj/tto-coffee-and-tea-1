@@ -223,7 +223,7 @@ check('ACTIVITY: every kind in plain words, with who, where, and the old and new
         addRecord($action, $details, ...($x[5] ?? ['team', 1]));
         same([strtr($text, $names), $where, array_map(static fn (string $l): string => strtr($l, $names), $lines), 0], lastActivity(), $action);
         $b = reportPage('/admin/activity');
-        truthy(str_contains($b, strtr($text, $names)) && str_contains($b, 'Tue 1 Dec 2026, 9:00 AM') && !str_contains($b, '8731'), "$action on the page, without a customer's number");
+        truthy(str_contains($b, strtr($text, $names)) && str_contains($b, 'Tue 1 Dec 2026, 9:00 AM') && !str_contains(withoutCodes($b), '8731'), "$action on the page, without a customer's number");
         $seen[$action] = 1;
     }
     same([], array_keys(array_diff_key(ActivityText::SCREENS, $seen)), 'every kind has an example');

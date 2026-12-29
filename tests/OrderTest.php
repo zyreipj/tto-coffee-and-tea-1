@@ -195,7 +195,7 @@ check('the customer gets an ORDER NUMBER and a private link to the order page; a
     foreach (['Order ' . $o['order_number'], "Thanks, Mika! We&#039;ve got your order.", '8:30 AM', '1 × Caramel Macchiato', 'Iced, oat milk. Note: “Less ice, please”', '₱315', 'To pay at pickup'] as $t) {
         truthy(str_contains($page->body, $t), "order page shows: $t");
     }
-    truthy(!str_contains($page->body, '0917') && !str_contains($page->body, 'Santos'), 'no phone or surname on the page');
+    truthy(!str_contains(withoutCodes($page->body), '0917') && !str_contains($page->body, 'Santos'), 'no phone or surname on the page');
     same([], Cart::lines(), 'cart emptied after ordering');
     same('new', $o['status']);
     same('0917 123 4567', $o['customer_phone']);

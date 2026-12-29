@@ -111,8 +111,8 @@ check('NO EXTRA PERSONAL DATA on the order page or in the status check', functio
     $page = orderPage($t)->body;
     $json = orderStatus($t)->body;
     foreach (['Santos' => 'surname', '0917' => 'phone number', '123 4567' => 'phone number', 'Unit 5' => 'order note for the café', 'Jun' => 'staff member'] as $needle => $what) {
-        truthy(!str_contains($page, $needle), "page has no $what");
-        truthy(!str_contains($json, $needle), "status check has no $what");
+        truthy(!str_contains(withoutCodes($page), $needle), "page has no $what");
+        truthy(!str_contains(withoutCodes($json), $needle), "status check has no $what");
     }
     truthy(str_contains($page, 'Mika'), 'first name only');
     same(['status' => 'preparing'], array_intersect_key(json_decode($json, true), ['status' => 1]), 'status check: status and time only');

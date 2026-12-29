@@ -155,6 +155,17 @@ check('every asset the layout references exists', function () {
     }
 });
 
+check('withoutCodes() takes out only what is random, so checks can look for a short number in a page', function () {
+    $hex = str_repeat('0917400abcdef555', 4);
+    foreach ([64, 40, 32, 24, 20] as $n) {
+        same('value=""', withoutCodes('value="' . substr($hex, 0, $n) . '"'), "a code of $n");
+    }
+    same('/stop-emails/ staff.css?v=" "wording":""', withoutCodes("/stop-emails/n" . substr($hex, 0, 32) . ' staff.css?v=1790917400" "wording":"0917400abcde"'));
+    foreach (['400 points', 'data-points="400"', '>400<', '0917 123 4567', 'tel:09171234567', '+639171234567', 'x=639171234567&y', '555', 'v=400', 'GC4455667788', '?points=400'] as $kept) {
+        same($kept, withoutCodes($kept));
+    }
+});
+
 check('migration file splitting ignores comments and blank statements', function () {
     same(['CREATE TABLE a (x INT)', "INSERT INTO a VALUES (1),\n(2)"], Migrator::split("-- c\nCREATE TABLE a (x INT);\n\nINSERT INTO a VALUES (1),\n(2);\n"));
 });

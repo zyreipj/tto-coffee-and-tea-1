@@ -192,6 +192,7 @@ check('UNDO keeps today\'s sold-out marks and keeps items of a hidden group hidd
     if (!useTestDatabase()) {
         return 'skip';
     }
+    Clock::fix(null); // the undo and the upgrade use the database's own date, so the site must use today's too
     $pdo = Db::pdo();
     [$today, $old] = [pid('House Blend'), pid('Sunrise Arabica')];
     $pdo->exec("INSERT INTO product_availability VALUES ($today, 1, CURDATE()), ($old, 1, CURDATE() - INTERVAL 1 DAY)");

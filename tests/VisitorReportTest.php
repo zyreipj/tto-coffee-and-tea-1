@@ -453,7 +453,7 @@ check('REPORTS, ACCESS: owner and manager only, payments only for people who may
     truthy(str_contains($b, '<a href="/admin/reports" class="on" aria-current="page">Reports</a>') && str_contains($b, 'Show the payments') && str_contains($b, "/admin/payments/$p\""), 'tab and payments');
     truthy(!preg_match('/\s(style|on[a-z]+)="/', $b) && !str_contains($b, 'method="post" action="/admin/reports'), 'read-only, and nothing the CSP would block');
     foreach (['Ana', '0917'] as $private) {
-        truthy(!str_contains($b, $private), 'no customer details');
+        truthy(!str_contains(withoutCodes($b), $private), 'no customer details');
     }
     Db::pdo()->exec("DELETE rp FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code = 'manager' AND rp.permission_code = 'payments.view'");
     Auth::reset();

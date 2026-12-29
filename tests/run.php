@@ -12,6 +12,12 @@ declare(strict_types=1);
 define('TTO_PUBLIC', dirname(__DIR__) . '/public');
 require TTO_PUBLIC . '/app/bootstrap.php';
 
+// The database is emptied for almost every check, so never let it be the site's own.
+if (in_array(strtolower(trim(getenv('DB_TEST_NAME') ?: 'tto_test')), ['tto_local', strtolower((string) \Tto\Config::get('DB_NAME', 'tto_local'))], true)) {
+    echo "Refused: DB_TEST_NAME is the site's own database. Checks need an empty one, like tto_test.\n";
+    exit(1);
+}
+
 // Many test requests share one address and come faster than any person; the limit's own test turns it on.
 \Tto\Http\RateLimit::$enabled = false;
 
@@ -58,6 +64,16 @@ function truthy(bool $cond, string $msg): void
     if (!$cond) {
         throw new RuntimeException($msg);
     }
+}
+
+/**
+ * A page without its codes: form keys, order links, screen markers and file version numbers (?v=).
+ * They change by themselves and can contain any short number, so look for "0917" or "400" only in what this returns.
+ * Codes have 20, 24, 32, 40 or 64 characters, or 12 with a letter (Consent::version), so a phone number is never one.
+ */
+function withoutCodes(string $page): string
+{
+    return (string) preg_replace('/(?<![0-9A-Za-z])n?(?:[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32}|[0-9a-f]{24}|[0-9a-f]{20}|(?=\d*[a-f])[0-9a-f]{12})(?![0-9A-Za-z])|\?v=\K\d+/', '', $page);
 }
 
 /** Applies DB_TEST_PORT, DB_TEST_USER and DB_TEST_PASS when they're set. */

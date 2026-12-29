@@ -1,6 +1,6 @@
 # Project state
 
-Updated 27 Dec 2026. History is in PROJECT-LOG.md.
+Updated 30 Dec 2026. History is in PROJECT-LOG.md.
 
 - **Status:** Phases 1 to 9 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
@@ -8,8 +8,8 @@ Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
 - **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails), the last part, is built, tested locally and approved. Emails are switched off. **Phase 8 is finished.**
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Phase 10** (quality, security, tablet and phone testing): plan approved: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. None is built yet.
-- **Next step:** Phase 10 Part A (reliable checks and the test plan), then stop for the Owner's approval. Phase 11 (deployment) comes after Phase 10. The next free migration number is 0033.
+- **Phase 10** (quality, security, tablet and phone testing): plan approved: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. Part A (reliable checks and the test plan) is built and tested locally, and **waits for the Owner's approval**. How everything is checked: [testing/TEST_PLAN.md](testing/TEST_PLAN.md); results: [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md).
+- **Next step:** the Owner's approval of Phase 10 Part A, then Part B (phone and tablet screens, and complete runs). Phase 11 (deployment) comes after Phase 10. The next free migration number is 0033.
 
 ## Waiting on the Owner
 
@@ -33,7 +33,7 @@ Updated 27 Dec 2026. History is in PROJECT-LOG.md.
 - Change points, stickers and cards only through `Loyalty/LoyaltyService`: [modules/LOYALTY.md](modules/LOYALTY.md). Lock the points account after the payment, and the message last.
 - Write customer messages only through `Message/Messages`, inside the change's transaction. A new detail needs a line in `MessageText::DETAILS`, and never holds personal details: [modules/MESSAGES.md](modules/MESSAGES.md).
 - Change what a customer wants to hear about only through `Customer/Consent::set()`, which keeps the time, page and words. Send optional emails only through `Mail/Deliveries`, never inside a transaction: [modules/MESSAGES.md](modules/MESSAGES.md#emails).
-- The check "A reward at the counter" can fail by chance (about 1 in 50): it finds "400" in a random code. Run it again until Phase 10 Part A fixes it.
+- In a check, look for a short number in a page only through `withoutCodes()` (`tests/run.php`): random codes can contain it. Before a commit, run `php tests/lint.php` and the full suite.
 - Invitations: `Referral/Referrals` decides, `LoyaltyService` changes the points. Two points accounts are locked, the friend's (newer) first, then the inviter's. Never show either customer who the other is: [modules/LOYALTY.md](modules/LOYALTY.md#invitations).
 - Invitations need `REFERRAL_KEY` (32+ random characters) in `.env` or the server config. Never change it afterwards.
 - `orders.total` is after the reward, and `orders.discount` is the reward. Never add up items to get the amount to pay.

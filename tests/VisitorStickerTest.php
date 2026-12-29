@@ -42,9 +42,10 @@ function campaignId(): int
 /** The demo campaign with other settings, turned on. Its three dates are 1 to 30 December and 29 January unless given. @param array<string,mixed> $with */
 function campaignOn(int $me, array $with = []): int
 {
+    static $name = 'A'; // then B, C and so on: a random name could contain a number that a check looks for
     $c = Campaigns::find((int) Db::pdo()->query('SELECT MIN(id) FROM sticker_campaigns')->fetchColumn());
     $data = $with + array_intersect_key($c, array_flip(['description', 'give', 'minimum_order', 'most_per_order', 'category_ids', 'needed', 'most_cards', 'reward_id']))
-        + ['name' => 'Campaign ' . bin2hex(random_bytes(3)), 'first_day' => null, 'last_day' => null, 'reward_last_day' => null];
+        + ['name' => 'Campaign ' . $name++, 'first_day' => null, 'last_day' => null, 'reward_last_day' => null];
     $r = Campaigns::save($data, null, $me);
     same(true, $r['ok'], $r['message']);
     $id = campaignId();

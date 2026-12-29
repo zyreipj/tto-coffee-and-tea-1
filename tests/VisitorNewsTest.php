@@ -341,7 +341,7 @@ check('THE STOP LINK: opening it changes nothing, the button works at once witho
     }
     $b = get($path)->body;
     foreach (['Ana', 'Reyes', 'ana@example.test', '0917'] as $private) {
-        same(false, str_contains($b, $private), "doesn't show $private");
+        same(false, str_contains(withoutCodes($b), $private), "doesn't show $private");
     }
     truthy(str_contains($b, 'noindex'), 'not for search engines');
     same(403, post($path, [], false)->status, 'not from another website');

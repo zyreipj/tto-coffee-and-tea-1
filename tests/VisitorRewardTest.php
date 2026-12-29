@@ -301,7 +301,7 @@ check('A REWARD AT THE COUNTER: the code adds the account and the reward, and wo
             truthy(str_contains($page($p), $t), "$p shows $t");
         }
     }
-    truthy(!str_contains($page(), 'ana@example.test') && !str_contains($page(), '400'), 'not the full email, nor the balance');
+    truthy(!str_contains($page(), 'ana@example.test') && !str_contains(withoutCodes($page()), '400'), 'not the full email, nor the balance');
     same(400, balanceOf($ana), 'nothing is taken before the sale is saved');
     $form = payForm();
     foreach (['a false discount' => ['shown' => ['reward' => rewardId('money_off') . ':100:285'] + $form['shown']], 'short' => ['cash_given' => '200']] as $what => $with) {

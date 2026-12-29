@@ -581,8 +581,8 @@ check('MESSAGES KEEP SECRETS: no name, phone, email, reference, note, typed reas
     $jun = (string) $pdo->query("SELECT name FROM users WHERE id = $me")->fetchColumn();
     same('Jun', $jun);
     foreach (['Zenaida', '555', '0917', 'SECRET', 'GC4455', 'ana@example.test', 'board-staff', 'Jun', 'Reyes'] as $secret) {
-        truthy(!str_contains($saved, $secret), "saved: $secret");
-        truthy(!str_contains($page, $secret), "shown: $secret");
+        truthy(!str_contains(withoutCodes($saved), $secret), "saved: $secret");
+        truthy(!str_contains(withoutCodes($page), $secret), "shown: $secret");
     }
     truthy(!preg_match('/[0-9a-f]{64}/', $saved), 'no private link is saved');
     // Words for every kind, and nothing from a detail that is not named or looks wrong

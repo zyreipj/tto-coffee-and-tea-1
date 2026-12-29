@@ -88,7 +88,7 @@ check('KITCHEN shows items, choices and notes, but never the customer name or ph
         truthy(str_contains($b, $want), "kitchen shows $want");
     }
     foreach (['Zenaida', 'Quizon', '0917'] as $never) {
-        truthy(!str_contains($b, $never), "kitchen must not show $never");
+        truthy(!str_contains(withoutCodes($b), $never), "kitchen must not show $never");
     }
     Clock::fix(null);
 });

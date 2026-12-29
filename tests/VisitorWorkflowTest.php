@@ -320,7 +320,7 @@ check('KITCHEN SCREEN: polling, filters, and nothing about the customer or money
     same(['changed' => false, 'cursor' => $first['cursor'], 'time' => '10:00 AM'], json_decode(pollKitchen($first['cursor'])->body, true), 'nothing new: a small answer');
     foreach (array_keys(Kitchen::VIEWS) as $show) {
         foreach ([App::handle(new Request('GET', '/kds', [], ['show' => $show]))->body, pollKitchen('', $show)->body] as $b) {
-            truthy(!preg_match('/Zenaida|Quizon|Quirino|0917|₱|asked to cancel|GCash|Paid/', $b), "$show shows nothing it shouldn't");
+            truthy(!preg_match('/Zenaida|Quizon|Quirino|0917|₱|asked to cancel|GCash|Paid/', withoutCodes($b)), "$show shows nothing it shouldn't");
             truthy(!preg_match('/\s(style|on[a-z]+)=/', $b), "$show: nothing the CSP would block");
         }
     }
