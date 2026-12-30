@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built and tested locally, and waits for the Owner's approval:** see [Result of Part C](#result-of-part-c).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c).
 
 ## Objective
 
@@ -224,7 +224,7 @@ Built, tested locally and committed on `dineflow` (`5920465`). **[Confirmed / Ap
 
 ## Result of Part C
 
-Built, tested locally and committed on `dineflow` on 31 Dec 2026. **Waits for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-c-bad-connections-and-several-people-at-once-31-dec-2026).
+Built, tested locally and committed on `dineflow` (`09f7540`). **[Confirmed / Approved]** by the Owner on 31 Dec 2026. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-c-bad-connections-and-several-people-at-once-31-dec-2026).
 
 ### What was built
 
