@@ -51,6 +51,27 @@ final class Cart
     }
 
     /**
+     * The browser may send the same tap twice by itself when a connection drops. `$tap` is a number
+     * the page makes for every tap: the second one is answered like the first, and adds nothing.
+     * @param callable(): ?string $add
+     */
+    public static function once(string $tap, callable $add): ?string
+    {
+        if (!preg_match('/^[0-9a-f]{16}$/', $tap)) {
+            return $add(); // without scripts there is no number
+        }
+        $done = (array) Session::get('add_once', []);
+        if (in_array($tap, $done, true)) {
+            return null;
+        }
+        $error = $add();
+        if ($error === null) {
+            Session::put('add_once', array_slice([...$done, $tap], -10));
+        }
+        return $error;
+    }
+
+    /**
      * Adds a line after checking it against the menu. Same item with the same choices adds up.
      * @param list<int> $extraIds
      * @return string|null an error for the person, or null when added

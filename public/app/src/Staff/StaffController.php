@@ -26,7 +26,7 @@ final class StaffController
             'title' => 'Orders',
             'tab' => 'orders',
             'flash' => Session::takeFlash(),
-            'scripts' => ['js/sound.js', 'js/staff.js'],
+            'scripts' => ['js/sound.js', 'js/net.js', 'js/staff.js'],
         ], 'layouts/app'));
     }
 

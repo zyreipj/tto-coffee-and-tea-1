@@ -219,6 +219,32 @@ check("ORDERS: a member's order is saved to their account only; guests order as 
     Clock::fix(null);
 });
 
+check("ORDERS: a customer who was signed out meanwhile is asked, and never becomes a guest without a word", function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $ana = registerCustomer();
+    Clock::fix(manila('2026-12-01 08:02'));
+    Cart::add(pid('Butter Croissant'), null, [], 1, '');
+    truthy(str_contains(get('/order')->body, 'name="account" value="1"'), 'the page says that the order goes to the account');
+    Customers::setPassword($ana, 'changed-on-another-phone-1');
+    $before = orderCount();
+    $r = accountPost('/order', checkoutForm(['account' => '1']));
+    truthy($r->status === 422 && str_contains($r->body, 'You were signed out, so your order wasn&#039;t sent.'), 'refused, and it says why');
+    same($before, orderCount(), 'nothing saved');
+    truthy(!str_contains($r->body, 'name="account"') && str_contains($r->body, 'Sign in</a> to save this order'), 'the page is now a guest page');
+    same(303, accountPost('/order', checkoutForm())->status, 'sending it again as a guest works');
+    same(null, Db::pdo()->query('SELECT customer_id FROM orders ORDER BY id DESC LIMIT 1')->fetchColumn());
+    $o = placeAs('Guest');
+    truthy(str_contains(get('/order')->body, $o['order_number']), 'their own order');
+    customerSignIn('ana@example.test', 'changed-on-another-phone-1');
+    $mine = placeAs('Ana Reyes');
+    truthy(str_contains(get('/order')->body, $mine['order_number']), 'the order of the account');
+    accountPost('/account/logout');
+    truthy(!str_contains(get('/order')->body, $mine['order_number']), 'after signing out, the page no longer points to an order of the account');
+    Clock::fix(null);
+});
+
 check('DETAILS: changing them, news consent dated, and deleting the account keeps only order totals', function () {
     if (!useTestDatabase()) {
         return 'skip';

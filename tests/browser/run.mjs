@@ -1,8 +1,9 @@
 /**
- * T'TO in a real browser (docs/testing/TEST_PLAN.md):  node tests/browser/run.mjs [runs] [pages] [hard] [keys] [paper]
- * Without a name it does all five: the three complete runs, every page at every size, difficult content, ordering and
- * selling with only the keyboard, and the order slip on paper. "open" checks nothing: it fills the café and keeps the site
- * running until Ctrl+C, to look around by hand.
+ * T'TO in a real browser (docs/testing/TEST_PLAN.md):  node tests/browser/run.mjs [part] [part] ...
+ * Without a name it does all of them. Screens: runs (three complete runs), pages (every page at every size), hard
+ * (difficult content), keys (only the keyboard) and paper (the order slip). Bad connections and several people at once:
+ * slow, cut, stuck, lost, twice, old, asleep, many and offline, see bad.mjs. "open" checks nothing: it fills the café and
+ * keeps the site running until Ctrl+C, to look around by hand.
  *
  *   --browser=chrome,edge        which installed browsers, one after the other (both, unless given)
  *   --site=http://127.0.0.1:8123 where to start the site. Refused when it isn't this computer
@@ -16,13 +17,14 @@ import http from 'node:http';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Between } from './between.mjs';
 import { Browser, onlyHere, sleep } from './browser.mjs';
 import * as parts from './parts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const options = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const names = ['runs', 'pages', 'hard', 'keys', 'paper'];
+const names = ['runs', 'pages', 'hard', 'keys', 'paper', 'slow', 'cut', 'stuck', 'lost', 'twice', 'old', 'asleep', 'many', 'offline'];
 const stop = (why) => { console.error(why); process.exit(1); };
 
 const unknown = wanted.find((w) => !names.includes(w) && w !== 'open');
@@ -99,7 +101,8 @@ const close = () => { front.close(); front.closeAllConnections(); php.forEach((p
 process.on('exit', () => php.forEach((p) => p.kill()));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 
-let wrong = 0;
+let wrong = 0, lastPort = Number(site.port || 80) + 4;
+const between = [];
 try {
   await new Promise((ok, no) => { front.once('error', () => no(new Error(`${site.origin} is taken.`))); front.listen(Number(site.port || 80), site.hostname.replace(/[[\]]/g, ''), ok); });
   for (let i = 0, ready = 0; ready < 8; i++) {
@@ -120,7 +123,11 @@ try {
     const results = { browser: `${kind} ${browser.version}`, started: new Date().toISOString(), checks: [], findings: {}, measured: 0 };
     console.log(results.browser);
     const t = {
-      browser, cafe, pictures, results,
+      browser, cafe, pictures, results, work, kind,
+      /** A go-between of its own, on the next port. */
+      async wire() { const b = await Between.start(++lastPort, site.origin); between.push(b); return b; },
+      /** The go-betweens of a part that is over. */
+      unwire() { between.splice(0).forEach((b) => b.stop()); },
       check(name, ok, detail = '', listed = []) {
         results.checks.push({ name, ok, detail, listed });
         if (!ok) wrong++;
@@ -138,6 +145,7 @@ try {
     };
     for (const part of names.filter((n) => wanted.length === 0 || wanted.includes(n))) {
       try { await parts[part](t); } catch (e) { await t.failed(part, e); }
+      t.unwire();
     }
     results.finished = new Date().toISOString();
     writeFileSync(join(work, `results-${kind}-${wanted.join('-') || 'all'}.json`), JSON.stringify(results, null, 1));

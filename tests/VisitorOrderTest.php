@@ -178,6 +178,53 @@ check('PAUSED OR CLOSED is checked again while the order is saved', function () 
     same(0, orderCount());
 });
 
+check('LOST ANSWER: the order page of someone who never saw the answer points to the order that was saved', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    newCustomer();
+    truthy(!str_contains(get('/order')->body, 'was sent at'), 'nothing sent yet');
+    Cart::add(pid('Butter Croissant'), null, [], 1, '');
+    $form = checkoutForm();
+    same(303, customerPost('/order', $form)->status);
+    $o = lastOrder();
+    $page = get('/order')->body; // the Back button: the cart is empty, because the order was saved
+    truthy(str_contains($page, "Your order {$o['order_number']} was sent at") && str_contains($page, '/order/' . $o['public_token']), 'it says so, with the link');
+    $before = orderCount();
+    truthy(str_contains(customerPost('/order', $form)->headers['Location'], $o['public_token']), 'the same form again: the same order');
+    same($before, orderCount());
+    Cart::add(pid('Butter Croissant'), null, [], 1, '');
+    truthy(!str_contains(get('/order')->body, 'was sent at'), 'not in the way of a new order');
+    Cart::clear();
+    $now = Clock::now();
+    Clock::fix($now->modify('+31 minutes'));
+    truthy(!str_contains(get('/order')->body, 'was sent at'), 'only for half an hour');
+    Clock::fix($now);
+    newCustomer();
+    truthy(!str_contains(get('/order')->body, 'was sent at'), 'not for another visitor');
+});
+
+check('SENT TWICE by the browser itself: the same tap adds an item once, the next tap adds one more', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    newCustomer();
+    $add = static fn (string $tap, string $item = 'Butter Croissant', array $more = []) => customerPost('/cart/add', ['product_id' => (string) pid($item), '_ajax' => '1', 'once' => $tap] + $more);
+    $one = str_repeat('a1', 8);
+    same(200, $add($one)->status);
+    same(200, $add($one)->status, 'answered like the first');
+    same(1, Cart::count(), 'once in the order');
+    $add(str_repeat('b2', 8));
+    same(2, Cart::count(), 'another tap is another one');
+    $wrong = str_repeat('c3', 8);
+    same(422, $add($wrong, 'Matcha Latte', ['temperature' => 'warm'])->status);
+    same(422, $add($wrong, 'Matcha Latte', ['temperature' => 'warm'])->status, 'a refusal stays a refusal');
+    $add('');
+    $add('not a number');
+    same(4, Cart::count(), 'without a number, as before');
+    Cart::clear();
+});
+
 check('EVERY STATUS CHANGE, allowed or refused: one history row and one activity record, or neither', function () {
     if (!useTestDatabase()) {
         return 'skip';

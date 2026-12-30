@@ -25,6 +25,7 @@ $links = array_filter([['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitch
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/ops.css')) ?>">
 <script><?= Security::INLINE_JS_FLAG ?></script>
+<script src="<?= e(asset('js/net.js')) ?>" defer></script>
 <script src="<?= e(asset('js/ops.js')) ?>" defer></script>
 <?php foreach ($scripts ?? [] as $src): ?><script src="<?= e(asset($src)) ?>" defer></script>
 <?php endforeach; ?><script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
@@ -36,7 +37,7 @@ $links = array_filter([['pos', '/pos', 'POS', 'pos.use'], ['kds', '/kds', 'Kitch
 <nav aria-label="Team screens"><?php foreach ($links as [$key, $href, $label]): ?><a href="<?= e(url($href)) ?>"<?= $key === $surface ? ' aria-current="page"' : '' ?>><?= e($label) ?></a><?php endforeach; ?></nav>
 <form method="post" action="<?= e(url('/team/logout')) ?>" data-confirm="sign-out"><?= Csrf::field() ?><span class="ops-who"><?= e($user['name'] ?? '') ?></span><button type="submit" class="link-btn">Sign out</button></form>
 </header>
-<p class="ops-offline" role="status" data-offline hidden><?= icon('alert') ?><span>No connection. What you see may be out of date.</span></p>
+<p class="ops-offline" role="status" data-offline<?= $surface === 'pos' ? ' data-ask="' . e(url('/pos/orders.json')) . '"' : '' ?> hidden><?= icon('alert') ?><span>No connection. What you see may be out of date.</span></p>
 <main id="main" class="ops-main"><?= $content ?></main>
 <dialog class="dlg" id="sign-out" aria-labelledby="sign-out-h">
 <h2 id="sign-out-h" class="h-md">Sign out of this tablet?</h2>

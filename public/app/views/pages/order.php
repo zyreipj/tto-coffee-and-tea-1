@@ -1,6 +1,7 @@
 <?php
 /**
  * @var array{lines: list<array>, total:int, problems: list<string>} $cart
+ * @var ?array<string,mixed> $sent the order this visitor sent a moment ago, while the cart is empty
  * @var list<string> $changes what changed since the page the customer sent
  * @var ?string $itemError why an item that is no longer on the menu couldn't be added @var list<array{value:string,label:string}> $slots
  * @var array $ordering (Tto\Cafe\Ordering::state)
@@ -44,6 +45,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 <?php endif; ?>
 <?php if ($itemError): ?><div class="notice error mt" role="alert"><?= icon('alert') ?><span><?= e($itemError) ?></span></div><?php endif; ?>
 <?php if (!empty($flash)): $bad = $flash['kind'] === 'error'; ?><div class="notice <?= $bad ? 'error' : 'ok' ?> mt" role="status"><?= icon($bad ? 'alert' : 'check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
+<?php if ($sent !== null): ?><div class="notice ok mt" role="status"><?= icon('check') ?><span>Your order <?= e((string) $sent['order_number']) ?> was sent at <?= e((new DateTimeImmutable((string) $sent['created_at']))->format('g:i A')) ?>. <a href="<?= e(url('/order/' . $sent['public_token'])) ?>">See your order</a></span></div><?php endif; ?>
 
 <div class="split mt-lg">
 <?php if ($cart['lines'] === []): ?>
@@ -82,6 +84,7 @@ $describe = static function (array $l) use ($tempLabel): string {
 <?php if ($changes): ?><div class="notice paused mb"<?= isset($errors['form']) ? '' : ' role="alert"' ?>><?= icon('note') ?><div><b>What changed</b><ul class="changes"><?php foreach ($changes as $c): ?><li><?= e($c) ?></li><?php endforeach; ?></ul>The total is now <?= e(peso((int) $cart['total'])) ?>.</div></div><?php endif; ?>
 <form method="post" action="<?= e(url('/order')) ?>" novalidate data-checkout><?= Csrf::field() ?>
 <input type="hidden" name="checkout_key" value="<?= e($checkoutKey) ?>">
+<?php if ($signedIn): ?><input type="hidden" name="account" value="1"><?php endif; ?>
 <?php foreach ($cart['lines'] as $l): ?><input type="hidden" name="shown[<?= e($l['key']) ?>]" value="<?= e(Cart::shownValue($l)) ?>"><?php endforeach; ?>
 <?php if (($shownReward = Rewards::shownValue($cart)) !== null): ?><input type="hidden" name="shown[reward]" value="<?= e($shownReward) ?>"><?php endif; ?>
 

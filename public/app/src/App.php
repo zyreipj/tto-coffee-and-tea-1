@@ -5,6 +5,7 @@ namespace Tto;
 
 use Tto\Auth\Auth;
 use Tto\Auth\Csrf;
+use Tto\Auth\Session;
 use Tto\Http\Request;
 use Tto\Http\Response;
 use Tto\Http\Router;
@@ -49,6 +50,9 @@ final class App
             $permission = $match['permission'] ?? null;
             if ($permission !== null) {
                 if (!Auth::check()) {
+                    if ($req->method === 'POST' && ($req->post['_ajax'] ?? '') !== '1') {
+                        Session::flash('You were signed out, so nothing was saved. Sign in, then do it again.', 'error');
+                    }
                     return Response::redirect(url('/team/login') . '?next=' . rawurlencode($req->method === 'GET' ? $req->path : '/staff'));
                 }
                 if (!Auth::can($permission)) {

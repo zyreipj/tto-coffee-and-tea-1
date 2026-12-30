@@ -59,7 +59,7 @@ final class NewsController
             return App::notFound();
         }
         return Response::html(View::render('admin/news-item', [
-            'title' => 'News', 'tab' => 'news', 'n' => $n, 'emails' => Deliveries::ofNews($n['id']), 'totals' => Consent::totals(), 'on' => Deliveries::isOn(), 'flash' => Session::takeFlash(), 'scripts' => ['js/news.js'],
+            'title' => 'News', 'tab' => 'news', 'n' => $n, 'emails' => Deliveries::ofNews($n['id']), 'totals' => Consent::totals(), 'on' => Deliveries::isOn(), 'flash' => Session::takeFlash(), 'scripts' => ['js/net.js', 'js/news.js'],
         ], 'layouts/app'));
     }
 

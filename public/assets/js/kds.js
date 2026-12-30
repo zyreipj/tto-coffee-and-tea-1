@@ -4,7 +4,7 @@
 (function () {
   var board = document.querySelector('[data-kds]');
   if (!board || !window.fetch || !window.FormData || !window.AbortController) return;
-  var POLL_MS = 5000, MAX_WAIT_MS = 15000, GIVE_UP_MS = 10000;
+  var POLL_MS = 5000, RETRY_MS = 3000, GIVE_UP_MS = 10000;
   var pollUrl = board.getAttribute('data-poll');
   var cursor = board.getAttribute('data-cursor');
   var time = board.getAttribute('data-time');
@@ -70,7 +70,7 @@
   }
 
   function schedule(ms) { clearTimeout(timer); timer = setTimeout(poll, ms); }
-  function lost() { failures++; off(true); schedule(Math.min(MAX_WAIT_MS, POLL_MS * failures)); }
+  function lost() { failures++; off(true); schedule(RETRY_MS); }
   function poll() {
     clearTimeout(timer);
     if (document.hidden || polling) return;

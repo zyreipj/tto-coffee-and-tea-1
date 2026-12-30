@@ -3,14 +3,16 @@
    Every action is also a normal form, so the screen works without JavaScript (minus live updates). */
 (function () {
   var board = document.querySelector('[data-board]');
-  if (!board || !window.fetch || !window.FormData) return;
+  if (!board || !window.fetch || !window.FormData || !window.TtoNet) return;
   var POLL_MS = 5000;
+  var KEEP_MS = 8000;
   var pollUrl = board.getAttribute('data-poll');
   var cursor = board.getAttribute('data-cursor') || '';
   var statusEl = document.querySelector('[data-board-status]');
   var live = document.querySelector('[data-board-live]');
   var baseTitle = document.title;
-  var timer = null, inFlight = false, pending = null, failures = 0, lastPoll = 0;
+  var timer = null, inFlight = false, pending = null, lastPoll = 0, keep = 0;
+  var checked = window.TtoNet.clock();
   var known = {};
   board.querySelectorAll('[data-order]').forEach(function (c) { known[c.getAttribute('data-order')] = true; });
 
@@ -19,6 +21,7 @@
 
   function say(msg) { if (!live) return; live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
   function clock() { return new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Manila' }); }
+  function answer(msg, bad) { say(msg); setStatus(msg, bad); keep = Date.now() + KEEP_MS; } // long enough to read
   function setStatus(msg, warn) { if (!statusEl) return; statusEl.textContent = msg; statusEl.classList.toggle('warn', !!warn); }
   function newCount() { return board.querySelectorAll('.ocard.new').length; }
   function setTitle() { var n = newCount(); document.title = (n ? '(' + n + ' new) ' : '') + baseTitle; }
@@ -66,8 +69,7 @@
     lastPoll = Date.now();
     if (pending && !typing() && !board.querySelector('.cancel-box[open]')) apply(pending);
     inFlight = true;
-    fetch(pollUrl + '?since=' + encodeURIComponent(cursor), { credentials: 'same-origin', headers: { 'Accept': 'application/json' }, cache: 'no-store' })
-      .then(function (r) {
+    window.TtoNet.ask(pollUrl + '?since=' + encodeURIComponent(cursor), {}, function (r) {
         if (r.status === 429) return { retry: true };
         if (r.status === 401 || r.status === 403 || r.redirected) { location.reload(); return null; }
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -77,15 +79,15 @@
         inFlight = false;
         if (!data) return;
         if (data.retry) { schedule(1500); return; }
-        failures = 0;
+        checked = clock();
         if (data.changed) { cursor = data.cursor; apply(data); }
-        setStatus('Updates every 5 seconds. Last checked ' + clock() + '.');
+        if (Date.now() > keep) setStatus('Updates every 5 seconds. Last checked ' + checked + '.');
         schedule(POLL_MS);
       })
       .catch(function () {
-        inFlight = false; failures++;
-        setStatus("Can't reach the server. Trying again… New orders may be missing until it reconnects.", true);
-        schedule(Math.min(30000, POLL_MS * failures));
+        inFlight = false;
+        if (Date.now() > keep) setStatus("Can't reach the server. Last checked " + checked + '. Trying again… New orders may be missing until it reconnects.', true);
+        schedule(window.TtoNet.RETRY_MS);
       });
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); else clearTimeout(timer); });
@@ -107,20 +109,27 @@
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     var data = new FormData(form);
     data.append('_ajax', '1');
-    fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    var next = function () {
+      var box = form.closest('details');
+      if (box && box.classList.contains('cancel-box')) box.open = false;
+      if (document.activeElement && board.contains(document.activeElement)) document.activeElement.blur();
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      cursor = ''; // fetch the board again straight away
+      pending = null;
+      inFlight = false;
+      poll();
+    };
+    window.TtoNet.ask(form.action, { method: 'POST', body: data }, function (r) {
+      if (!/json/.test(r.headers.get('Content-Type') || '')) return null;
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    })
       .then(function (res) {
-        var box = form.closest('details');
-        if (box && box.classList.contains('cancel-box')) box.open = false;
-        if (document.activeElement && board.contains(document.activeElement)) document.activeElement.blur();
-        say(res.j.message || (res.ok ? 'Done.' : 'That didn\'t work. Try again.'));
-        setStatus(res.j.message || '', !res.ok);
-        cursor = ''; // fetch the board again straight away
-        pending = null;
-        inFlight = false;
-        poll();
+        if (!res) { form.submit(); return; } // signed out, another role or an expired form: nothing was saved, and the page says which
+        answer(res.j.message || (res.ok ? 'Done.' : 'That didn\'t work. Try again.'), !res.ok);
+        next();
       })
-      .catch(function () { form.submit(); });
+      // Not sent again by itself: it may have been saved. The board shows it as soon as the server answers.
+      .catch(function () { answer("The answer didn't arrive. Check the order before you tap again.", true); next(); });
   });
 
   setTitle();

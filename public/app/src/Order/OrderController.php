@@ -24,6 +24,10 @@ final class OrderController
     /** Session: the reward a signed-in customer chose for this order. */
     private const REWARD = 'order_reward';
 
+    /** Session: the order this visitor sent last. The empty order page points to it for a while, in case the answer never reached them. */
+    private const SENT = 'order_sent';
+    private const SENT_MINUTES = 30;
+
     /** POST /account/rewards/use: puts a reward on the order being built: 'id' for one that costs points, or 'card' for a full sticker card. Neither takes it off. Nothing is used yet. */
     public static function chooseReward(Request $req): Response
     {
@@ -53,6 +57,17 @@ final class OrderController
             return $priced;
         }
         return $priced['lines'] === [] ? $priced : Rewards::preview($priced, $chosen['id'], $chosen['card'] ?? null, $chosen['customer']);
+    }
+
+    /** The order this visitor sent a moment ago, or null. Never one from an account they aren't signed in to. @param ?array<string,mixed> $customer @return ?array<string,mixed> */
+    private static function justSent(?array $customer): ?array
+    {
+        $sent = Session::get(self::SENT);
+        if (!is_array($sent) || $sent['at'] < \Tto\Clock::now()->getTimestamp() - self::SENT_MINUTES * 60) {
+            return null;
+        }
+        $o = Orders::findByToken((string) $sent['token']);
+        return $o !== null && in_array($o['customer_id'], [null, $customer['id'] ?? null]) ? $o : null;
     }
 
     /** The rewards this customer has enough points for. @return list<array<string,mixed>> */
@@ -89,6 +104,7 @@ final class OrderController
             'canonical' => '/order',
             'description' => "Order T'TO coffee, tea and pastries for pickup in Santa Rosa, Laguna. Choose hot or iced and extras, pick a time, and pay at the counter.",
             'cart' => $priced,
+            'sent' => $priced['lines'] === [] ? self::justSent($customer) : null,
             'changes' => $changes,
             'itemError' => $itemError,
             'slots' => Pickup::slots($now),
@@ -115,7 +131,7 @@ final class OrderController
         $state = Ordering::state(\Tto\Clock::now());
         $extras = array_map('intval', array_filter((array) ($req->post['extras'] ?? []), 'is_scalar'));
         $temp = $req->input('temperature');
-        $error = !$state['accepting'] ? $state['message'] : Cart::add($pid, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'));
+        $error = !$state['accepting'] ? $state['message'] : Cart::once($req->input('once'), static fn () => Cart::add($pid, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note')));
         $wantsJson = ($req->post['_ajax'] ?? '') === '1';
         if ($wantsJson) {
             return Response::json($error ? ['ok' => false, 'error' => $error] : ['ok' => true, 'count' => Cart::count(), 'total' => Cart::priced()['total']], $error ? 422 : 200);
@@ -163,7 +179,10 @@ final class OrderController
         $customer = CustomerAuth::user();
         $priced = self::cart($customer);
         $errors = $v['errors'];
-        if ($priced['lines'] === []) {
+        if ($req->input('account') === '1' && $customer === null) {
+            // The page promised points and a place in the account. Their password was changed on another device, or the account was deleted.
+            $errors['form'] = "You were signed out, so your order wasn't sent. Sign in to save it to your account, or send it without one.";
+        } elseif ($priced['lines'] === []) {
             $errors['form'] = 'Your order is empty. Add something from the menu first.';
         } elseif ($priced['problems']) {
             $errors['form'] = $priced['problems'][0];
@@ -186,6 +205,7 @@ final class OrderController
             Orders::recordAttempt($req->ip);
         }
         Cart::clear();
+        Session::put(self::SENT, ['token' => (string) $r['order']['public_token'], 'at' => $now->getTimestamp()]);
         Session::forget('_checkout_key');
         Session::forget(self::REWARD);
         return Response::redirect(url('/order/' . $r['order']['public_token']));

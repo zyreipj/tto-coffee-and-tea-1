@@ -96,7 +96,7 @@ final class PaymentController
             }
         }
         return Response::html(View::render('admin/payment', ['title' => 'Payment for ' . $p['order_number'], 'tab' => 'payments', 'p' => $p, 'items' => $items, 'reward' => $reward, 'back' => $back, 'request' => Requests::openFor($id),
-            'error' => $error, 'old' => $old, 'key' => bin2hex(random_bytes(16)), 'flash' => Session::takeFlash(), 'scripts' => ['js/ops.js']], 'layouts/app'), $error === null ? 200 : 422);
+            'error' => $error, 'old' => $old, 'key' => bin2hex(random_bytes(16)), 'flash' => Session::takeFlash(), 'scripts' => ['js/net.js', 'js/ops.js']], 'layouts/app'), $error === null ? 200 : 422);
     }
 
     public static function receipt(Request $req, array $params): Response

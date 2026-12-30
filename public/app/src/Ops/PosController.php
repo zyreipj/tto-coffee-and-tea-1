@@ -55,7 +55,7 @@ final class PosController
         $id = (int) $req->input('product_id');
         $temp = $req->input('temperature');
         $extras = array_map('intval', array_filter((array) ($req->post['extras'] ?? []), 'is_scalar'));
-        $error = Cart::add($id, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'), Cart::COUNTER);
+        $error = Cart::once($req->input('once'), static fn () => Cart::add($id, $temp !== '' ? $temp : null, $extras, (int) ($req->input('quantity', '1') ?: 1), $req->input('note'), Cart::COUNTER));
         return self::back($req, $error);
     }
 

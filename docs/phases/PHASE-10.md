@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built and tested locally, and waits for the Owner's approval:** see [Result of Part C](#result-of-part-c).
 
 ## Objective
 
@@ -221,6 +221,56 @@ Built, tested locally and committed on `dineflow` (`5920465`). **[Confirmed / Ap
 - **Firefox, and the engine of Safari (WebKit).** They need a download. The Owner agreed in the plan, but wants to see versions and sizes first. Lighthouse is for Part E.
 - **A real phone, tablet and receipt printer.** See the [list](../testing/TEST_RESULTS.md#what-cant-be-checked-here).
 - **Bad connections and several people at once.** That is Part C.
+
+## Result of Part C
+
+Built, tested locally and committed on `dineflow` on 31 Dec 2026. **Waits for the Owner's approval.** All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-c-bad-connections-and-several-people-at-once-31-dec-2026).
+
+### What was built
+
+- **The go-between,** `tests/browser/between.mjs`: slow, cut, never an answer, or an answer lost after saving. It is used only for testing.
+- **Nine new parts in the browser script,** `tests/browser/bad.mjs`, one for each line of the plan and one for the offline helper. The same checks ran on the site before and after the fixes.
+- **One small script for all screens,** `public/assets/js/net.js`: after 10 seconds an answer counts as lost, the screen says so, and it asks again every 3 seconds.
+- **No rule and no database change.** New lines of text use the styles that were already there.
+
+### Checks
+
+- **157 of 157 new checks passed in Chrome and in Edge.** On the site as it was before, 26 went wrong.
+- **Cut and back:** all five screens say so with the time of the last check, and were up to date within 3.1 seconds. The plan allows 15.
+- **Lost answers, double taps and Back:** always one order, one payment, one refund, one step in the kitchen.
+- **Old tabs:** all 13 kinds are refused with a clear message, and nothing is saved.
+- **Two kitchens, two POS and the orders screen,** while the customer cancels: one clear result each time, and all team screens agree within 6 seconds.
+- **The offline helper works in Chrome and Edge,** and no page with personal details stays on the device. The fault of Phase 6 belongs to the built-in browser of the tool used for building.
+- **Part B again,** because scripts changed: 99 of 99 in both browsers.
+- **Code check and full suite:** 246 PHP files and 20 scripts without a mistake, and 297 passed, 0 failed, 0 skipped (292 checks before).
+
+### What was fixed
+
+| Level | What |
+|---|---|
+| High | The orders screen could stop checking for new orders for good, without saying so |
+| High | The POS said nothing when the Wi-Fi was on but had no internet |
+| High | One tap without an answer blocked the order panel on the POS, without a message |
+| Medium | The customer's order page never said that it had no connection |
+| Medium | After a new password on another device, an open order was sent as a guest's, without points |
+| Medium | After a lost answer: an empty order page, an error page in place of the orders screen, or an item in the order twice |
+| Medium | Slow connection: an item was missing for someone who opened the order right after "Add" |
+| Medium | A button stuck on "Sending…" after Back, and two drinks from one double tap on the POS |
+| Medium | Some screens needed up to 23 seconds after a cut, and one POS page didn't notice that the sign-in had run out |
+| Low | Buttons that didn't show that something was happening, and unclear words |
+
+### Good to know
+
+- **No critical problem was found.** Also before the fixes, no order, payment or refund was ever saved twice.
+- **New on the screens:** a line about the connection on the order page, "Your order … was sent at …" on the empty order page for half an hour, and clearer words after being signed out.
+- **The POS now asks the server every 5 seconds on all its pages,** before only on the list of open orders. That is how it knows that the internet is gone.
+- **For the Owner (low):** three small points, with a suggestion for each, in the [results](../testing/TEST_RESULTS.md#for-the-owner).
+
+### Not checked
+
+- **Real Wi-Fi, a real phone and a real tablet.** The bad connection and the sleeping tablet were imitated on one computer.
+- **Firefox and WebKit.** Still waiting for the Owner, as in Part B.
+- **Heavy use.** That is Part D.
 
 ## How each task of the master plan is checked
 

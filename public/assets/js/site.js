@@ -64,26 +64,72 @@
   function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
   function peso(n) { return '₱' + Number(n).toLocaleString('en-PH'); }
 
+  // The number on the Order button goes up at once. Whoever opens the order before the server has
+  // the item waits for that first, so it is really in there.
+  // Every tap adds one, also while an earlier one is on its way.
+  var adding = 0, next = null, most = 0;
+  function added(form) {
+    adding--;
+    form.adding--;
+    if (!form.adding) form.querySelector('[data-add]').removeAttribute('aria-busy');
+    if (!adding && next) { location.href = next; next = null; }
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest('.cart-btn, .order-bar');
+    if (!a || !adding || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    next = a.href;
+  });
+  window.addEventListener('pageshow', function (ev) { // back on a page that was left while adding
+    if (!ev.persisted) return;
+    adding = most = 0; next = null;
+    document.querySelectorAll('[data-add][aria-busy]').forEach(function (b) { b.removeAttribute('aria-busy'); b.form.adding = 0; });
+  });
+
   // Add simple items (beans, tea, pastries) from the menu without leaving the page.
   document.querySelectorAll('form[data-ajax-add]').forEach(function (form) {
     form.addEventListener('submit', function (ev) {
-      if (!window.fetch || !window.FormData) return;
+      if (!window.fetch || !window.FormData || !window.TtoNet) return;
       ev.preventDefault();
+      var button = form.querySelector('[data-add]'), bad = form.querySelector('[data-no-answer]');
+      button.setAttribute('aria-busy', 'true');
+      if (bad) bad.remove();
       var data = new FormData(form);
       data.append('_ajax', '1');
-      fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      data.append('once', window.TtoNet.once());
+      adding++;
+      form.adding = (form.adding || 0) + 1;
+      window.TtoNet.ask(form.action, { method: 'POST', body: data, keepalive: true }, function (r) {
+        return /json/.test(r.headers.get('Content-Type') || '') ? r.json().then(function (j) { return { ok: r.ok, j: j }; }) : null;
+      })
         .then(function (res) {
+          if (!res) { form.submit(); return; } // the form expired: the page says so
           if (!res.ok || !res.j.ok) { say(res.j.error || 'That item could not be added.'); form.submit(); return; }
-          document.querySelectorAll('[data-count]').forEach(function (c) {
-            c.textContent = res.j.count;
-            c.setAttribute('aria-label', res.j.count + ' items in your order');
-          });
-          document.querySelectorAll('[data-count-text]').forEach(function (t) { t.textContent = res.j.count + (res.j.count === 1 ? ' item' : ' items'); });
+          most = Math.max(most, res.j.count); // answers can arrive in another order
+          if (adding === 1) { // the last one: now the server's number is the number shown
+            var count = most;
+            most = 0;
+            document.querySelectorAll('[data-count]').forEach(function (c) {
+              c.textContent = count;
+              c.setAttribute('aria-label', count + ' items in your order');
+            });
+            document.querySelectorAll('[data-count-text]').forEach(function (t) { t.textContent = count + (count === 1 ? ' item' : ' items'); });
+          }
           var name = (form.querySelector('[data-add]') || {}).getAttribute ? form.querySelector('[data-add]').getAttribute('aria-label').replace(/^Add | to your order$/g, '') : 'Item';
           say(name + ' added. ' + res.j.count + ' in your order.');
+          added(form);
         })
-        .catch(function () { form.submit(); });
+        // Not sent again by itself: it may be in the order already.
+        .catch(function () {
+          if (form.querySelector('[data-no-answer]')) { added(form); return; }
+          var p = document.createElement('p');
+          p.className = 'err-msg mt no-mb';
+          p.setAttribute('role', 'alert');
+          p.setAttribute('data-no-answer', '');
+          p.textContent = "The answer didn't arrive. Look at your order before you add it again.";
+          form.appendChild(p);
+          added(form);
+        });
     });
   });
 
@@ -109,13 +155,23 @@
     cfg.addEventListener('change', update);
     qty.addEventListener('input', update);
     update();
+    if (window.TtoNet) cfg.addEventListener('submit', function () {
+      var tap = cfg.querySelector('[name="once"]') || cfg.appendChild(document.createElement('input'));
+      tap.type = 'hidden'; tap.name = 'once'; tap.value = window.TtoNet.once();
+    });
+    if (window.TtoSendOnce) window.TtoSendOnce(cfg, 'No answer yet. Look at your order before you add it again.');
   }
 
   // Order page: checks the status every 10 seconds while the tab is visible (P2) and, when it
   // changes, swaps in the updated page and announces it. Stops once picked up or cancelled.
   var hero = document.querySelector('[data-order-status]');
-  if (hero && window.fetch && window.DOMParser) {
-    var STATUS_MS = 10000, statusTimer = null, lastCheck = 0;
+  if (hero && window.fetch && window.DOMParser && window.TtoNet) {
+    var STATUS_MS = 10000, statusTimer = null, lastCheck = 0, checking = false, checked = window.TtoNet.clock();
+    // Shown while there is no connection, so nobody waits for "ready" on a page that stopped.
+    var lost = document.createElement('p');
+    lost.className = 'on-dark-text small mt no-mb';
+    lost.setAttribute('role', 'status');
+    hero.appendChild(lost);
     var statusUrl = hero.getAttribute('data-status-url');
     var current = hero.getAttribute('data-order-status');
     var updated = hero.getAttribute('data-updated');
@@ -124,8 +180,7 @@
     var stopped = hero.hasAttribute('data-final');
     var later = function (ms) { clearTimeout(statusTimer); if (!stopped) statusTimer = setTimeout(check, ms); };
     var refresh = function () {
-      return fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
-        .then(function (r) { return r.text(); })
+      return window.TtoNet.ask(location.href, { headers: {} }, function (r) { return r.text(); })
         .then(function (html) {
           var doc = new DOMParser().parseFromString(html, 'text/html');
           var next = doc.querySelector('[data-order-status]');
@@ -136,6 +191,7 @@
           var place = wrap.querySelector('[data-sound-box]');
           if (place && sound) { place.replaceWith(sound); if (focused) focused.focus({ preventScroll: true }); }
           hero = wrap.querySelector('[data-order-status]');
+          hero.appendChild(lost);
           current = hero.getAttribute('data-order-status');
           updated = hero.getAttribute('data-updated');
           stopped = hero.hasAttribute('data-final');
@@ -145,24 +201,29 @@
         });
     };
     var check = function () {
-      if (document.hidden || stopped) return;
+      if (document.hidden || stopped || checking) return;
       if (Date.now() - lastCheck < 1100) { later(1100); return; } // the server allows one check a second
       lastCheck = Date.now();
-      fetch(statusUrl, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
-        .then(function (r) {
-          if (r.status === 429) { later(2000); return null; }
-          if (r.status === 404) { stopped = true; return null; }
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        })
+      checking = true;
+      window.TtoNet.ask(statusUrl, {}, function (r) {
+        if (r.status === 429) { later(2000); return null; }
+        if (r.status === 404) { stopped = true; return null; }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
         .then(function (j) {
-          if (!j) return;
+          if (!j) { checking = false; return; }
           var p = (j.status !== current || j.updated_at !== updated) ? refresh() : null;
-          return Promise.resolve(p).then(function () { later(STATUS_MS); });
+          return Promise.resolve(p).then(function () { checking = false; checked = window.TtoNet.clock(); lost.textContent = ''; later(STATUS_MS); });
         })
-        .catch(function () { later(STATUS_MS * 2); });
+        .catch(function () {
+          checking = false;
+          lost.textContent = "Can't reach the café. Last checked " + checked + '. Trying again…';
+          later(window.TtoNet.RETRY_MS);
+        });
     };
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); else clearTimeout(statusTimer); });
+    window.addEventListener('online', check);
     later(STATUS_MS);
   }
 
@@ -189,9 +250,29 @@
       if (document.readyState === 'complete') setTimeout(bring, 50);
       else window.addEventListener('load', function () { setTimeout(bring, 50); });
     }
+    var send = checkout.querySelector('[data-send]'), sendTimer = null, noAnswer = null;
+    var free = function () {
+      clearTimeout(sendTimer);
+      send.disabled = false;
+      send.removeAttribute('aria-busy');
+      send.textContent = 'Send order';
+    };
     checkout.addEventListener('submit', function () {
-      var b = checkout.querySelector('[data-send]');
-      if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Sending…'; }
+      send.disabled = true;
+      send.setAttribute('aria-busy', 'true');
+      send.textContent = 'Sending…';
+      if (noAnswer) noAnswer.textContent = '';
+      sendTimer = setTimeout(function () {
+        free();
+        if (!noAnswer) {
+          noAnswer = document.createElement('p');
+          noAnswer.className = 'err-msg mt no-mb';
+          noAnswer.setAttribute('role', 'alert');
+          checkout.appendChild(noAnswer);
+        }
+        noAnswer.textContent = "No answer yet. You can send it again: you won't get a second order.";
+      }, 15000);
     });
+    window.addEventListener('pageshow', free); // after the Back button
   }
 })();

@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var form = document.querySelector('[data-send-news]');
-  if (!form || !window.fetch) return;
+  if (!form || !window.fetch || !window.TtoNet) return;
+  var WAIT_MS = 130000; // the server may take 2 minutes for a group
   var button = form.querySelector('button[type="submit"]');
   var pause = form.querySelector('[data-pause]');
   var status = document.querySelector('[data-send-status]');
@@ -11,7 +12,7 @@
 
   // The numbers come from the page itself, so they are always the saved ones.
   var refresh = function () {
-    return fetch(location.href, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+    return window.TtoNet.ask(location.href, { headers: {} }, function (r) { return r.text(); }).then(function (html) {
       var now = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-counts]');
       var here = document.querySelector('[data-counts]');
       if (now && here) here.replaceWith(now);
@@ -30,11 +31,10 @@
   var next = function () {
     var data = new FormData(form);
     data.append('json', '1');
-    fetch(form.action, { method: 'POST', body: new URLSearchParams(data), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-      .then(function (r) {
-        if (!r.ok || (r.headers.get('Content-Type') || '').indexOf('json') < 0) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
+    window.TtoNet.ask(form.action, { method: 'POST', body: new URLSearchParams(data) }, function (r) {
+      if (!r.ok || (r.headers.get('Content-Type') || '').indexOf('json') < 0) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }, WAIT_MS)
       .then(function (j) {
         refresh().then(function () {
           if (!j.more) { stop(j.message, j.left > 0); return; }

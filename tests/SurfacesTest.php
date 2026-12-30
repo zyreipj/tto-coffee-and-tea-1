@@ -127,6 +127,30 @@ check('APP SHELL: the offline page is the same for everyone, and an unknown mani
     Clock::fix(null);
 });
 
+check('BAD CONNECTION: no page script waits forever for an answer, or sends a form again by itself', function () {
+    // tests/browser (stuck, cut, lost) tries it in a real browser; this keeps a new script from bringing it back.
+    foreach (glob(TTO_PUBLIC . '/assets/js/*.js') ?: [] as $file) {
+        $name = basename($file);
+        $js = (string) file_get_contents($file);
+        if (!in_array($name, ['net.js', 'kds.js'], true)) {
+            truthy(preg_match('/(?<![.\w])fetch\(/', $js) === 0, "$name asks the server through TtoNet.ask()");
+        }
+        truthy(preg_match('/catch\(function \(\w*\) \{\s*(?:\w+\.)?submit\(\)/', $js) === 0 && !str_contains($js, 'catch(function () { form.submit(); })'), "$name never sends a form again after a lost answer");
+    }
+    foreach (['net.js', 'kds.js'] as $name) {
+        truthy(str_contains((string) file_get_contents(TTO_PUBLIC . "/assets/js/$name"), 'GIVE_UP_MS = 10000'), "$name gives up after 10 seconds");
+    }
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    newVisitor();
+    staffSession();
+    foreach (['/' => 'site.js', '/staff' => 'staff.js'] as $path => $script) {
+        $page = get($path)->body;
+        truthy(($net = strpos($page, '/js/net.js')) !== false && $net < strpos($page, "/js/$script"), "$path loads net.js before $script");
+    }
+});
+
 check('SMALL SCREENS: the rules that Phase 10 found missing in a real browser stay in the stylesheet', function () {
     // tests/browser measures the result; this only keeps the rules from getting lost in between.
     $css = preg_replace('/\s+/', ' ', (string) file_get_contents(TTO_PUBLIC . '/assets/css/site.css'));

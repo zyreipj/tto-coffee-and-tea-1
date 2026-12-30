@@ -99,15 +99,114 @@ After each run these agreed: the saved order, payment, refunds, points, stickers
 | One Edge and one Chrome run ended early | The script sent an answer twice after a dropped connection | Corrected, all started again |
 | One Chrome run was spoiled | Another check used the same database by mistake | Doesn't count. Started again on its own database |
 
+## Part C: bad connections and several people at once (31 Dec 2026)
+
+Chrome 159.0.8154.113 and Edge 159.0.4402.78, opened by `tests/browser/run.mjs`. A small go-between made each window's connection slow, cut it, held answers back or lost them. Each part had its own throwaway café.
+
+The same checks first ran in Chrome on **the site as it was before Part C** (commit `d5f2778`). "Before" shows how many went wrong there. A part that couldn't go on stopped early and counts as one more, so the real number can be higher. Two checks for orders that were already handed over came later and didn't run there.
+
+| Part | Before | After, Chrome | After, Edge |
+|---|---|---|---|
+| Slow (1.5 Mbit/s, half a second delay) | 2 wrong | 7 of 7 | 7 of 7 |
+| Cut for 10 seconds and for 5 minutes, five screens | 6 wrong | 21 of 21 | 21 of 21 |
+| Answers that never come | 10 wrong | 27 of 27 | 27 of 27 |
+| Answers lost after saving | 4 wrong | 15 of 15 | 15 of 15 |
+| Double taps, Back, loading again | 2 wrong | 17 of 17 | 17 of 17 |
+| Old tabs | 1 wrong | 15 of 15 | 15 of 15 |
+| Asleep for an hour, and sign-ins that ran out | 1 wrong | 11 of 11 | 11 of 11 |
+| Two kitchens, two POS and the orders screen at once | 0 wrong | 34 of 34 | 34 of 34 |
+| The offline helper, and what stays on the device | See below | 10 of 10 | 10 of 10 |
+| **Part C together** | **26 wrong** | **157 of 157** | **157 of 157** |
+| Part B again: complete runs, pages, difficult content, keyboard, slip | | 99 of 99 | 99 of 99 |
+
+| Suite before the commit | Result |
+|---|---|
+| Code check | 246 PHP files and 20 scripts, 0 with a mistake |
+| Full suite, in 15 shares, about 5 minutes | 297 passed, 0 failed, 0 skipped |
+
+**Also before Part C, nothing was ever saved twice.** Sending an order, a payment or a refund again always gave the same one. The problems were in what the screens said and did.
+
+Pictures: [the customer's page](../../evidence/phase-10/cut-customer.jpg) and [the POS](../../evidence/phase-10/cut-pos.jpg) without a connection, [the order page after a lost answer](../../evidence/phase-10/lost-back.jpg), and [the offline page](../../evidence/phase-10/offline.jpg).
+
+### How long it takes
+
+Seconds, Chrome and Edge together. "Says so" is counted from the moment the connection is gone, "up to date" from the moment it is back.
+
+| Screen | Cut: says so | Cut: up to date (at most 15) | No answers, no error: says so |
+|---|---|---|---|
+| Customer's order page | 9.0 to 9.6 | 2.8 to 3.1 | 20.0 |
+| POS, open orders | 0.1 to 4.5 | 0.1 to 3.0 | 12.4 to 12.9 |
+| POS, new order | 2.3 to 4.5 | 0.9 to 2.4 | 12.6 to 12.8 |
+| Kitchen | 2.1 to 3.8 | 0.6 to 3.1 | 13.2 to 13.3 |
+| Orders screen | 1.8 to 3.8 | 0.4 to 1.2 | 14.3 to 14.4 |
+
+Before Part C, the orders screen needed 20.3 seconds after a cut of 5 minutes. The customer's page and the POS page for a new order never said anything.
+
+**Several people at once:** all team screens agreed within 6 seconds each time. Sometimes the customer was first, sometimes the kitchen; there was always one clear result. The customer's page asks every 10 seconds (approved rule), so once it changed after 10.5 seconds. Before the check was split into team and customer, three rounds in one busy Edge run took 10.6 to 12.8 seconds for all screens together.
+
+### The offline helper (`/sw.js`)
+
+- **It works in Chrome and Edge.** It registers, shows the offline page with its own look, and "Reload" brings the page back.
+- **The fault of Phase 6 belongs to the browser that is built into the tool used for building.** There, registering fails with "An unknown error occurred when fetching the script", without any request reaching the server. The same file loads normally. Nothing to fix in the site.
+- **No page with personal details stays on the device.** A customer and a manager used the same browser, and afterwards its whole folder was searched for their names, email and number. The site had stored only the offline page and its own files.
+- **The browser itself remembers what people type** in fields, like any browser: email, name and number. A page can't turn that off for certain. See [For the Owner](#for-the-owner).
+
+### Failures along the way
+
+**Problems in the site** (all fixed, with new checks):
+
+| What | Level | Found by |
+|---|---|---|
+| **Orders screen:** after one answer that never came, it stopped checking for good, without saying so. A new order could be missed | High | Answers that never come |
+| **POS:** with Wi-Fi without internet, the open orders and the page for a new order said nothing | High | Answers that never come |
+| **POS:** one tap without an answer blocked the order panel, without a message. Later taps did nothing | High | Answers that never come |
+| Customer's order page: never said that it had no connection, and stopped for good after one missing answer | Medium | Cut, answers that never come |
+| A customer whose password was changed elsewhere: the order was sent as a guest's, without points | Medium | Old tabs |
+| Orders screen: after a lost answer, the browser's error page took its place, and the tap was sent again | Medium | Answers lost |
+| After a lost answer, the Back button led to an empty order page, without a word about the order that was saved | Medium | Answers lost |
+| Chrome sends a tap again by itself when a connection drops. An item was then in the order twice, on the menu and on the POS | Medium | Answers lost |
+| Slow connection: tap "Add", then open the order at once, and the item was missing | Medium | Slow |
+| Back button after sending: the button stayed on "Sending…" | Medium | Double taps, Back |
+| POS: a double tap on "Add to order" added two drinks | Medium | Double taps, Back |
+| POS, new order: didn't notice that the sign-in had run out | Medium | Asleep |
+| After a cut, the orders screen took 20.3 and the kitchen up to 22.9 seconds to be up to date | Medium | Cut, answers that never come |
+| Two POS windows with one sign-in asked at the same moment. The server refuses one of them, and it could be the same one every time, so its list stopped | Medium | Several people at once |
+| Slow connection: three buttons didn't show that something was happening | Low | Slow |
+| The page for sending news waited without a limit | Low | New check in the suite |
+| "Nothing was saved" on the POS could be wrong when an earlier press did get through. Now: "nothing was sent" | Low | Answers that never come |
+
+**My own mistakes while fixing,** found by the checks before the commit:
+
+| What | Found by |
+|---|---|
+| Two quick taps on "Add" for two pastries gave one | Complete run 1 of Part B, in Chrome. There is now a check for it |
+| Because the POS now asks on every page, two windows were in each other's way more often (see above) | Several people at once |
+| The value "5 seconds" was written in another way than a check in the suite expects | First full suite: 296 passed, 1 failed. The script was changed, not the check |
+
+**Problems in the script,** not in the site:
+
+| What happened | Cause | What was done |
+|---|---|---|
+| The first times for "up to date" after a cut were too good | A missing `await`, so the check didn't look | Corrected, and run again on both versions |
+| Tablets that woke up did nothing | The window stayed hidden for the browser | The window is now really put away and shown again |
+| A part stopped for 14 minutes | Chrome answers no test commands while it waits for a page | The page writes it down itself. There is now a limit of 60 seconds |
+| Pressing a payment again did nothing, 2 times in about 60 | The script stopped the page's own question to the server at that moment. The POS then refused the press, with a message, as it should | Proven by forcing that moment. The script now waits until the connection is back |
+| "Send order" was refused once in both browsers | It was exactly 1:30 AM, and the chosen pickup time had just passed | The script chooses a new time, like a person |
+| One page was measured 980 px wide, once, in Chrome | Probably measured before the phone size was set. It didn't happen in the complete repeat | Part run again: 12 of 12 |
+| A sign-in page came too late, once, in Edge | The computer was too busy | Part run again |
+
 ## Known problems
 
-No critical or high problem was found in Parts A and B. Part A didn't change the site's own code. Part B changed one stylesheet and the page of the order slip. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts C to F are still open.
+No critical problem was found in Parts A, B and C, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts D to F are still open.
 
 ## For the Owner
 
 | Level | What | Suggestion |
 |---|---|---|
 | Low | Only customer pages say "Concept project / demonstration business". The POS, the kitchen screen, the order slip and the team pages don't. The acceptance checklist asks for a clear label (S9) | One small line on these pages. It changes the look, so it needs your yes. Not built in Part B |
+| Low | A browser remembers what is typed in fields. On a shared tablet, a customer's email or number can appear as a suggestion | On the café's own tablets, turn off "Save and fill addresses" and saving passwords in the browser. For the setup list of Phase 11 |
+| Low | The customer's order page asks every 10 seconds, so it can be half a second later than the 10 seconds in the plan. The team's screens agree within 6 | Leave it. Asking more often is a change of an approved rule |
+| Low | When the earliest pickup time passes while the order page is open, the page says "Choose a pickup time from the list", not why | Words like "That pickup time has passed. Choose another one." Not built, because it isn't about the connection |
 | Low | Five small points about screens, like the 36 px reasons on the orders screen | [LAYOUT_EVIDENCE.md](LAYOUT_EVIDENCE.md#for-the-owner) |
 
 ## What can't be checked here

@@ -29,6 +29,6 @@ use Tto\View\View;
 </div>
 <?php endforeach; ?>
 </section>
-<aside class="panel pos-order" id="pos-order" aria-labelledby="pos-order-h" data-pos-panel><?= View::partial('ops/pos-panel', ['cart' => $cart, 'item' => $item, 'error' => null]) ?></aside>
+<aside class="panel pos-order" id="pos-order" aria-labelledby="pos-order-h" data-pos-panel="<?= e(url('/pos')) ?>"><?= View::partial('ops/pos-panel', ['cart' => $cart, 'item' => $item, 'error' => null]) ?></aside>
 </div>
 <p class="sr" role="status" data-pos-say></p>

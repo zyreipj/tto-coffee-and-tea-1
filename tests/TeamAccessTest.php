@@ -81,6 +81,21 @@ check('ROLES: a change applies on the next request, and the menu shows only what
     same('/kds', post('/team/login', ['email' => 'kitchen@tto.test', 'password' => 'role-password-123'])->headers['Location'], 'kitchen staff land on their screen');
 });
 
+check('SIGNED OUT meanwhile: a form that was still open says that nothing was saved', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    staffSession();
+    Users::setPassword((int) Auth::user()['id'], 'changed-on-another-tablet-1');
+    $r = post('/staff/ordering', ['paused' => '1']);
+    truthy($r->status === 303 && str_contains($r->headers['Location'], '/team/login'), 'asked to sign in');
+    $page = get('/team/login')->body;
+    truthy(str_contains($page, 'notice error') && str_contains($page, 'You were signed out, so nothing was saved.'), 'and told that nothing was saved');
+    truthy(!str_contains(get('/team/login')->body, 'nothing was saved'), 'once');
+    get('/staff');
+    truthy(!str_contains(get('/team/login')->body, 'nothing was saved'), 'not after only looking');
+});
+
 check("ROLES: the owner's role can't be given away or changed, and only the owner can change roles", function () {
     if (!useTestDatabase()) {
         return 'skip';

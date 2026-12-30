@@ -8,7 +8,7 @@ use Tto\Auth\Csrf;
 <div class="panel">
 <h1>Team sign in</h1>
 <p class="muted small">For the café team. Customers: <a href="<?= e(url('/account/login')) ?>">sign in here</a>.</p>
-<?php if (!empty($flash)): ?><div class="notice ok mb" role="status"><?= icon('check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
+<?php if (!empty($flash)): $bad = $flash['kind'] === 'error'; ?><div class="notice <?= $bad ? 'error' : 'ok' ?> mb" role="<?= $bad ? 'alert' : 'status' ?>"><?= icon($bad ? 'alert' : 'check') ?><span><?= e($flash['message']) ?></span></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="notice error mb" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif; ?>
 <form method="post" action="<?= e(url('/team/login')) ?>" novalidate>
 <?= Csrf::field() ?>

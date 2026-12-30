@@ -8,6 +8,10 @@
  *   php tests/browser/cafe.php closed          other opening hours, so that the café is closed now
  *   php tests/browser/cafe.php totals          how often each kind of activity was recorded
  *   php tests/browser/cafe.php set KEY VALUE   one setting of the café, like ordering_paused
+ *   php tests/browser/cafe.php order NAME      a new online order, placed on another phone
+ *   php tests/browser/cafe.php move TTO-0001 new preparing   an order moved on by someone else
+ *   php tests/browser/cafe.php change WHAT WHO TO   something the owner changes meanwhile: price, role, team-password, customer-password or tablet
+ *   php tests/browser/cafe.php count           how many orders, payments, refunds and points rows there are
  * It answers in JSON. "new", "full" and "hard" empty the database first; guard.php refuses the site's own.
  */
 declare(strict_types=1);
@@ -266,6 +270,22 @@ function books(string $number): array
     ];
 }
 
+/** Something the owner or the person themselves changes on another device. @return array<string,mixed> */
+function changeMeanwhile(string $what, string $who, string $to): array
+{
+    $pdo = Db::pdo();
+    $done = match ($what) {
+        'price' => (static function () use ($pdo, $who, $to): bool { $s = $pdo->prepare('UPDATE products SET price = ? WHERE name = ?'); $s->execute([(int) $to, $who]); return $s->rowCount() === 1; })(),
+        'role' => (static function () use ($who, $to): bool { \Tto\Auth\Roles::change((int) Users::findByEmailWithHash($who)['id'], $to); return true; })(),
+        'team-password' => (static function () use ($who, $to): bool { Users::setPassword((int) Users::findByEmailWithHash($who)['id'], $to); return true; })(),
+        'customer-password' => (static function () use ($who, $to): bool { Customers::setPassword((int) Customers::findByEmail($who)['id'], $to); return true; })(),
+        'tablet' => Devices::revoke((int) array_column(array_filter(Devices::all(), static fn (array $d): bool => $d['revoked_at'] === null), 'id', 'name')[$who], 1),
+        default => false,
+    };
+    truthy($done, "$what of $who wasn't changed");
+    return [$what => $to];
+}
+
 try {
     $answer = match ($argv[1] ?? '') {
         'new' => newCafe(),
@@ -279,7 +299,21 @@ try {
         })(),
         'totals' => ['records' => records()],
         'set' => (static function (string $k, string $v): array { Settings::set($k, $v, 1); return [$k => $v]; })((string) $argv[2], (string) $argv[3]),
-        default => throw new RuntimeException('Say what to do: new, full, hard, books, closed, totals or set.'),
+        'order' => (static function (string $name): array {
+            $o = savedOrder(openOrder([], [['Café Americano', 'hot', 1], ['Butter Croissant', null, 1]], $name, 0));
+            return ['id' => (int) $o['id'], 'number' => $o['order_number'], 'link' => '/order/' . $o['public_token']];
+        })((string) $argv[2]),
+        'move' => (static function (string $number, string $from, string $to): array {
+            $o = \Tto\Payment\Payments::orderNumber($number);
+            $s = Db::pdo()->prepare('SELECT id FROM orders WHERE order_number = ?');
+            $s->execute([$o]);
+            $r = OrderService::changeStatus((int) $s->fetchColumn(), $from, $to, 'team', 1, 'orders_screen', $to === 'cancelled' ? 'The machine broke' : '');
+            same(true, $r['ok'], $r['message']);
+            return $r;
+        })((string) $argv[2], (string) $argv[3], (string) $argv[4]),
+        'change' => changeMeanwhile((string) $argv[2], (string) $argv[3], (string) ($argv[4] ?? '')),
+        'count' => array_map(static fn (string $t): int => (int) Db::pdo()->query("SELECT COUNT(*) FROM $t")->fetchColumn(), ['orders' => 'orders', 'payments' => 'payments', 'refunds' => 'refunds', 'points' => 'loyalty_transactions', 'steps' => 'order_status_history']),
+        default => throw new RuntimeException('Say what to do: new, full, hard, books, closed, totals, set, order, move, change or count.'),
     };
     Mailer::$outbox = []; // links for the pages are in the answer
     echo json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";

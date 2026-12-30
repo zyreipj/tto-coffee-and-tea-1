@@ -54,6 +54,7 @@ $shareImage = absolute_url('assets/img/share/tto-share.jpg');
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
 <script><?= Security::INLINE_JS_FLAG ?></script>
 <script src="<?= e(asset('js/tto.js')) ?>" defer></script>
+<script src="<?= e(asset('js/net.js')) ?>" defer></script>
 <script src="<?= e(asset('js/site.js')) ?>" defer></script>
 <script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
 <?php foreach ($scripts ?? [] as $s): ?><script src="<?= e(asset($s)) ?>" defer></script>

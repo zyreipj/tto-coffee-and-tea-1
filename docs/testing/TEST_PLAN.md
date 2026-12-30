@@ -17,7 +17,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 |---|---|---|---|---|
 | C1 | Register and sign in | VisitorAccount: "ACCOUNT" (4 checks). The link works once, and replies never say who has an account | `/account/register`, `/account/login` | Signing in: done in B. Real email: Phase 11 |
 | C2 | Browse the catalog | Menu: "SEED CHECK". VisitorSite: "ITEM PAGES". Pages: "CONTENT MATCHES" | `/menu`, item pages | Nothing. Phone sizes: done in B |
-| C3 | Submit an order with validated totals | Order: "CART TOTALS", "TAMPERED price", "SOLD-OUT". VisitorOrder: "PRICE CHANGES", "WHAT THE BROWSER SAYS" | `/order` | Bad connection: C. Complete run: done in B |
+| C3 | Submit an order with validated totals | Order: "CART TOTALS", "TAMPERED price", "SOLD-OUT". VisitorOrder: "PRICE CHANGES", "WHAT THE BROWSER SAYS", "LOST ANSWER", "SENT TWICE". `tests/browser`: `slow`, `stuck`, `lost`, `twice` | `/order` | Nothing. Complete run: done in B. Bad connection: done in C |
 | C4 | Order history and status | VisitorAccount: "ORDERS". TrackOrder (3 checks) | `/account`, order page | Nothing. Updates while the kitchen works: done in B |
 | C5 | Points and every points row | VisitorPoints: "POINTS ARE GIVEN", "POINTS WHEN AN ORDER CHANGES", "REWARDS PAGE" | `/account/rewards` | Balances after heavy use: D |
 | C6 | Join and follow sticker campaigns | VisitorSticker: "JOINING AND COLLECTING", "HOW MANY STICKERS", "CAMPAIGN DAYS" | `/account/rewards` | Nothing. Phone sizes: done in B |
@@ -31,8 +31,8 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | P1 | Staff sign in on a registered tablet | TeamAccess: "DEVICES". VisitorPos: "POS ACCESS" | `/pos` | Through a real browser session: E |
 | P2 | Create an in-store order | VisitorPos: "COUNTER SALE" | `/pos` | Nothing. Complete run and keyboard only: done in B |
 | P3 | Add a customer's account, if wanted | VisitorPos: "CUSTOMER ACCOUNT" | `/pos/pay` | Nothing. Complete run: done in B |
-| P4 | Price, availability, discount and rewards checked on the server | VisitorPos: "PRICE OR MENU CHANGES". VisitorReward: "A REWARD AT THE COUNTER", "CODES", "A FREE ITEM" | `/pos/pay` | Old tabs: C |
-| P5 | Payment state is right | VisitorPos: "PAYMENT PROBLEMS", "SENDING THE PAYMENT TWICE". VisitorSales: "PAYING ONCE" | `/pos/pay`, `/pos/orders` | Lost answers: C. Heavy use: D |
+| P4 | Price, availability, discount and rewards checked on the server | VisitorPos: "PRICE OR MENU CHANGES". VisitorReward: "A REWARD AT THE COUNTER", "CODES", "A FREE ITEM". `tests/browser`: `old` | `/pos/pay` | Nothing. Old tabs: done in C |
+| P5 | Payment state is right | VisitorPos: "PAYMENT PROBLEMS", "SENDING THE PAYMENT TWICE". VisitorSales: "PAYING ONCE". `tests/browser`: `stuck`, `lost`, `twice`, `many` | `/pos/pay`, `/pos/orders` | Lost answers: done in C. Heavy use: D |
 | P6 | Receipt shown and printed | VisitorSales: "ORDER SLIP" | Order slip | A real printer: before real use. Print preview: done in B |
 | P7 | Refunds and voids recorded | VisitorVoid: "REFUND", "VOID", "ASK A MANAGER". VisitorActivity: "ACTIVITY" | `/pos/payments`, `/admin/payments` | Records can't be changed: E |
 
@@ -40,11 +40,11 @@ This page says how each line of the acceptance checklist is checked (section 15 
 
 | # | Acceptance line | Automatic checks | Screen | Still open |
 |---|---|---|---|---|
-| K1 | New orders reach the kitchen | Surfaces: "KITCHEN". VisitorWorkflow: "COUNTER ORDERS", "KITCHEN SCREEN" | `/kds` | Bad connection: C. Screens side by side: done in B |
+| K1 | New orders reach the kitchen | Surfaces: "KITCHEN". VisitorWorkflow: "COUNTER ORDERS", "KITCHEN SCREEN". `tests/browser`: `cut`, `stuck` | `/kds` | Nothing. Screens side by side: done in B. Bad connection: done in C |
 | K2 | Item statuses can be changed | VisitorWorkflow: "KITCHEN FLOW" | `/kds` | Nothing. By tapping: done in B |
 | K3 | An order is ready only when all its items are | VisitorWorkflow: "ORDER STATUS FOLLOWS ITS ITEMS", "AT THE SAME MOMENT" | `/kds` | Nothing |
-| K4 | POS and customer see the change | VisitorWorkflow: "KITCHEN FLOW", "CHANGE MARKER" | `/pos/orders`, order page | Within 10 seconds on every screen: C |
-| K5 | Two people at once, and old screens | VisitorWorkflow: "OLD SCREENS", "AT THE SAME MOMENT" | `/kds` | Five team screens at once: C |
+| K4 | POS and customer see the change | VisitorWorkflow: "KITCHEN FLOW", "CHANGE MARKER". `tests/browser`: `many` | `/pos/orders`, order page | Nothing. Within 10 seconds on every team screen: done in C. The customer's page asks every 10 seconds, so it can be just later |
+| K5 | Two people at once, and old screens | VisitorWorkflow: "OLD SCREENS", "AT THE SAME MOMENT". `tests/browser`: `many` | `/kds` | Nothing. Five team screens at once: done in C |
 
 ## Owner and manager
 
@@ -52,7 +52,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 |---|---|---|---|---|
 | A1 | Manage the menu and what is sold out | TeamCatalog (7 checks). Menu: "ONLY THE OWNER", "ONLY IMAGE FILES" | `/admin/menu`, `/admin/groups`, `/admin/extras` | Files that pretend to be a photo: E |
 | A2 | Set points and campaigns | VisitorPoints: "POINTS RULES PAGE". VisitorReward: "THE OWNER'S REWARDS". VisitorSticker: "THE OWNER'S CAMPAIGNS" | `/admin/loyalty` and its pages | Nothing. Page sizes: done in B |
-| A3 | Manage roles and tablets | TeamAccess: "ROLES", "DEVICES". Auth: "owner can add" | `/admin/team`, `/admin/devices` | Role changed in an old tab: C |
+| A3 | Manage roles and tablets | TeamAccess: "ROLES", "DEVICES". Auth: "owner can add" | `/admin/team`, `/admin/devices` | Nothing. Role changed in an old tab: done in C |
 | A4 | Sales match the payments | VisitorReport: "THE WORKED EXAMPLE", "A WHOLE MONTH", "MATCHING CHECK". VisitorSales: "RECONCILIATION" | `/admin/reports`, `/admin/summary` | After heavy use: D. After complete runs: done in B |
 | A5 | Refunds and discounts shown apart | VisitorReport: "THE WORKED EXAMPLE". VisitorReportLoyalty: "POINTS AND DISCOUNTS" | `/admin/reports`, `/admin/reports/loyalty` | Nothing |
 | A6 | Search the activity records | VisitorActivity: "ACTIVITY, SEARCH", "ACTIVITY, ACCESS" | `/admin/activity` | Nothing |
@@ -64,7 +64,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | S1 | Works well on a phone | `tests/browser`, `pages` and `hard`: 360 to 768 px ([evidence](LAYOUT_EVIDENCE.md)) | All customer pages | A real phone: Phase 11 |
 | S2 | POS and kitchen fit a tablet | `tests/browser`, `pages` and `hard`: four tablet sizes ([evidence](LAYOUT_EVIDENCE.md)) | `/pos`, `/kds` | A real tablet: Phase 11 |
 | S3 | Safe sign-in, and permissions checked on the server | Security (5 checks). TeamAccess: "ROLES". VisitorAccount: "SEPARATION" | Every team page | Security checklist: E |
-| S4 | Orders, payments and rewards count once | Order: "DOUBLE SUBMIT". Every check with "AT THE SAME MOMENT" or "TWICE" in its name | None | Lost answers: C. Heavy use: D |
+| S4 | Orders, payments and rewards count once | Order: "DOUBLE SUBMIT". Every check with "AT THE SAME MOMENT" or "TWICE" in its name. `tests/browser`: `lost`, `twice` | None | Lost answers: done in C. Heavy use: D |
 | S5 | Backup and restore written down and tested | TeamAccess: "DATABASE" tests only upgrades and undoing them | None | **Everything:** F |
 | S6 | Works on the real hosting | None | None | Phase 11. Nothing is deployed in Phase 10 |
 | S7 | No secrets committed | Security: "NO SECRETS IN THE REPOSITORY" looks at the names of today's files | None | The whole Git history: E |
@@ -90,7 +90,7 @@ Run these in the project folder. PHP 8.3, Node, Git and the local MariaDB must b
 |---|---|---|
 | Code check, about 6 seconds | `php tests/lint.php` | "0 with a mistake" |
 | Full suite, about 20 minutes | `php tests/run.php` | "0 failed, 0 skipped" |
-| Real browsers, about 10 minutes each | `node tests/browser/run.mjs`, see [below](#in-real-browsers) | "Nothing wrong" |
+| Real browsers, about 25 minutes each | `node tests/browser/run.mjs`, see [below](#in-real-browsers) | "Nothing wrong" |
 
 - **The suite empties and rebuilds its database** for almost every check. It uses `tto_test`, and refuses to start on `tto_local`. Don't run it twice at the same time on one database.
 - **"Skipped" isn't good.** It usually means that the database wasn't reachable.
@@ -116,6 +116,15 @@ $env:TEST_ONLY = 'VisitorPosTest,VisitorRewardTest'; php tests/run.php
 | `hard` | Long names, 30 lines, 26 tickets, text at 200%, less movement |
 | `keys` | An online order and a counter sale with only the keyboard |
 | `paper` | The order slip as a print preview |
+| `slow` | Every step on a slow connection, and whether each button shows that something is happening |
+| `cut` | No connection for 10 seconds and for 5 minutes, on all five screens. Takes almost 6 minutes |
+| `stuck` | Answers that never come, without an error: "Wi-Fi without internet" |
+| `lost` | The server saves, but the answer gets lost, and it is sent again |
+| `twice` | Double taps, the Back button, and loading the page again after sending |
+| `old` | Old tabs: price, payment, password, role or tablet changed meanwhile |
+| `asleep` | Tablets asleep for an hour, and sign-ins that ran out |
+| `many` | Two kitchen screens, two POS and the orders screen on the same orders, while the customer cancels |
+| `offline` | The helper `/sw.js`, the offline page, and what stays on the device |
 | `open` | Checks nothing. Fills the café and keeps the site open, to look around by hand |
 
 It needs an empty throwaway database and an existing folder outside the project, in PowerShell:
@@ -125,7 +134,10 @@ $env:DB_TEST_NAME = 'tto_test'; $env:BROWSER_WORK = 'C:\Temp\tto-browser'; node 
 ```
 
 - **It refuses** `tto_local`, and every site or database address that isn't this computer. The browser can't reach the internet either.
-- **It empties the database many times.** Never run it at the same time as the suite, or twice, on one database. For Chrome and Edge side by side, give each its own database, folder and `--site=http://127.0.0.1:PORT`. It uses that port and the four after it.
+- **It empties the database many times.** Never run it at the same time as the suite, or twice, on one database. For Chrome and Edge side by side, give each its own database, folder and `--site=http://127.0.0.1:PORT`. It uses that port and the 19 after it.
+- **The bad connection** comes from `between.mjs`. It sits between one window and the site, and can make the connection slow (1.5 Mbit/s, half a second delay), cut it, never give an answer, or lose an answer after the server has saved. It is used only here.
+- **Not between 11 PM and midnight.** The test café then takes no online orders, so the script refuses to start.
+- **Up to four parts at the same time.** With more, the computer gets too busy and steps come too late.
 - **Pictures and results** go to `BROWSER_WORK`. Emails are only written there as files.
 - **Known small points** for the Owner are counted and shown, and don't make a page wrong. They are in `LISTED` in `pages.mjs`.
 
@@ -135,3 +147,5 @@ $env:DB_TEST_NAME = 'tto_test'; $env:BROWSER_WORK = 'C:\Temp\tto-browser'; node 
 - **No random names in made-up data.** They can contain such a number too.
 - **Start with your own data and date.** Checks may run in any share, so never count on what an earlier one left behind. `Clock::fix(null)` sets the clock back to now.
 - **Wait for a result,** not for a number of seconds.
+- **While Chrome waits for a page, it answers no test commands.** For a page that never comes, let the page write down what happens, stop the loading, then read it (`pressInVain()` in `bad.mjs`).
+- **In a browser check, write `await` before every question to the page.** Without it the check always passes.

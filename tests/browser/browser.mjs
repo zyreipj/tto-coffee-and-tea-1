@@ -98,7 +98,7 @@ export class Page {
   text(css) { return this.run((c) => { const e = document.querySelector(c); return e && e.innerText.replace(/\s+/g, ' ').trim(); }, css); }
 
   /** Taps or clicks the middle of something, after checking that nothing covers it. */
-  async click(what, { load = false } = {}) {
+  async click(what, { load = false, times = 1 } = {}) {
     const at = await this.until(() => this.run(`async (w) => {
       const e = (${findInPage})(w);
       if (!e) return null;
@@ -111,15 +111,18 @@ export class Page {
       return same ? { x, y } : { covered: top ? top.outerHTML.slice(0, 120) : 'nothing there' };
     }`, what), `${JSON.stringify(what)} to click`);
     if (at.covered) throw new Error(`${this.name}: ${JSON.stringify(what)} is covered by ${at.covered}`);
-    const before = this.loads;
-    if (this.size.touch) {
-      await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
-      await this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } else {
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-        await this.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+    const before = this.loads, sent = [];
+    for (let n = 1; n <= times; n++) { // a double tap doesn't wait for the page in between
+      if (this.size.touch) {
+        sent.push(this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] }));
+        sent.push(this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+      } else {
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+          sent.push(this.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : n }));
+        }
       }
     }
+    await Promise.all(sent);
     if (load) await this.loaded(before);
   }
 
@@ -196,7 +199,8 @@ export class Browser {
   send(method, params = {}, sessionId = undefined) {
     const id = this.next++;
     return new Promise((ok, no) => {
-      this.waiting.set(id, { ok, no, method });
+      const late = setTimeout(() => { this.waiting.delete(id); no(new Error(`${method}: no answer from the browser in 60 s`)); }, 60000);
+      this.waiting.set(id, { ok, no, method, late });
       this.socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
   }
@@ -204,6 +208,8 @@ export class Browser {
   heard(m) {
     if (m.id) {
       const w = this.waiting.get(m.id);
+      if (!w) return; // too late
+      clearTimeout(w.late);
       this.waiting.delete(m.id);
       return m.error ? w.no(new Error(`${w.method}: ${m.error.message}`)) : w.ok(m.result);
     }
@@ -221,24 +227,31 @@ export class Browser {
     return undefined;
   }
 
-  /** A window of its own, with its own cookies, like another device. */
-  async window(name, size) {
-    const { browserContextId } = await this.send('Target.createBrowserContext');
-    const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId, width: size.width, height: size.height });
+  /** A window of its own, with its own cookies, like another device. `base` is where its connection starts, `beside` another window whose cookies it shares, and `kept` one that uses the profile on disk. */
+  async window(name, size, { base = this.base, beside = null, kept = false } = {}) {
+    onlyHere(base);
+    const browserContextId = kept ? undefined : beside?.context ?? (await this.send('Target.createBrowserContext')).browserContextId;
+    const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: kept || !!beside || undefined, width: size.width, height: size.height });
     const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
-    const p = new Page(this, sessionId, name, size, this.base);
+    const p = new Page(this, sessionId, name, size, base);
     p.context = browserContextId;
+    p.target = targetId;
     this.pages.set(sessionId, p);
     for (const d of ['Page', 'Runtime', 'Log', 'Network']) await p.send(`${d}.enable`);
     await p.resize(size);
     return p;
   }
 
-  async stop() {
+  async stop({ keep = false } = {}) {
     const gone = new Promise((r) => this.process.once('exit', r));
     await Promise.race([this.send('Browser.close').catch(() => {}), sleep(3000)]);
     await Promise.race([gone, sleep(5000)]);
     this.process.kill();
+    if (!keep) await this.forget();
+  }
+
+  /** Deletes the profile. */
+  async forget() {
     for (let i = 0; i < 20; i++) {
       try { rmSync(this.profile, { recursive: true, force: true }); return; } catch { await sleep(250); }
     }
