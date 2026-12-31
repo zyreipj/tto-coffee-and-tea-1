@@ -203,3 +203,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 31 Dec 2026: Phase 10 Part D approved
 
 "Approve Part D", by the Owner in chat. **[Confirmed / Approved]** The script for heavy use, the adding up, and the three fixes they led to are approved, with the [result](../phases/PHASE-10.md#result-of-part-d). The items under "Not checked" there stay open. Not decided: the words when a pickup time has passed and the tidying up at sign-in, both in the [results](../testing/TEST_RESULTS.md#for-the-owner), and what was already open after Part C. The Owner's virus scanner exception for `tests/load.php` stays until Phase 10 is finished. Parts E and F are not built.
+
+## 1 Jan 2027: Phase 10 Part E approved
+
+"Approve Part E", by the Owner in chat. **[Confirmed / Approved]** The security checklist, the 14 new checks, the browser part `safe` and the seven fixes are approved, with the [result](../phases/PHASE-10.md#result-of-part-e). The items under "Not checked" there stay open, with V4 for Phase 11. Not decided: the two limits on the café's own Wi-Fi and the six low points in the [checklist](../testing/SECURITY_CHECKLIST.md#for-the-owner), and what was already open after Part D. Part F is not built.

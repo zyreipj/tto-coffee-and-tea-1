@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built and tested locally, and waits for approval:** see [Result of Part E](#result-of-part-e).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e).
 
 ## Objective
 
@@ -313,7 +313,7 @@ Built, tested locally and committed on `dineflow` (`56643bb`, `80629b6`). **[Con
 
 ## Result of Part E
 
-Built, tested locally and committed on `dineflow`. **Waits for the Owner's approval.** Every line with its evidence: [testing/SECURITY_CHECKLIST.md](../testing/SECURITY_CHECKLIST.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-e-security-31-dec-2026-and-1-jan-2027).
+Built, tested locally and committed on `dineflow` (`1bdf18f`). **[Confirmed / Approved]** by the Owner on 1 Jan 2027. Every line with its evidence: [testing/SECURITY_CHECKLIST.md](../testing/SECURITY_CHECKLIST.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-e-security-31-dec-2026-and-1-jan-2027).
 
 This was a careful check by the same builder, not an independent security test.
 
