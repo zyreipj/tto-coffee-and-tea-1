@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e). **Part F is built and tested locally, and waits for approval:** see [Result of Part F](#result-of-part-f).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e). **Part F is built, tested locally and approved:** see [Result of Part F](#result-of-part-f). **Phase 10 is finished.**
 
 ## Objective
 
@@ -356,7 +356,7 @@ This was a careful check by the same builder, not an independent security test.
 
 ## Result of Part F
 
-Built and tested locally on `dineflow`. **Waits for the Owner's approval.** The steps: [BACKUP.md](../BACKUP.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-f-backup-restore-and-closing-1-jan-2027).
+Built, tested locally and committed on `dineflow` (`d417c58`). **[Confirmed / Approved]** by the Owner on 1 Jan 2027. The steps: [BACKUP.md](../BACKUP.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-f-backup-restore-and-closing-1-jan-2027).
 
 ### What was built
 

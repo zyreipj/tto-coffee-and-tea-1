@@ -207,3 +207,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 1 Jan 2027: Phase 10 Part E approved
 
 "Approve Part E", by the Owner in chat. **[Confirmed / Approved]** The security checklist, the 14 new checks, the browser part `safe` and the seven fixes are approved, with the [result](../phases/PHASE-10.md#result-of-part-e). The items under "Not checked" there stay open, with V4 for Phase 11. Not decided: the two limits on the café's own Wi-Fi and the six low points in the [checklist](../testing/SECURITY_CHECKLIST.md#for-the-owner), and what was already open after Part D. Part F is not built.
+
+## 1 Jan 2027: Phase 10 Part F approved, Phase 10 finished
+
+"Approve Part F", by the Owner in chat. **[Confirmed / Approved]** The backup script, the written steps in [BACKUP.md](../BACKUP.md), the safer upgrade script, the rehearsal and the result of the acceptance list are approved, with the [result](../phases/PHASE-10.md#result-of-part-f). All six parts are approved, so Phase 10 is finished. Still open for Phase 11: the two rare browser failures without a proven cause, and the list [for Phase 11](../BACKUP.md#for-phase-11). Not decided: a sentence about backups in the privacy wording, and what was already open after Part E. The Owner's virus scanner exception for `tests/load.php` was meant to last until now, so it can be removed.
