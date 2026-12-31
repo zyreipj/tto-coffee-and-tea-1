@@ -200,7 +200,7 @@ check('server config is found next to public_html on staging (site in a subfolde
     echo "          staging -> domains/dev.constntdev.com/private/...; production -> domains/ttocoffeeandtea.constntdev.com/private/...\n";
 });
 
-check('BROWSER CHECKS and heavy use refuse the site\'s own database, and any address or database that isn\'t on this computer', function () {
+check('BROWSER CHECKS, heavy use and the restore rehearsal refuse the site\'s own database, and any address or database that isn\'t on this computer', function () {
     $run = static function (array $command, array $env): array {
         $p = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env + ['BROWSER_WORK' => sys_get_temp_dir()] + getenv());
         $said = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
@@ -208,10 +208,14 @@ check('BROWSER CHECKS and heavy use refuse the site\'s own database, and any add
     };
     $cafe = [PHP_BINARY, __DIR__ . '/browser/cafe.php', 'new'];
     foreach ([['DB_TEST_NAME' => 'tto_local'], ['DB_TEST_NAME' => ' TTO_Local '], ['DB_TEST_NAME' => 'tto_none', 'DB_TEST_HOST' => '10.0.0.5'], ['DB_TEST_NAME' => 'tto_none', 'BROWSER_WORK' => __DIR__ . '/none']] as $env) {
-        foreach ([$cafe, [PHP_BINARY, __DIR__ . '/load.php', 'heavy']] as $command) {
+        foreach ([$cafe, [PHP_BINARY, __DIR__ . '/load.php', 'heavy'], [PHP_BINARY, __DIR__ . '/restore.php', 'same']] as $command) {
             [$code, $said] = $run($command, $env);
             truthy($code === 1 && str_starts_with($said, 'Refused: '), basename($command[1]) . ' with ' . json_encode($env) . " gave $code: $said");
         }
+    }
+    foreach (['tto_local', 'tto_none'] as $second) { // the second database of restore.php: the site's own, or the first again
+        [$code, $said] = $run([PHP_BINARY, __DIR__ . '/restore.php', 'same'], ['DB_TEST_NAME' => 'tto_none', 'RESTORE_NAME' => $second]);
+        truthy($code === 1 && str_contains($said, 'Refused: '), "restore.php with $second gave $code: $said");
     }
     try {
         [$code] = $run(['node', '--version'], []);

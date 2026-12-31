@@ -9,7 +9,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 - **Automatic checks** are in `tests/`. The names below are the files, without `Test.php`: "VisitorPos" is `tests/VisitorPosTest.php`. Words in capitals are the start of the check's name.
 - **They call the site's code directly,** with a real database. They don't use a browser. The checks in `tests/browser/` do.
 - **Screen** is the page where a person can see it.
-- **Still open** is what the automatic checks can't show, and the part of Phase 10 that covers it. Part F writes the final result for every line.
+- **Still open** is what the automatic checks can't show, and the part of Phase 10 that covers it. Part F wrote the final result for every line: [TEST_RESULTS.md](TEST_RESULTS.md#the-acceptance-list).
 
 ## Customer
 
@@ -65,10 +65,10 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | S2 | POS and kitchen fit a tablet | `tests/browser`, `pages` and `hard`: four tablet sizes ([evidence](LAYOUT_EVIDENCE.md)) | `/pos`, `/kds` | A real tablet: Phase 11 |
 | S3 | Safe sign-in, and permissions checked on the server | Security (5 checks). TeamAccess: "ROLES". VisitorAccount: "SEPARATION". VisitorSecurity (14 checks). `tests/browser`: `safe` | Every team page | Nothing here: [checklist](SECURITY_CHECKLIST.md) done in E. Hostinger: Phase 11 |
 | S4 | Orders, payments and rewards count once | Order: "DOUBLE SUBMIT". Every check with "AT THE SAME MOMENT" or "TWICE" in its name. `tests/browser`: `lost`, `twice` | None | Nothing. Lost answers: done in C. Heavy use (`tests/load.php`): done in D |
-| S5 | Backup and restore written down and tested | TeamAccess: "DATABASE" tests only upgrades and undoing them | None | **Everything:** F |
+| S5 | Backup and restore written down and tested | VisitorBackup (4 checks). TeamAccess: "DATABASE". `tests/restore.php`: from one server to another | None. The steps: [BACKUP.md](../BACKUP.md) | Nothing here: done in F. On Hostinger: Phase 11 |
 | S6 | Works on the real hosting | None | None | Phase 11. Nothing is deployed in Phase 10 |
 | S7 | No secrets committed | Security: "NO SECRETS IN THE REPOSITORY" looks at the names of today's files. VisitorSecurity: "SECRETS IN THE GIT HISTORY" | None | Nothing. The whole Git history: done in E |
-| S8 | Tests, build and code check pass | `php tests/lint.php` and `php tests/run.php`. There is no build step | None | Again after each part, and at the end: F |
+| S8 | Tests, build and code check pass | `php tests/lint.php` and `php tests/run.php`. There is no build step | None | Nothing. At the end: done in F |
 | S9 | Clearly labeled as a fictional café | None. The files for download have a check: VisitorExport, "THE WORKED EXAMPLE" | The line at the bottom of customer pages, and the policy pages | **POS, kitchen, order slip and team pages have no such label.** Listed for the Owner in the [results](TEST_RESULTS.md#for-the-owner) |
 
 ## Problem levels
@@ -92,6 +92,7 @@ Run these in the project folder. PHP 8.3, Node, Git and the local MariaDB must b
 | Full suite, about 20 minutes | `php tests/run.php` | "0 failed, 0 skipped" |
 | Real browsers, about 25 minutes each | `node tests/browser/run.mjs`, see [below](#in-real-browsers) | "Nothing wrong" |
 | Heavy use, about 2 minutes, and the busy hour | `php tests/load.php heavy`, see [below](#heavy-use) | "0 failed" and "0 wrong" |
+| Backup and restore, about 1.5 minutes | `php tests/restore.php`, see [below](#backup-and-restore) | "Nothing wrong" |
 
 - **The suite empties and rebuilds its database** for almost every check. It uses `tto_test`, and refuses to start on `tto_local`. Don't run it twice at the same time on one database.
 - **"Skipped" isn't good.** It usually means that the database wasn't reachable.
@@ -167,6 +168,29 @@ $env:DB_TEST_NAME = 'tto_test'; php tests/load.php heavy
 - **In `hour` every refusal is a failure,** with one exception that is counted apart: the earliest pickup time passed while the customer filled in the form. The customer then chooses a new time and sends it again, once. A second refusal is a failure.
 - **Not from 11:29 PM to midnight,** when the test café takes no online orders. Start `hour` before 10:20 PM.
 - **Virus scanners** can take the script for something suspicious, because it starts many copies of itself. AVG did. The Owner made an exception for this one file.
+
+## Backup and restore
+
+`tests/restore.php` tries the steps of [BACKUP.md](../BACKUP.md) with the real scripts, from one throwaway database to another, best on two servers. It makes a café with a month of sales and something in every table.
+
+| Part | What it does |
+|---|---|
+| `same` | Backs it up, restores it, and compares every row, every table's structure and every report. Then someone signs in, and orders, pays and collects |
+| `busy` | Five backups while orders come in. After each saved change it writes down what the whole café looks like. Each backup must be exactly one of those moments |
+| `mistakes` | What a restore brings back by mistake: first without the last steps, to show that it really happens, then with them |
+| `wrong` | Ten kinds of damage, eight mistakes in the command, an upgrade that breaks halfway, and the site without its settings file |
+| `now` | Makes no café: compares what is there now, for example after `tests/load.php heavy` |
+
+It needs two throwaway databases and an existing folder outside the project. In PowerShell:
+
+```powershell
+$env:DB_TEST_NAME = 'tto_test'; $env:RESTORE_NAME = 'tto_test_2'; $env:BROWSER_WORK = 'C:\Temp\tto-restore'; php tests/restore.php
+```
+
+- **`RESTORE_PORT`** names a second server. Both databases have the same user.
+- **It refuses** `tto_local` and other computers. **It empties both databases,** except the first with `now`.
+- **Parts can run at the same time,** each with its own two databases and folder. Not at the same time as the suite: both use the site's folder for menu photos.
+- **Not from 11:29 PM to midnight,** when the test café takes no online orders.
 
 ## Writing a check
 

@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built, tested locally and approved:** see [Result of Part E](#result-of-part-e). **Part F is built and tested locally, and waits for approval:** see [Result of Part F](#result-of-part-f).
 
 ## Objective
 
@@ -42,7 +42,7 @@ Checked in the code, the tests and the earlier results on 27 Dec 2026. "From rea
 | Limits for each address | From reading the code: 5 online orders in 10 minutes for one address. **Customers on the café's own Wi-Fi share one address,** so the sixth order there would have to wait |
 | **V4: the visitor's address** | The site uses only the address the server gives it. If Hostinger gives the CDN's address, all visitors share one limit |
 | Checks that fail by chance | "A REWARD AT THE COUNTER" in `tests/VisitorRewardTest.php`, about 1 time in 50: it looks for "400" in the whole page, and the random codes in `_csrf` and `key` can contain it. Privacy checks that look for "0917" can trip over a file's version number. "UNDO keeps today's sold-out marks" fails when the suite is split into 15 parts |
-| Backup | Never tried. There are no written steps |
+| Backup | Never tried. There are no written steps. **Done in Part F:** [BACKUP.md](../BACKUP.md) |
 | Security review | The last one is from November, before accounts, POS, payments, points and emails |
 | Browsers | Since DineFlow began, only the built-in one. Chrome and Edge were last used in November |
 | Not everything by keyboard | A full online order and a full counter sale by keyboard only are still open from Phases 4 and 5 |
@@ -353,6 +353,46 @@ This was a careful check by the same builder, not an independent security test.
 - **Hostinger:** which address PHP gets (V4), HTTPS, and the rules in `.htaccess`. Phase 11.
 - **GitHub:** whether it still keeps the old commit of 19 Nov 2026 with the staging password. That password was changed at the time.
 - **An independent security test.**
+
+## Result of Part F
+
+Built and tested locally on `dineflow`. **Waits for the Owner's approval.** The steps: [BACKUP.md](../BACKUP.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-f-backup-restore-and-closing-1-jan-2027).
+
+### What was built
+
+- **A backup script,** `scripts/backup.php`: makes a backup while the café is open, checks it, restores it into a new database, and does the last steps. It isn't part of the website.
+- **The written steps** for backups, upgrades and restoring. They are the guide for Phase 11.
+- **A safer upgrade script:** a typing mistake no longer starts an upgrade, and when it stops halfway it says what to do.
+- **A rehearsal,** `tests/restore.php`, and 4 new checks in the suite.
+- **The site itself wasn't changed:** no page, rule, look or database change.
+
+### Checks
+
+- **Restored on a second server:** all 49 tables, the reports and the matching check were the same. Someone signed in, and an order was placed, paid and collected.
+- **Backed up while orders came in,** fifteen times: each backup was the café exactly as it was at one moment.
+- **A broken upgrade:** going back to the backup worked. **A damaged backup:** ten kinds, all noticed before anything changed.
+- **What a restore brings back by mistake:** deleted accounts, waiting emails and used order numbers. Each really happened without the last steps, and not with them.
+- **A copy of `tto_local`** was upgraded from 0024 to 0032 without a problem. The real one was only read.
+- **The acceptance list:** 30 of 35 lines passed, 4 in part, and 1 (the real hosting) can only be done in Phase 11.
+- **In real browsers:** all 15 parts in Chrome and Edge. Two checks went wrong now and then: once a tablet was back at the sign-in page, and twice the kitchen screen was too slow after a lost answer. Repeats passed, nothing was saved wrongly, but the causes aren't proven. To look at again in Phase 11.
+- **Code check and full suite:** 0 mistakes; 317 passed, 0 failed, 0 skipped.
+
+### What was fixed
+
+No critical, high or medium problem was found in the site. The upgrade script started an upgrade whatever was typed after its name; that is fixed.
+
+### Good to know
+
+- **More than the plan asked:** a restore also brought back emails that customers had stopped, and team members and tablets without access. The last steps put that right too.
+- **For the Owner (medium): the privacy page** should say that a deleted account stays in backups for up to 14 days. The wording is still a draft and is yours, so nothing was changed.
+- **If the old database is lost completely,** nobody knows who deleted their account after the last backup. With a daily backup that is at most one day.
+- **The list of known problems** is in the [results](../testing/TEST_RESULTS.md#known-problems).
+
+### Not checked
+
+- **Hostinger:** whether the scripts may run there (SSH, D5), its own backups, and speed. The list for Phase 11 is in [BACKUP.md](../BACKUP.md#for-phase-11).
+- **Daily backups by themselves,** and deleting them after 14 days. Nothing does this yet; it belongs to the hosting.
+- **The other points of the plan** that need real devices, emails or people: the [list](../testing/TEST_RESULTS.md#what-cant-be-checked-here).
 
 ## How each task of the master plan is checked
 

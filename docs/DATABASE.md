@@ -1,6 +1,6 @@
 # Database: T'TO Coffee and Tea website with pickup ordering
 
-> **DineFlow, from 24 Dec 2026:** migrations 0008 to 0012 add branches, roles, devices, activity records and customers. See [phases/PHASE-2.md](phases/PHASE-2.md). To go back, use `scripts/undo/`, newest first, after a backup.
+> **DineFlow, from 24 Dec 2026:** migrations 0008 to 0012 add branches, roles, devices, activity records and customers. See [phases/PHASE-2.md](phases/PHASE-2.md). To go back, use `scripts/undo/`, newest first, after a backup. Backups, restoring and upgrading, step by step: [BACKUP.md](BACKUP.md).
 
 > Project package for TTO-COFFEE-AND-TEA-1. Completed from CONSTNTDEV's draft (13 Nov 2026). It's approved only at the commit recorded on the task "Prepare the package and authorize coding".
 

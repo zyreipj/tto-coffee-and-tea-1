@@ -428,7 +428,7 @@ export async function lost(t) {
   const told = await took(k, "The answer didn't arrive", GIVES_UP);
   k.net.again();
   const shown = await took(k, { within: ['.ticket.preparing', n1], css: 'h3' }, CATCH_UP);
-  t.check('Lost answer: the kitchen says so, then shows the item as started', told !== null && shown !== null && count().steps === steps + 1, `${said(told)}, ${said(shown)}, ${count().steps - steps} steps`);
+  t.check('Lost answer: the kitchen says so, then shows the item as started', told !== null && shown !== null && count().steps === steps + 1, `${said(told)}, ${said(shown)}, ${count().steps - steps} steps. The kitchen tablet shows ${await k.path()}: ${(await k.text('body')).slice(0, 300)}. Asked: ${k.net.seen({ path: /kds/ }).slice(-6).map((x) => `${x.method} ${x.how} ${x.status} ${Math.round((Date.now() - x.at) / 100) / 10} s ago`).join(', ')}`);
 
   // A tap on the orders screen.
   const o = t.cafe('order', 'Nina Uy');

@@ -119,9 +119,9 @@ function useTestDatabase(): bool
     return $ready = true;
 }
 
-// By name, because later files use helpers from earlier ones; the points checks use all of them, the reward checks also theirs, then the sticker and message checks, then the reports, the invitation checks use all of them, and the news checks also theirs.
+// By name, because later files use helpers from earlier ones; the points checks use all of them, the reward checks also theirs, then the sticker and message checks, then the reports, the invitation checks use all of them, and the news, security and backup checks also theirs.
 $files = glob(__DIR__ . '/*Test.php') ?: [];
-$last = static fn (string $f): int => (int) array_search(basename($f, '.php'), ['', 'VisitorPointsTest', 'VisitorRewardTest', 'VisitorStickerTest', 'VisitorMessageTest', 'VisitorReportTest', 'VisitorReportItemsTest', 'VisitorActivityTest', 'VisitorExportTest', 'VisitorReportLoyaltyTest', 'VisitorReferralTest', 'VisitorNewsTest', 'VisitorSecurityTest'], true);
+$last = static fn (string $f): int => (int) array_search(basename($f, '.php'), ['', 'VisitorPointsTest', 'VisitorRewardTest', 'VisitorStickerTest', 'VisitorMessageTest', 'VisitorReportTest', 'VisitorReportItemsTest', 'VisitorActivityTest', 'VisitorExportTest', 'VisitorReportLoyaltyTest', 'VisitorReferralTest', 'VisitorNewsTest', 'VisitorSecurityTest', 'VisitorBackupTest'], true);
 usort($files, static fn (string $a, string $b): int => [$last($a), $a] <=> [$last($b), $b]);
 foreach ($files as $file) {
     echo basename($file, '.php') . "\n";

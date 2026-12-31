@@ -18,4 +18,6 @@ Settings and secrets are set on the hosting, never in the repository. List each 
 
 ## Rolling back
 
+> **DineFlow, from 1 Jan 2027:** follow [BACKUP.md](BACKUP.md) for backups, upgrades and going back to a backup.
+
 - **[Confirmed / Approved]** **P8 (continued)** (approved by the Owner as Project Lead, 13 Nov 2026). Every deploy is tagged in git (`staging-YYYYMMDD-HHMM`). To roll back, upload the files from the previous tag. Migrations only add tables or columns while the café is live; a migration that changes or removes data is applied only after a database export, which is restored if the deploy is rolled back.

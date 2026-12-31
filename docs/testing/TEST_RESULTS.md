@@ -382,9 +382,138 @@ The parts of B and C ran in both browsers after the last change to the site. Aft
 | The browser part stopped three more times | Mistakes in the script, like waiting for a question that only the POS and kitchen ask before signing out | Corrected |
 | Several mistakes while writing the new checks in the suite | Wrong sample values, and a tablet's "last seen" time counted as a change | Corrected in the checks. No check of an earlier part was changed |
 
+## Part F: backup, restore and closing (1 Jan 2027)
+
+**A backup made while the café was busy was restored on a second server, and every table and report was the same.** No critical or high problem was found. The site itself wasn't changed: Part F adds a backup script, makes the upgrade script safer, and adds the written steps in [BACKUP.md](../BACKUP.md).
+
+Everything ran on this computer, on two throwaway database servers that are removed now. How to run it again: [TEST_PLAN.md](TEST_PLAN.md#backup-and-restore).
+
+### Backup and restore
+
+| What | Result |
+|---|---|
+| **A month's café,** with something in all 49 tables: 2,057 rows, 109 orders, 26 Nov to 1 Jan | Every row, every table's structure and next number, every report and the matching check were the same on the second server |
+| **Fifteen backups while orders came in** | Each was the café exactly as it was at one moment. 9 to 17 changes were saved during each backup, 4 to 7 of them before that moment |
+| **Used again after the restore** | The old passwords and the registered tablet still worked. An order was placed, prepared, paid and collected, and gave its points. By script, and once by hand in a real browser (TTO-0111) |
+| **Three backups during heavy use,** 16 people at once | Made in 2.7 to 4 seconds while 1,922 orders came in; no order failed. All three load, and the adding-up of the heavy use agrees, except for what happened after the backup's moment. In a second run with two backups, 3 orders were picked up without a payment that counts. Their payment had just been voided and was still to be paid again, so that is right too |
+| **The café after heavy use:** 1,922 orders, 29,282 rows | The same after a restore. 3.3 MB, made in 0.8 seconds, loaded and compared in 3.3 |
+
+### What a restore brings back by mistake
+
+First it was shown that each mistake really happens without the last steps: one deleted account was back, three emails went out twice, and one order number was given out twice. With the last steps:
+
+| What | Result |
+|---|---|
+| Accounts deleted after the backup | Deleted again. The name, email and number are in no table |
+| Emails that were waiting in the backup, but sent since | Emails are off, and the waiting ones are off the list. Also after switching emails on again, nothing went out twice |
+| Order numbers | The next one was TTO-0114, after TTO-0113 in the old database. Without the old database it was TTO-1110 |
+| Not in the plan, but found: emails that customers stopped, and team members and tablets that lost their access | Stopped and taken away again |
+| The last steps a second time | Change nothing. Once the restored site has taken an order, they are refused |
+
+### When things go wrong
+
+| What | Result |
+|---|---|
+| **A damaged backup,** 10 kinds: one letter changed, cut off, empty, a missing photo, no settings, no list | All noticed, by "check" and by "restore", while the new database was still empty |
+| **An upgrade that breaks halfway** | The café couldn't sell any more, and trying the upgrade again didn't help. After restoring the backup, every row, table and report from before was back, and it sold again |
+| **Mistakes in the command,** 8 kinds, like the wrong database or another `REFERRAL_KEY` | All refused with a reason. Nothing changed |
+| **Another `REFERRAL_KEY`** | Without this refusal, a friend who was rewarded, left and came back is rewarded a second time |
+| **No settings file,** which is how the site is closed during a restore | Pages say that something went wrong, and give nothing away |
+
+### The copy of `tto_local`
+
+It was at upgrade 0024. The copy went from 0024 to 0032 on the throwaway server without a problem. Every old row stayed the same: 10 orders, no customers. All 19 pages that were tried open, and the matching check finds nothing. Points, stickers, invitations and emails are off. `tto_local` itself was only read: its contents had the same check number before and after. The copy and its backup are deleted. The steps for the real one: [BACKUP.md](../BACKUP.md#your-own-local-database).
+
+### In real browsers
+
+Chrome 159.0.8154.113 and Edge 159.0.4402.78, all 15 parts, four groups side by side, each with its own throwaway café.
+
+| | Chrome | Edge |
+|---|---|---|
+| Full run | 281 of 282 passed | Run 1 broke off, everything else passed |
+| The part that went wrong, repeated | 36 times: 35 passed, 1 went wrong in the same way | 4 times: all 55 checks passed each time |
+
+**Two things went wrong now and then. Neither is fully explained,** and nothing was saved wrongly or twice:
+
+- **Edge, once: the counter tablet was back at the sign-in page** in the middle of Run 1. The cause is not known. It didn't happen in the 4 repeats, and not in about 4,200 page requests with a signed-in session on a busy computer.
+- **Chrome, 2 of 37 times (Edge 0 of 7): the kitchen screen needed more than 15 seconds** to show an item as started, after an answer that was lost on purpose. The item was saved, once. The likely cause is PHP's small test server, which now and then leaves a request without an answer for 20 seconds. The screen then waits 3 + 10 + 3 = 16 seconds, with its buttons off. It didn't happen while the requests were being recorded, so this isn't proven. The check now writes down what the kitchen shows when it goes wrong.
+
+Both need another look on the real hosting in Phase 11, which doesn't use that test server.
+
+### Code check and full suite
+
+- `php tests/lint.php`: 251 PHP files and 21 scripts, 0 with a mistake.
+- Full suite on the final code: **317 passed, 0 failed, 0 skipped,** in 15 shares side by side, 431 seconds.
+- The rehearsal on the final code: all parts passed.
+
+### Failures along the way
+
+| What happened | Cause | What was done |
+|---|---|---|
+| The rehearsal stopped several times while making its café or placing its order | Mistakes in the script, like a counter reward without a code, or a word for a state that doesn't exist | Corrected in the script |
+| "The last steps a second time change nothing" went wrong | The script wrote "emails are off" again, with a new time, though they were off already | It now writes only when emails were on |
+| A new customer after a restore: the last steps were refused with a message that didn't fit | The site had already taken an order. The refusal is right, the reason wasn't in the message | The message now says so, and this is a check of its own |
+| Three test photos stayed in the site's photo folder | Parts that ran at the same time put each other's photo back | Removed. The last part that runs now cleans up after all of them, and the checks in the suite use a folder of their own |
+| A photo that is replaced during a backup could have stopped it, or been left out | Found while running several parts at once | Photos are now copied before and after the database, and one that is gone meanwhile is no mistake |
+| A repeat of the browser checks in Edge broke off twice | It was started while an earlier one still used the same café | Those runs don't count. Repeated with its own café: passed |
+
+## The acceptance list
+
+Section 15 of the master plan, line by line, with the numbers of the [test plan](TEST_PLAN.md). The checks behind each line are named there. "Passed" means on this computer, with made-up data.
+
+| # | Line | Result |
+|---|---|---|
+| C1 | Customer can register and sign in | **Passed.** A real email arriving: Phase 11 |
+| C2 | Customer can browse the catalog | **Passed** |
+| C3 | Customer can submit an order with validated totals | **Passed,** also with a bad connection |
+| C4 | Customer can view order history and status | **Passed** |
+| C5 | Customer can view points and every points row | **Passed.** Points are switched off |
+| C6 | Customer can join and follow sticker campaigns | **Passed.** The campaign is switched off |
+| C7 | Customer can use a reward once | **Passed,** also with 16 people at once |
+| C8 | Customer can invite a friend, without misuse | **Passed.** Invitations are switched off |
+| P1 | Staff can sign in on a registered tablet | **Passed** |
+| P2 | Staff can create an in-store order | **Passed** |
+| P3 | A customer's account can be added | **Passed** |
+| P4 | The server checks price, availability, discount and rewards | **Passed** |
+| P5 | Payment state is recorded correctly | **Passed** |
+| P6 | Receipt can be displayed and printed | **Passed in part.** Shown, and right in the print preview. No real printer was used |
+| P7 | Refunds and voids are recorded | **Passed** |
+| K1 | New orders reach the kitchen | **Passed** |
+| K2 | Kitchen can update item statuses | **Passed** |
+| K3 | An order is ready only when all its items are | **Passed** |
+| K4 | POS and customer see the change | **Passed.** The customer's page can be half a second later than 10 seconds |
+| K5 | Several people at once and old screens are handled safely | **Passed** |
+| A1 | Manager can manage the menu and availability | **Passed** |
+| A2 | Owner or manager can set points and campaigns | **Passed** |
+| A3 | Roles and tablets can be managed | **Passed** |
+| A4 | Sales figures match the payments | **Passed,** also after heavy use and after a restore |
+| A5 | Refunds and discounts are reported separately | **Passed** |
+| A6 | Activity records can be searched | **Passed** |
+| S1 | Works well on a phone | **Passed in part.** In phone sizes in Chrome and Edge. A real phone: Phase 11 |
+| S2 | POS and kitchen fit a tablet | **Passed in part.** In tablet sizes in Chrome and Edge. A real tablet: Phase 11 |
+| S3 | Safe sign-in, and permissions checked on the server | **Passed.** On Hostinger, and by someone independent: still to do |
+| S4 | Orders, payments and rewards count once | **Passed** |
+| S5 | Backup and restore written down and tested | **Passed** in this part: [BACKUP.md](../BACKUP.md). On Hostinger: Phase 11 |
+| S6 | Works on the verified hosting | **Not done.** Nothing is deployed in Phase 10. Phase 11 |
+| S7 | No secrets committed | **Passed** |
+| S8 | Tests, build and code check pass | **Passed.** There is no build step |
+| S9 | Clearly labeled as a fictional café | **Passed in part.** Customer pages and downloads are. The POS, kitchen, order slip and team pages aren't: [for the Owner](#for-the-owner) |
+
+**30 of 35 lines passed, 4 in part, 1 can only be done in Phase 11.**
+
 ## Known problems
 
-No critical problem was found in Parts A to E, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Part F are still open. V4 can only be finished on Hostinger ([steps](SECURITY_CHECKLIST.md#v4-which-address-does-the-site-see)).
+**No critical or high problem is known to be open** after Parts A to F. What is still open:
+
+| Level | What | Where |
+|---|---|---|
+| Medium | Two limits on the café's own Wi-Fi. They are approved rules, so they wait for the Owner | [For the Owner](#for-the-owner) |
+| Medium | When the old database is lost completely, nobody knows who deleted their account or stopped emails after the last backup. With a daily backup that is at most one day | [BACKUP.md](../BACKUP.md#when-the-old-database-cant-be-read-any-more) |
+| Low | The small points about screens, words, limits and labels | [For the Owner](#for-the-owner) |
+| Low | Three reports over a whole year take 2.5 to 2.9 seconds. Accepted with Phase 9 | [Part D](#speed-with-a-year-of-orders) |
+| Low | With more than 16 people who do things without a pause, a save can fail now and then. No café comes near it | [Part D](#the-breaking-point) |
+| Not known | Once in the browser checks, a counter tablet was suddenly signed out. Twice, the kitchen screen was slow after a lost answer. Nothing was saved wrongly. The causes aren't proven, so check both again in Phase 11 | [Part F](#in-real-browsers-1) |
+| Not known | V4, and everything else on Hostinger | [Can't be checked here](#what-cant-be-checked-here) |
 
 ## For the Owner
 
@@ -396,6 +525,8 @@ No critical problem was found in Parts A to E, and no high one is open. The prob
 | Low | The customer's order page asks every 10 seconds, so it can be half a second later than the 10 seconds in the plan. The team's screens agree within 6 | Leave it. Asking more often is a change of an approved rule |
 | Low | When the earliest pickup time passes while someone fills in the order form, the site refuses the order and says "Choose a pickup time from the list", not why. In Part D this happened to 6 of 80 online orders in two busy hours. Their basket and name stay, and sending it again works | Words like "That pickup time has passed. Choose another one." Or let a time count for a few minutes longer, but that changes the approved 15-minute rule. Not built: found in Part C and still undecided |
 | Low | When a team member signs in, the site tidies up old details. In very heavy use that can be broken off. It is then done at the next sign-in, without a message | Leave it. In a normal busy hour it didn't happen |
+| Medium | From Part F: a deleted account stays in backups for up to 14 days, and can come back if the old database is lost. The privacy page doesn't say so yet | One sentence in the privacy wording, which is still a draft. The wording is yours |
+| Low | From Part F, from reading the code: after a restore, a reminder email that was sent after the backup can be sent once more when emails are switched on again | Leave it. Emails stay off after a restore until someone switches them on |
 | Low | Five small points about screens, like the 36 px reasons on the orders screen | [LAYOUT_EVIDENCE.md](LAYOUT_EVIDENCE.md#for-the-owner) |
 
 ## What can't be checked here
@@ -407,7 +538,7 @@ From the approved plan. Phase 11 starts with this list.
 | **A real phone and tablet:** touch, sound with the silent switch, sleep, the keyboard over the page, adding to the home screen | None is connected. A browser in phone size isn't a phone | Phase 11, with the Owner's own devices (question 3) |
 | **A real iPhone** | The best substitute is a browser with the same kind of engine (question 2). It isn't the same | Phase 11 |
 | **Real emails:** arriving, spam, looks in mail programs | No emails may be sent, and no mailbox is chosen | Phase 11, after question 9 of Phase 8 |
-| **Hostinger:** speed, its own database settings, the CDN, V4, the rules in `.htaccess`, how long `/sw.js` is kept, photo folders, its backups | The site isn't there, and nothing may be deployed | Phase 11, on a separate test address and database |
+| **Hostinger:** speed, its own database settings, the CDN, V4, the rules in `.htaccess`, how long `/sw.js` is kept, photo folders, its backups, and the steps of [BACKUP.md](../BACKUP.md#for-phase-11) | The site isn't there, and nothing may be deployed | Phase 11, on a separate test address and database |
 | **A real receipt printer,** and paper | None here | Before real use |
 | **A screen reader used by someone who needs one** | Automatic checks find only part of the problems | Before real use |
 | **Excel set to use semicolons,** and other spreadsheet programs | Not installed or set here | Before real use, if the café needs it |
