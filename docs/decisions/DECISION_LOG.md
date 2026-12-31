@@ -199,3 +199,7 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 31 Dec 2026: Phase 10 Part C approved
 
 "Approve Part C", by the Owner in chat. **[Confirmed / Approved]** The checks for bad connections and several people at once, and the fixes they led to, are approved, with the [result](../phases/PHASE-10.md#result-of-part-c). The items under "Not checked" there stay open. Not decided: the three small points from Part C in the [results](../testing/TEST_RESULTS.md#for-the-owner), and what was already open after Part B. Parts D to F are not built.
+
+## 31 Dec 2026: Phase 10 Part D approved
+
+"Approve Part D", by the Owner in chat. **[Confirmed / Approved]** The script for heavy use, the adding up, and the three fixes they led to are approved, with the [result](../phases/PHASE-10.md#result-of-part-d). The items under "Not checked" there stay open. Not decided: the words when a pickup time has passed and the tidying up at sign-in, both in the [results](../testing/TEST_RESULTS.md#for-the-owner), and what was already open after Part C. The Owner's virus scanner exception for `tests/load.php` stays until Phase 10 is finished. Parts E and F are not built.

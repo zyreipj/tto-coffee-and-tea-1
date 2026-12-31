@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d).
 
 ## Objective
 
@@ -274,7 +274,7 @@ Built, tested locally and committed on `dineflow` (`09f7540`). **[Confirmed / Ap
 
 ## Result of Part D
 
-Built, tested locally and committed on `dineflow`. Waiting for the Owner's approval. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-d-heavy-use-payments-and-points-31-dec-2026).
+Built, tested locally and committed on `dineflow` (`56643bb`, `80629b6`). **[Confirmed / Approved]** by the Owner on 31 Dec 2026. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-d-heavy-use-payments-and-points-31-dec-2026).
 
 ### What was built
 
