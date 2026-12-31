@@ -37,7 +37,7 @@ Checked in the code, the tests and the earlier results on 27 Dec 2026. "From rea
 | Notice on the POS | From reading the code: "no connection" depends on what the browser says. Wi-Fi that is on but has no internet may not count |
 | Lost answers | Not tried in a browser: the order is saved, but the customer never sees the answer and sends it again |
 | Several staff at once | Tested with two processes, or with scripts without screens. The scripts for heavy use weren't kept |
-| **Database error 1467** on saving orders in very heavy use | 3 of 2,337 orders failed in one test, 11 in another with an earlier version, none in a third. Nothing was half saved, and trying again worked. It is older than Phase 8. The cause isn't known |
+| **Database error 1467** on saving orders in very heavy use | 3 of 2,337 orders failed in one test, 11 in another with an earlier version, none in a third. Nothing was half saved, and trying again worked. It is older than Phase 8. The cause isn't known. **Found and fixed in Part D** |
 | **`/sw.js`,** the helper that shows the offline page | It didn't register in the built-in browser in Phase 6. The page hides the error, so the cause isn't known |
 | Limits for each address | From reading the code: 5 online orders in 10 minutes for one address. **Customers on the café's own Wi-Fi share one address,** so the sixth order there would have to wait |
 | **V4: the visitor's address** | The site uses only the address the server gives it. If Hostinger gives the CDN's address, all visitors share one limit |
@@ -271,6 +271,15 @@ Built, tested locally and committed on `dineflow` (`09f7540`). **[Confirmed / Ap
 - **Real Wi-Fi, a real phone and a real tablet.** The bad connection and the sleeping tablet were imitated on one computer.
 - **Firefox and WebKit.** Still waiting for the Owner, as in Part B.
 - **Heavy use.** That is Part D.
+
+## Result of Part D so far
+
+**Not finished.** Error 1467 and the speed with a year of orders are done (31 Dec 2026). The heavy use, adding everything up afterwards, the busy hour and the breaking point aren't. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-d-heavy-use-payments-and-points-31-dec-2026-not-finished).
+
+- **Error 1467 is found and fixed.** It came when two new customers placed their first order at the same moment. Nothing was ever half saved. A new check fails on the old code and passed three times on the new.
+- **Speed:** every page that customers and the team use daily opens within 0.1 seconds with a year of orders. Three full-year reports take 2.5 to 2.9 seconds, as the Owner accepted in Phase 9.
+- **Code check and full suite:** 246 PHP files and 20 scripts without a mistake, and 298 passed, 0 failed, 0 skipped (297 checks before). No page, script or database change, so the browser checks weren't run again.
+- **What stopped:** the virus scanner on this computer removed `tests/load.php`, probably because it starts many copies of itself. The Owner chooses how to go on.
 
 ## How each task of the master plan is checked
 

@@ -195,9 +195,70 @@ Before Part C, the orders screen needed 20.3 seconds after a cut of 5 minutes. T
 | One page was measured 980 px wide, once, in Chrome | Probably measured before the phone size was set. It didn't happen in the complete repeat | Part run again: 12 of 12 |
 | A sign-in page came too late, once, in Edge | The computer was too busy | Part run again |
 
+## Part D: heavy use, payments and points (31 Dec 2026, not finished)
+
+Error 1467 is found and fixed, and the speed with a year of orders is measured. **Still to do:** the heavy use, adding everything up afterwards, the busy hour and the breaking point (see [What stopped](#what-stopped)). Measured on a separate throwaway database server.
+
+### Error 1467
+
+**The cause:** the first order of two new customers at the same moment. The first order makes the customer's points account.
+
+1. Both look for an account that isn't there yet. The database then locks the place where new accounts come, for both.
+2. One takes the table's next free number and waits for the other's place. The other waits for the number. Neither can go on, so the database stops one of them.
+3. Because that one was waiting for a number, the database calls it 1467 and not 1213. The site tries again after 1213, but not after 1467.
+
+The first suspicion was right. It has nothing to do with how busy the café is in total, only with new customers at the same moment.
+
+| Test | Result |
+|---|---|
+| The site's old statements, two at the same moment, on separate test tables | 1467 in 20 of 20 rounds. The failed one had saved nothing, and the database had already undone it |
+| The same with an ordinary new row | 1213 in 20 of 20 rounds, the kind the site tries again |
+| New check in the suite, on the old code | Failed: the second order waits for the first |
+| New check, with only one half of the fix | Failed both times: once on the waiting, once with "expected 1213, got 1467" |
+| New check, with the whole fix | Passed 3 of 3, and again in the full suite |
+
+**The fix,** in two halves:
+
+- **The points account is made just before the order is saved,** in a step of its own. New customers no longer wait for each other.
+- **Elsewhere** (a correction, a sticker card, an invitation) it is made with an ordinary new row. If two still collide, the site tries again by itself.
+
+No rule, screen or database change. The new check is "FIRST ORDERS AT THE SAME MOMENT" in `tests/VisitorPointsTest.php`.
+
+**Code check and full suite:** 246 PHP files and 20 scripts, 0 with a mistake. 298 passed, 0 failed, 0 skipped, in 15 shares in 5 minutes.
+
+### Speed with a year of orders
+
+36,500 orders (100 a day, 302 customers) made one after another by the site's own code, with 36,172 payments, 1,369 refunds and 169,413 activity records. Each page was opened six times in the site's code, without a browser or network. The first time isn't counted, and the table shows the slowest of the other five.
+
+| Page | Time |
+|---|---|
+| Menu, order, account, points, messages and invitation pages | At most 0.06 s |
+| Orders screen, POS and kitchen, with what they ask every few seconds | At most 0.08 s |
+| Payments, daily summary and activity: a day of 100 orders, or a search in the year | At most 0.06 s |
+| Every report for a month | At most 0.4 s |
+| Items and groups, and discounts and loyalty, for a year | 0.4 and 0.6 s |
+| **Overview, sales report and preparation times, for a year** | **2.5, 2.5 and 2.9 s** |
+
+**Three full-year reports take longer than 2 seconds,** as in Phase 9. The Owner knew this when approving Phase 9 and asked for no change, so nothing was changed. The downloads weren't timed again; their code is the same as in Phase 9.
+
+**Added up over the whole year:** the matching check reports nothing, all reports give the same totals, and no points balance or sticker card differs from its rows. Saving an order stayed equally fast from the first to the last. These orders were made one at a time, so this says nothing about heavy use.
+
+### What stopped
+
+The virus scanner on this computer (AVG) removed `tests/load.php` during its first run and put it in quarantine, as "IDP.Generic". That name means that the behaviour looked suspicious, not that a known virus was found. The script starts many copies of itself to imitate a busy café, which is the probable reason. Nothing in the scanner was changed, and nothing was taken out of quarantine. The script waits for the Owner's choice.
+
+### Failures along the way
+
+| What happened | Cause | What was done |
+|---|---|---|
+| First fix: the points account was made when a customer registers. Full suite: 297 passed, 1 failed ("REMINDERS") | It changed what the site keeps for customers who never collected points | Taken out. The account is now made just before the first order. The check was not changed |
+| The new check failed on correct code | It deleted accounts to imitate customers from before. The database still counts a deleted row for a while | It now adds customers who never had an account |
+| After the second fix, the new check no longer noticed the old statement | Orders don't use that path any more | It now tests it with two corrections of points |
+| The Payments page was first timed on a day without payments | It shows one day or a search, not a period | Timed again on a day with 100 orders, and with searches |
+
 ## Known problems
 
-No critical problem was found in Parts A, B and C, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts D to F are still open.
+No critical problem was found in Parts A, B and C, nor in what is done of Part D, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts D to F are still open.
 
 ## For the Owner
 

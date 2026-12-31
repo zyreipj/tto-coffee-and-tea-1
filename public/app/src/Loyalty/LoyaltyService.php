@@ -57,14 +57,37 @@ final class LoyaltyService
         Referrals::lock($pdo, self::lockAccount($pdo, $customerId), $orderId, substr((string) $o['created_at'], 0, 10));
     }
 
-    /** The customer's points account, locked, and made when it's the first time. @return array<string,mixed>|null null when the customer account is gone */
+    /**
+     * Makes the points account of a customer who has none yet, before the transaction of their order. Inside it, looking for
+     * the missing row locks the place where every new account comes, so new customers ordering at the same moment got stuck.
+     */
+    public static function makeAccount(int $customerId): void
+    {
+        $s = Db::pdo()->prepare('SELECT 1 FROM loyalty_accounts WHERE customer_id = ?');
+        $s->execute([$customerId]);
+        if ($s->fetchColumn() === false) { // IGNORE: made meanwhile, or the customer is gone, which lockAccount() reports
+            Db::pdo()->prepare('INSERT IGNORE INTO loyalty_accounts (customer_id) VALUES (?)')->execute([$customerId]);
+        }
+    }
+
+    /**
+     * The customer's points account, locked, and made when it's the first time. Not with INSERT ... SELECT: that holds the
+     * table's next number, and two new accounts at the same moment then ended in error 1467, which isn't tried again. Like
+     * this it is an ordinary deadlock (1213), which is.
+     * @return array<string,mixed>|null null when the customer account is gone
+     */
     public static function lockAccount(\PDO $pdo, int $customerId): ?array
     {
         $s = $pdo->prepare('SELECT * FROM loyalty_accounts WHERE customer_id = ? FOR UPDATE');
         $s->execute([$customerId]);
         $a = $s->fetch();
         if (!$a) {
-            $pdo->prepare('INSERT INTO loyalty_accounts (customer_id) SELECT id FROM customers WHERE id = ? ON DUPLICATE KEY UPDATE loyalty_accounts.customer_id = loyalty_accounts.customer_id')->execute([$customerId]);
+            $there = $pdo->prepare('SELECT id FROM customers WHERE id = ? LOCK IN SHARE MODE');
+            $there->execute([$customerId]);
+            if ($there->fetchColumn() === false) {
+                return null;
+            }
+            $pdo->prepare('INSERT INTO loyalty_accounts (customer_id) VALUES (?)')->execute([$customerId]);
             $s->execute([$customerId]);
             $a = $s->fetch();
         }

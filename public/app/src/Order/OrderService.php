@@ -98,7 +98,10 @@ final class OrderService
             return $done(Orders::findByKey($key), true, null, [], $priced);
         };
         try {
-            return self::retryOnce(static fn (): array => Db::tx($save));
+            return self::retryOnce(static function () use ($customerId, $save): array {
+                $customerId === null || LoyaltyService::makeAccount($customerId);
+                return Db::tx($save);
+            });
         } catch (\PDOException $e) {
             // Two submits racing with the same key: the other one won; show its order.
             if ($e->getCode() === '23000' && ($existing = Orders::findByKey($key))) {

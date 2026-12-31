@@ -541,3 +541,51 @@ check('POINTS AT THE SAME MOMENT: pickup against a refund, a deletion or another
     same([['closed', -9], []], [pointRows()[array_key_last(pointRows())], LoyaltyService::mismatches()]);
     Clock::fix(null);
 });
+
+check('FIRST ORDERS AT THE SAME MOMENT: new customers don\'t wait for each other, and never end in database error 1467', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    [$me, $ana] = pointsSession();
+    $bea = pointsCustomer('bea@example.test');
+    $order = static fn (int $customer): array => OrderService::place(linesNow([['Butter Croissant', 2]]), ['name' => 'Bea', 'phone' => '0917 123 4567', 'note' => '', 'pickup' => '2026-12-01 10:30'], aKey(), $customer);
+    // Ana's first order is being saved. Bea's goes through meanwhile, on a connection that waits one second at most.
+    $a = Db::pdo();
+    $a->beginTransaction();
+    same(true, $order($ana)['created']);
+    Db::reset();
+    Db::pdo()->exec('SET innodb_lock_wait_timeout = 1');
+    try {
+        same(true, $order($bea)['created'], "Bea's order doesn't wait for Ana's");
+    } finally {
+        $a->rollBack();
+        Db::reset();
+    }
+    // The same for two corrections of customers without a points account. Each now holds what the other needs: the
+    // database stops one of them, and it must say so with 1213, which is tried again. It said 1467 before, which wasn't.
+    $pdo = Db::pdo();
+    $old = array_map(static function (string $email) use ($pdo): int {
+        $pdo->prepare("INSERT INTO customers (name, email, password_hash, marketing_changed_at) VALUES ('Cy', ?, 'x', NOW())")->execute([$email]); // never had a row: a deleted one still counts for the locks
+        return (int) $pdo->lastInsertId();
+    }, ['cy@example.test', 'dee@example.test']);
+    $pdo->beginTransaction();
+    $pdo->query("SELECT * FROM loyalty_accounts WHERE customer_id = $old[0] FOR UPDATE")->fetchAll();
+    $wait = workElsewhere(['correct' => $old[1], 'points' => 20, 'key' => aKey(), 'user' => $me]);
+    try {
+        LoyaltyService::lockAccount($pdo, $old[0]);
+        $pdo->commit();
+    } catch (PDOException $e) {
+        $pdo->inTransaction() && $pdo->rollBack();
+        same(1213, $e->errorInfo[1], 'what the database says');
+    }
+    same(true, $wait()['ok'], 'the other correction is saved');
+    same(20, LoyaltyService::balance($old[1])['balance']);
+    same([], LoyaltyService::mismatches());
+    Clock::fix(null);
+});
+
+/** @param list<array{0:string, 1:int}> $items name and quantity @return array<string,array<string,mixed>> like Cart::lines() */
+function linesNow(array $items): array
+{
+    return array_column(array_map(static fn (array $i): array => ['key' => sha1($i[0]), 'line' => ['product_id' => pid($i[0]), 'temperature' => null, 'extra_ids' => [], 'quantity' => $i[1], 'note' => '']], $items), 'line', 'key');
+}
