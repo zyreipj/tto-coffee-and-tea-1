@@ -2,7 +2,7 @@
  * T'TO in a real browser (docs/testing/TEST_PLAN.md):  node tests/browser/run.mjs [part] [part] ...
  * Without a name it does all of them. Screens: runs (three complete runs), pages (every page at every size), hard
  * (difficult content), keys (only the keyboard) and paper (the order slip). Bad connections and several people at once:
- * slow, cut, stuck, lost, twice, old, asleep, many and offline, see bad.mjs. "open" checks nothing: it fills the café and
+ * slow, cut, stuck, lost, twice, old, asleep, many and offline, see bad.mjs. Security: safe. "open" checks nothing: it fills the café and
  * keeps the site running until Ctrl+C, to look around by hand.
  *
  *   --browser=chrome,edge        which installed browsers, one after the other (both, unless given)
@@ -24,7 +24,7 @@ import * as parts from './parts.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const options = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const names = ['runs', 'pages', 'hard', 'keys', 'paper', 'slow', 'cut', 'stuck', 'lost', 'twice', 'old', 'asleep', 'many', 'offline'];
+const names = ['runs', 'pages', 'hard', 'keys', 'paper', 'slow', 'cut', 'stuck', 'lost', 'twice', 'old', 'asleep', 'many', 'offline', 'safe'];
 const stop = (why) => { console.error(why); process.exit(1); };
 
 const unknown = wanted.find((w) => !names.includes(w) && w !== 'open');
@@ -35,6 +35,8 @@ let site;
 try { site = onlyHere(options.site || 'http://127.0.0.1:8123'); } catch (e) { stop(e.message); }
 const now = new Date();
 if (now.getHours() === 23) stop('Start again after midnight: the day changes during the checks, and the daily summary with it.');
+const past = ['pages', 'hard', 'paper', 'safe']; // their café has orders of up to 50 minutes ago, which must be today
+if (now.getHours() === 0 && now.getMinutes() < 51 && (!wanted.length || wanted.some((w) => past.includes(w)))) stop(`Start ${past.join(', ')} again after 0:51: their café needs orders from up to 50 minutes ago, and just after midnight it was closed then.`);
 
 const env = { ...process.env, BROWSER_SITE: site.origin };
 /** Asks cafe.php, which refuses the site's own database. */
@@ -78,7 +80,10 @@ const front = http.createServer((req, res) => {
         r.on('end', () => {
           done();
           if (res.headersSent) return;
-          const all = Buffer.concat(parts), head = r.rawHeaders.filter((_, i, h) => !/^(connection|host|content-length|transfer-encoding)$/i.test(h[i - (i % 2)]));
+          const all = Buffer.concat(parts);
+          // About 1 in 400 pages comes from PHP's test server without its text. Asked again, unless something may have been saved.
+          if (!all.length && ![204, 303, 304].includes(r.statusCode) && (req.method === 'GET' || r.statusCode === 403) && tries++ < 3) { queue.push(send); next(); return; }
+          const head = r.rawHeaders.filter((_, i, h) => !/^(connection|host|content-length|transfer-encoding)$/i.test(h[i - (i % 2)]));
           if (r.statusCode !== 304 && r.statusCode !== 204) head.push('Content-Length', String(all.length));
           res.writeHead(r.statusCode, head);
           res.end(all);

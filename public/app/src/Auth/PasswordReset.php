@@ -24,12 +24,18 @@ final class PasswordReset
     public const MAX_PER_EMAIL_HOUR = 3;
     public const MAX_PER_IP_HOUR = 10;
 
+    /** Requests are kept for a day. Also runs when a team member signs in. */
+    public static function removeOld(): void
+    {
+        Db::pdo()->exec('DELETE FROM password_resets WHERE created_at < NOW() - INTERVAL 1 DAY');
+    }
+
     /** Records the request and emails a link when the email is an active owner's and the limits allow. */
     public static function request(string $email, string $ip): void
     {
         $email = Users::normaliseEmail($email);
         $pdo = Db::pdo();
-        $pdo->exec('DELETE FROM password_resets WHERE created_at < NOW() - INTERVAL 1 DAY');
+        self::removeOld();
 
         $s = $pdo->prepare(
             'SELECT SUM(email = ?) AS by_email, SUM(ip = ?) AS by_ip

@@ -56,7 +56,7 @@ final class Requests
     public static function decline(int $paymentId, int $userId): array
     {
         return Db::tx(static function (\PDO $pdo) use ($paymentId, $userId): array {
-            if (!self::close($pdo, $paymentId, 'declined', $userId)) {
+            if (Payments::find($paymentId) === null || !self::close($pdo, $paymentId, 'declined', $userId)) { // find() knows only this café's payments
                 return ['ok' => false, 'message' => 'That request was already answered.'];
             }
             Audit::recordAs('team', $userId, 'payment.request_declined', 'payment', $paymentId);

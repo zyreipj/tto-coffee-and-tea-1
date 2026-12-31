@@ -23,13 +23,19 @@ final class EmailLinks
     public const MAX_PER_EMAIL_HOUR = 3;
     public const MAX_PER_IP_HOUR = 20;
 
+    /** Email addresses that were typed to sign in or to ask for a link are kept for a day. Also runs when a team member signs in, because the next customer may come much later. */
+    public static function removeOld(): void
+    {
+        Db::pdo()->exec('DELETE FROM customer_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
+        Db::pdo()->exec('DELETE FROM customer_links WHERE created_at < NOW() - INTERVAL 1 DAY');
+    }
+
     /** @param 'register'|'reset' $purpose @param ?string $code an invitation code, kept with the link because that often opens in another browser */
     public static function request(string $purpose, string $email, string $ip, ?string $code = null): void
     {
         $email = Users::normaliseEmail($email);
         $pdo = Db::pdo();
-        $pdo->exec('DELETE FROM customer_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
-        $pdo->exec('DELETE FROM customer_links WHERE created_at < NOW() - INTERVAL 1 DAY');
+        self::removeOld();
         $s = $pdo->prepare("SELECT COALESCE(SUM(email = ?), 0) AS by_email, COALESCE(SUM(ip = ?), 0) AS by_ip FROM customer_attempts WHERE kind = 'link' AND attempted_at >= NOW() - INTERVAL 1 HOUR");
         $s->execute([$email, $ip]);
         $n = $s->fetch();

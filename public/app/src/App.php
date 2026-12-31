@@ -68,7 +68,9 @@ final class App
             $res = ($match['handler'])($req, $match['params'] ?? []);
             return $res instanceof Response ? $res : Response::html((string) $res);
         } catch (\Throwable $e) {
-            error_log('[tto] ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            // The database repeats what was typed, like an email address. That stays out of the log.
+            $said = preg_replace("/(Duplicate entry|value:?) '.*' for /sU", '$1 (left out) for ', $e->getMessage()) ?? '';
+            error_log('[tto] ' . $e::class . ': ' . $said . ' in ' . $e->getFile() . ':' . $e->getLine());
             return self::serverError($e);
         }
     }

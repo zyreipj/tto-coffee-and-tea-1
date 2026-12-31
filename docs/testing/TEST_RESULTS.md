@@ -328,14 +328,69 @@ AVG removed `tests/load.php` during its first run and put it in quarantine, as "
 | After planting mistakes, the script stopped at the site's matching check | Two rewards on one order, which the real database doesn't allow | One check that stops no longer hides the others |
 | The Payments page was first timed on a day without payments | It shows one day or a search, not a period | Timed again on a day with 100 orders, and with searches |
 
+## Part E: security (31 Dec 2026 and 1 Jan 2027)
+
+**No critical or high problem was found in the site.** Seven smaller ones were fixed, each with a check. One of the fixes was wrong at first and would have broken picking up orders; the full suite caught it before anything was committed.
+
+Every line, with its evidence: [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md). It is a careful check by the same builder, not an independent security test. Everything ran on this computer, with a separate throwaway database server.
+
+### What was tried
+
+| What | How much | Result |
+|---|---|---|
+| Strange input in every field of every form | 4,365 requests to 77 addresses | About 85 error pages before the fix, 0 after |
+| Strange addresses and words after the question mark | 4,376 requests, and 35,900 in an earlier, longer run | No error |
+| Scripts saved in every place that holds typed text | 31 places, 522 pages, six kinds of visitor | Always only words. Two places are never shown |
+| Every protected address for six kinds of visitor, in a real browser | 594 answers in each browser | As in the approved table |
+| Every form without its code, as the signed-in owner | 77 addresses | All refused |
+| Each change by the team leaves a record | 35 addresses | All do |
+| Personal details after their time | 22 places, then every text column of every table | Nothing left |
+| Files that pretend to be a photo | 11 kinds | All refused |
+| Queries made of pieces | 104 of 363, read one by one | None contains typed text |
+| The whole Git history | 1,871 objects | No secret |
+
+### Do the checks notice a mistake?
+
+Thirteen mistakes were put into copies of the site, never into the site itself. **Ten were noticed at once:** an unescaped phone number, a query with typed text in it, missing tidying, a believed made-up address, a missing record, a photo that isn't checked, the same session number after signing in, a readable tablet cookie, pages that the browser keeps, and scripts allowed in pages.
+
+**One slipped past the new browser check:** a page that asks for the wrong permission. The check took its expectation from the same list as the site. The suite noticed that case, but wouldn't have noticed every mix-up between the owner's and the manager's pages. So there is now a fixed list of all 145 addresses, "WHO MAY OPEN WHAT". It noticed the last two mistakes: an owner's page that the manager could open, and one that was public.
+
+### In real browsers
+
+Chrome 159.0.8154.113 and Edge 159.0.4402.78, each part with its own throwaway café.
+
+| Part | Chrome | Edge |
+|---|---|---|
+| New: security (`safe`), run twice in each browser | 26 of 26, twice | 26 of 26, twice |
+| Part C again: bad connections and several people at once | 157 of 157 | 157 of 157 |
+| Part B again: complete runs, pages, difficult content, keyboard, slip | 99 of 99 | 99 of 99 |
+
+The parts of B and C ran in both browsers after the last change to the site. After that, the script of the browser checks itself changed once (see below), so each of them ran once more, in one of the two browsers: 256 of 256.
+
+### Code check and full suite
+
+248 PHP files and 21 scripts, 0 with a mistake. **313 passed, 0 failed, 0 skipped,** in 15 shares in about 6.5 minutes. It was 299 before this part.
+
+### Failures along the way
+
+| What happened | Cause | What was done |
+|---|---|---|
+| **First full suite: 301 passed, 11 failed** | A mistake in one of the fixes. An order's status is read a second time after a refused change, and that second question wasn't changed with the first. "Picked up" for an unpaid order would have ended in an error page | Corrected. The next full suite had 312 passed, 0 failed. The checks weren't changed |
+| The new browser part couldn't start just before and just after midnight | Its test café has orders from up to 50 minutes ago, and at that time the café was closed | It now says so and refuses before 0:51, like `pages`, `hard` and `paper`. Run after that |
+| The browser part stopped at the menu | Its own earlier requests as the owner had also paused online orders | It now starts with a fresh café after those |
+| First real run of the browser part: one of 26 went wrong in Edge, and in Chrome it stopped before the end | Edge: a refused page came without its text. PHP's small test server sends about 1 in 400 pages empty (16 of 6,000 in a separate test), with the right status. The page was refused as it should be. Chrome: the script went on before the server had saved the item in the basket | The go-between of the browser checks asks again for an empty page, and the script waits for the answer. Then 4 of 4 runs passed |
+| The browser part stopped three more times | Mistakes in the script, like waiting for a question that only the POS and kitchen ask before signing out | Corrected |
+| Several mistakes while writing the new checks in the suite | Wrong sample values, and a tablet's "last seen" time counted as a change | Corrected in the checks. No check of an earlier part was changed |
+
 ## Known problems
 
-No critical problem was found in Parts A to D, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts E and F are still open.
+No critical problem was found in Parts A to E, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Part F are still open. V4 can only be finished on Hostinger ([steps](SECURITY_CHECKLIST.md#v4-which-address-does-the-site-see)).
 
 ## For the Owner
 
 | Level | What | Suggestion |
 |---|---|---|
+| Medium | From Part E: two limits on the café's own Wi-Fi. The sixth online order in 10 minutes has to wait, and a guest can lock team sign-in for 15 minutes | [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md#for-the-owner), with six low points |
 | Low | Only customer pages say "Concept project / demonstration business". The POS, the kitchen screen, the order slip and the team pages don't. The acceptance checklist asks for a clear label (S9) | One small line on these pages. It changes the look, so it needs your yes. Not built in Part B |
 | Low | A browser remembers what is typed in fields. On a shared tablet, a customer's email or number can appear as a suggestion | On the café's own tablets, turn off "Save and fill addresses" and saving passwords in the browser. For the setup list of Phase 11 |
 | Low | The customer's order page asks every 10 seconds, so it can be half a second later than the 10 seconds in the plan. The team's screens agree within 6 | Leave it. Asking more often is a change of an approved rule |

@@ -122,8 +122,8 @@ final class OrderService
      */
     public static function changeStatus(int $orderId, string $from, string $to, string $actorType, ?int $actorId, string $source, string $reason = '', ?int $version = null): array
     {
-        $s = Db::pdo()->prepare('SELECT order_number, status FROM orders WHERE id = ?');
-        $s->execute([$orderId]);
+        $s = Db::pdo()->prepare('SELECT order_number, status FROM orders WHERE id = ? AND branch_id = ?');
+        $s->execute([$orderId, Branch::currentId()]);
         $o = $s->fetch();
         if (!$o) {
             return ['ok' => false, 'message' => 'That order no longer exists.', 'status' => null];
@@ -173,7 +173,7 @@ final class OrderService
             return true;
         }));
         if (!$changed) {
-            $s->execute([$orderId]);
+            $s->execute([$orderId, Branch::currentId()]);
             $now = (string) $s->fetch()['status'];
             if ($now === $from) {
                 return ['ok' => false, 'message' => $to === 'picked_up' ? "$number isn't paid yet. Take the payment on the POS first." : "$number is paid, so it can't be cancelled.", 'status' => $now];

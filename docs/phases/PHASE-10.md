@@ -1,6 +1,6 @@
 # Phase 10: Quality, security, and tablet and phone testing
 
-Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d).
+Plan written 27 Dec 2026. **[Confirmed / Approved]** by the Owner on 27 Dec 2026, with all seven suggested answers. **Part A is built, tested locally and approved:** see [Result of Part A](#result-of-part-a). **Part B is built, tested locally and approved:** see [Result of Part B](#result-of-part-b). **Part C is built, tested locally and approved:** see [Result of Part C](#result-of-part-c). **Part D is built, tested locally and approved:** see [Result of Part D](#result-of-part-d). **Part E is built and tested locally, and waits for approval:** see [Result of Part E](#result-of-part-e).
 
 ## Objective
 
@@ -310,6 +310,49 @@ Built, tested locally and committed on `dineflow` (`56643bb`, `80629b6`). **[Con
 
 - **Hostinger's speed and limits.** These numbers are for one computer. Phase 11.
 - **The network and the browser** in the busy hour. The pages were asked for in the site's code, without Wi-Fi between them. Bad connections were Part C.
+
+## Result of Part E
+
+Built, tested locally and committed on `dineflow`. **Waits for the Owner's approval.** Every line with its evidence: [testing/SECURITY_CHECKLIST.md](../testing/SECURITY_CHECKLIST.md). All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-e-security-31-dec-2026-and-1-jan-2027).
+
+This was a careful check by the same builder, not an independent security test.
+
+### What was built
+
+- **The security checklist,** with a result and evidence for each line of the plan, and the steps for V4 on Hostinger.
+- **14 new checks in the suite** (`tests/VisitorSecurityTest.php`) and a new browser part, `safe`.
+- **No rule, look or database change.** One new message, for a photo with too many pixels.
+
+### Checks
+
+- **Permissions:** 99 protected addresses for six kinds of visitor in real browsers, all as in the approved table. Other people's orders, cards and messages can't be opened by changing a number.
+- **Typed scripts, strange input and fake photos:** none got through.
+- **Secrets:** none in the whole Git history on this computer, the pages, the records or the database.
+- **Personal details:** gone after their time, in every table.
+- **Full suite and browsers:** 313 passed, 0 failed, 0 skipped (299 before this part). In Chrome and Edge, 26 of 26 security checks, and all 256 checks of Parts B and C again.
+
+### What was fixed
+
+| Level | What |
+|---|---|
+| Medium | Input that only a program can send ended in an error page and filled the error log |
+| Medium | A very long email at team sign-in did the same |
+| Medium | Emails and addresses of sign-in tries and asked links could stay longer than one day |
+| Medium | A photo with very many pixels could end in an empty page |
+| Low | The error log could hold a typed email address |
+| Low | Two actions, changing an order's status and declining a refund request, didn't look at the branch. There is only one branch today |
+
+### Good to know
+
+- **No critical or high problem was found in the site.** One of the fixes was wrong at first and would have stopped pickups of some orders with an error. The full suite caught it before the commit.
+- **For the Owner (medium): the café's own Wi-Fi.** Everybody on it shares one address. The sixth online order in 10 minutes has to wait, and a guest who guesses 20 passwords locks team sign-in there for 15 minutes. Two suggestions are in the [checklist](../testing/SECURITY_CHECKLIST.md#for-the-owner). They change approved rules, so nothing was built.
+- **For the Owner (low):** six small points, in the same list.
+
+### Not checked
+
+- **Hostinger:** which address PHP gets (V4), HTTPS, and the rules in `.htaccess`. Phase 11.
+- **GitHub:** whether it still keeps the old commit of 19 Nov 2026 with the staging password. That password was changed at the time.
+- **An independent security test.**
 
 ## How each task of the master plan is checked
 

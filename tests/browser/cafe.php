@@ -12,6 +12,7 @@
  *   php tests/browser/cafe.php move TTO-0001 new preparing   an order moved on by someone else
  *   php tests/browser/cafe.php change WHAT WHO TO   something the owner changes meanwhile: price, role, team-password, customer-password or tablet
  *   php tests/browser/cafe.php count           how many orders, payments, refunds and points rows there are
+ *   php tests/browser/cafe.php routes          every address of the site with what it needs, and the approved table of roles
  * It answers in JSON. "new", "full" and "hard" empty the database first; guard.php refuses the site's own.
  */
 declare(strict_types=1);
@@ -312,8 +313,9 @@ try {
             return $r;
         })((string) $argv[2], (string) $argv[3], (string) $argv[4]),
         'change' => changeMeanwhile((string) $argv[2], (string) $argv[3], (string) ($argv[4] ?? '')),
+        'routes' => ['routes' => \Tto\App::router()->routes(), 'roles' => ROLE_TABLE],
         'count' => array_map(static fn (string $t): int => (int) Db::pdo()->query("SELECT COUNT(*) FROM $t")->fetchColumn(), ['orders' => 'orders', 'payments' => 'payments', 'refunds' => 'refunds', 'points' => 'loyalty_transactions', 'steps' => 'order_status_history']),
-        default => throw new RuntimeException('Say what to do: new, full, hard, books, closed, totals, set, order, move, change or count.'),
+        default => throw new RuntimeException('Say what to do: new, full, hard, books, closed, totals, set, order, move, change, count or routes.'),
     };
     Mailer::$outbox = []; // links for the pages are in the answer
     echo json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";

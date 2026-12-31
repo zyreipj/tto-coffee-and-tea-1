@@ -32,7 +32,7 @@ final class Auth
      */
     public static function attempt(string $email, string $password, string $ip): array
     {
-        $email = Users::normaliseEmail($email);
+        $email = mb_substr(Users::normaliseEmail($email), 0, 190); // as long as an email can be
         $pdo = Db::pdo();
         $pdo->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
 
@@ -65,6 +65,8 @@ final class Auth
             \Tto\Order\Orders::removeOldCustomerDetails(); // P4: runs when a team member signs in
             \Tto\Order\Orders::removeOldTypedReasons();
             \Tto\Payment\PaymentService::removeOldNotes();
+            \Tto\Customer\EmailLinks::removeOld();
+            PasswordReset::removeOld();
             \Tto\Loyalty\LoyaltyService::expireDue();
             \Tto\Message\Messages::removeOld();
             \Tto\Referral\Referrals::removeOld();

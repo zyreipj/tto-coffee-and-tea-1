@@ -1,6 +1,6 @@
 # Project state
 
-Updated 31 Dec 2026. History is in PROJECT-LOG.md.
+Updated 1 Jan 2027. History is in PROJECT-LOG.md.
 
 - **Status:** Phases 1 to 9 are built, tested locally and approved. Each has its plan and result in [phases/](phases/).
 - **Phase 5** (POS): [phases/PHASE-5.md](phases/PHASE-5.md). **Phase 6** (kitchen screen, taking an item off): [phases/PHASE-6.md](phases/PHASE-6.md).
@@ -8,8 +8,8 @@ Updated 31 Dec 2026. History is in PROJECT-LOG.md.
 - **Phase 9** (reports): Part A (sales report, overview, matching check for a period) is built, tested locally and approved: [phases/PHASE-9.md](phases/PHASE-9.md). Part B (items, groups, preparation times) is built, tested locally and approved. Part C (activity records) is built, tested locally and approved. Part D (exports) is built, tested locally and approved. Part E (discounts and loyalty), the last part, is built, tested locally and approved. **Phase 9 is finished.**
 - **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails), the last part, is built, tested locally and approved. Emails are switched off. **Phase 8 is finished.**
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
-- **Phase 10** (quality, security, tablet and phone testing): plan approved: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. Part A (reliable checks and the test plan) is built, tested locally and approved. Part B (phone and tablet screens, and complete runs) is built, tested locally and approved. Part C (bad connections and several people at once) is built, tested locally and approved. Part D (heavy use, payments and points) is built, tested locally and approved. Parts E and F are not built. How everything is checked: [testing/TEST_PLAN.md](testing/TEST_PLAN.md); results: [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md); pictures: [testing/LAYOUT_EVIDENCE.md](testing/LAYOUT_EVIDENCE.md).
-- **Next step:** Phase 10 Part E (security) in a new session, then stop for the Owner's approval. Phase 11 (deployment) comes after Phase 10. The next free migration number is 0033.
+- **Phase 10** (quality, security, tablet and phone testing): plan approved: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. Part A (reliable checks and the test plan) is built, tested locally and approved. Part B (phone and tablet screens, and complete runs) is built, tested locally and approved. Part C (bad connections and several people at once) is built, tested locally and approved. Part D (heavy use, payments and points) is built, tested locally and approved. Part E (security) is built and tested locally, and **waits for approval**: [testing/SECURITY_CHECKLIST.md](testing/SECURITY_CHECKLIST.md). Part F is not built. How everything is checked: [testing/TEST_PLAN.md](testing/TEST_PLAN.md); results: [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md); pictures: [testing/LAYOUT_EVIDENCE.md](testing/LAYOUT_EVIDENCE.md).
+- **Next step:** the Owner's approval of Phase 10 Part E. Then Part F (backup, restore and closing) in a new session. Phase 11 (deployment) comes after Phase 10. The next free migration number is 0033.
 
 ## Waiting on the Owner
 
@@ -21,11 +21,11 @@ Updated 31 Dec 2026. History is in PROJECT-LOG.md.
 6. Before real use of Phase 8: the mailbox and daily limit for real emails, the consent and privacy wording, and DTI on the invitation offer (questions 9 to 11 in its plan).
 7. Whether the POS, kitchen screen, order slip and team pages get a small line saying that this is a demonstration business (low, [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md#for-the-owner)).
 8. Whether the test browsers may be downloaded: Firefox 162.0.1 (135 MB), WebKit 27.2 (68 MB) with Playwright 1.66.1 (14 MB), and Lighthouse 13.9.1 (20 MB and its 19 packages).
-9. Five small points about screens (low, [testing/LAYOUT_EVIDENCE.md](testing/LAYOUT_EVIDENCE.md#for-the-owner)), and three from Part C (low, [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md#for-the-owner)).
+9. Five small points about screens (low, [testing/LAYOUT_EVIDENCE.md](testing/LAYOUT_EVIDENCE.md#for-the-owner)), and three from Part C (low, [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md#for-the-owner)). From Part E: two limits on the café's own Wi-Fi (medium) and six low points ([testing/SECURITY_CHECKLIST.md](testing/SECURITY_CHECKLIST.md#for-the-owner)).
 
 ## Warnings
 
-- Routes name a permission, not a role. A new team route without one is public.
+- Routes name a permission, not a role. A new team route without one is public. Every address is in the list of "WHO MAY OPEN WHAT" (`tests/VisitorSecurityTest.php`); change it only with the Owner's approval.
 - Read sold out through `Menu` or `Menu\Availability`, never from `products.is_sold_out`; that column is only for the earlier code.
 - Ordering checks use `is_shown` (item and group), not `is_active`.
 - Create orders and change statuses only through `Order/OrderService`. Record payments only through `Payment/PaymentService`, in centavos.
@@ -50,11 +50,11 @@ Updated 31 Dec 2026. History is in PROJECT-LOG.md.
 - An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
 - MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
 - Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
-- Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it.
+- Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it. Steps: [testing/SECURITY_CHECKLIST.md](testing/SECURITY_CHECKLIST.md#v4-which-address-does-the-site-see).
 - The live site is also the published case study. Never deploy DineFlow over it.
 - `php scripts/migrate.php` upgrades at once, whatever is typed after it, except `--status`.
 - Stage files by name; never `git commit -a`.
 - After changing a page or stylesheet, run `node tests/browser/run.mjs` ([how](testing/TEST_PLAN.md#in-real-browsers)). It empties its database many times, so use a throwaway one, one for each run.
 - The database user can only use `tto_local` and `tto_test`. To run tests in parts, see the note at the top of `tests/run.php`.
 - When DineFlow first reaches Hostinger, check that `/sw.js` is served with `Cache-Control: no-cache`, not the 7-day rule for `.js` files. It works in Chrome and Edge; only the browser built into the building tool can't register it.
-- Page scripts ask the server only through `TtoNet.ask` (`public/assets/js/net.js`), which gives up after 10 seconds; a check fails without it. After a lost answer, never send a change again by itself.
+- A form field that sends a list must be in `Request::LISTS`, or the list is dropped. Page scripts ask the server only through `TtoNet.ask` (`public/assets/js/net.js`), which gives up after 10 seconds; a check fails without it. After a lost answer, never send a change again by itself.

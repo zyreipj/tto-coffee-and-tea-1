@@ -48,6 +48,11 @@ final class Photo
         if ($size === false || $size[0] < 1 || $size[1] < 1 || $size[0] * $size[1] > 40_000_000) {
             return ['error' => "That file isn't a photo we can use. Try a JPEG, PNG or WebP."];
         }
+        // An opened photo needs 4 bytes for each dot, and a PNG as much again while it's read. Running out of memory would show an empty page instead of a message.
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($limit > 0 && memory_get_usage() + $size[0] * $size[1] * ($mime === 'image/png' ? 8.2 : 4.2) + 12_000_000 > $limit) {
+            return ['error' => 'That photo has too many pixels for this website. Make it smaller, like 2000 pixels wide, then try again.'];
+        }
         $src = match ($mime) {
             'image/jpeg' => @imagecreatefromjpeg($tmp),
             'image/png' => @imagecreatefrompng($tmp),
