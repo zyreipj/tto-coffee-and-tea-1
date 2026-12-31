@@ -9,14 +9,15 @@ Updated 1 Jan 2027. History is in PROJECT-LOG.md.
 - **Phase 8** (messages and referrals): plan approved: [phases/PHASE-8.md](phases/PHASE-8.md). Part A (messages in the account) is built, tested locally and approved. Part B (referrals, "Share the Good") is built, tested locally and approved. Invitations are switched off. Part C (news and emails), the last part, is built, tested locally and approved. Emails are switched off. **Phase 8 is finished.**
 - **Last commit:** the latest on `dineflow`. Nothing pushed or deployed; `main` and the live site are unchanged.
 - **Phase 10** (quality, security, tablet and phone testing): plan approved: [phases/PHASE-10.md](phases/PHASE-10.md). Six parts, A to F. Part A (reliable checks and the test plan) is built, tested locally and approved. Part B (phone and tablet screens, and complete runs) is built, tested locally and approved. Part C (bad connections and several people at once) is built, tested locally and approved. Part D (heavy use, payments and points) is built, tested locally and approved. Part E (security) is built, tested locally and approved: [testing/SECURITY_CHECKLIST.md](testing/SECURITY_CHECKLIST.md). Part F (backup, restore and closing), the last part, is built, tested locally and approved: [BACKUP.md](BACKUP.md). **Phase 10 is finished.** Two rare failures in the browser checks have no proven cause: [known problems](testing/TEST_RESULTS.md#known-problems). How everything is checked: [testing/TEST_PLAN.md](testing/TEST_PLAN.md); results: [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md); pictures: [testing/LAYOUT_EVIDENCE.md](testing/LAYOUT_EVIDENCE.md).
-- **Next step:** the Owner upgrades `tto_local` ([steps](BACKUP.md#your-own-local-database)). Phase 11 (deployment) starts in a new session, with a plan first, the list in [BACKUP.md](BACKUP.md#for-phase-11) and [what couldn't be checked](testing/TEST_RESULTS.md#what-cant-be-checked-here). The next free migration number is 0033.
+- **Phase 11** (deployment and handover): the plan is written and **waits for the Owner's approval**: [phases/PHASE-11.md](phases/PHASE-11.md). Six parts, A to F. Nothing is built, and nothing on the hosting was changed.
+- **Next step:** the Owner answers the 13 questions in the plan. After a yes, Part A (an empty test address) starts in a new session. The Owner also upgrades `tto_local` ([steps](BACKUP.md#your-own-local-database)). The next free migration number is 0033.
 
 ## Waiting on the Owner
 
 1. Refund rules checked with the accountant or DTI before real use.
 2. The final privacy, terms and order policy wording (all marked drafts).
 3. The business questions in the Phase 5 plan. Questions 1, 2 and 10 are answered (decision log). A service charge would change the total on every screen. Receipt and tax rules block real use, not building.
-4. Before anything goes online: whether SSH can be turned on in hPanel (D5), and a separate test address and database (D2).
+4. The Phase 11 plan and its [questions](phases/PHASE-11.md#questions-for-the-owner): the test address and databases (D2), and a key for SSH, which is already on (D5, read 1 Jan 2027).
 5. Before real use of points: DTI on a promotion permit, the accountant on rewards and ₱0 orders.
 6. Before real use of Phase 8: the mailbox and daily limit for real emails, the consent and privacy wording, and DTI on the invitation offer (questions 9 to 11 in its plan).
 7. Whether the POS, kitchen screen, order slip and team pages get a small line saying that this is a demonstration business (low, [testing/TEST_RESULTS.md](testing/TEST_RESULTS.md#for-the-owner)).
@@ -49,11 +50,10 @@ Updated 1 Jan 2027. History is in PROJECT-LOG.md.
 - Files for a spreadsheet come only from `Report/Export`, and every cell goes through `Report/Csv`, which makes formulas harmless. Never add a name, contact detail, reference or typed note to one.
 - An empty `orders.payment_status` means the order finished before payments were recorded; never fill it in.
 - MariaDB has `innodb_snapshot_isolation` on: in a transaction, lock rows before the first plain read, or it can fail with "record has changed".
-- Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
+- Stage files by name; never `git commit -a`. Each new migration needs a script in `scripts/undo/` with the same name; a test checks it.
 - Check that PHP sees the visitor's address, not the CDN's, before launch (V4). Sign-in limits depend on it. Steps: [testing/SECURITY_CHECKLIST.md](testing/SECURITY_CHECKLIST.md#v4-which-address-does-the-site-see).
-- The live site is also the published case study. Never deploy DineFlow over it.
+- The live site is also the published case study. Never deploy DineFlow over it, and never put it in a folder under `dev.constntdev.com`: there it would find the live site's settings and database. Never use Hostinger's own deploy function.
 - `php scripts/migrate.php` upgrades the site's own database at once. `--status` only looks, and `--settings=FILE` names another one. Back up first: `php scripts/backup.php make FOLDER`. A restore goes only into a new, empty database, and its last steps must be done before the site opens ([BACKUP.md](BACKUP.md)). A backup holds personal details and passwords: never inside the project.
-- Stage files by name; never `git commit -a`.
 - After changing a page or stylesheet, run `node tests/browser/run.mjs` ([how](testing/TEST_PLAN.md#in-real-browsers)). It empties its database many times, so use a throwaway one, one for each run.
 - The database user can only use `tto_local` and `tto_test`. To run tests in parts, see the note at the top of `tests/run.php`.
 - When DineFlow first reaches Hostinger, check that `/sw.js` is served with `Cache-Control: no-cache`, not the 7-day rule for `.js` files. It works in Chrome and Edge; only the browser built into the building tool can't register it.
