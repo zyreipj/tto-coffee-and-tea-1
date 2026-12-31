@@ -211,3 +211,18 @@ Before real use: the mailbox and daily limit for real emails, the consent and pr
 ## 1 Jan 2027: Phase 10 Part F approved, Phase 10 finished
 
 "Approve Part F", by the Owner in chat. **[Confirmed / Approved]** The backup script, the written steps in [BACKUP.md](../BACKUP.md), the safer upgrade script, the rehearsal and the result of the acceptance list are approved, with the [result](../phases/PHASE-10.md#result-of-part-f). All six parts are approved, so Phase 10 is finished. Still open for Phase 11: the two rare browser failures without a proven cause, and the list [for Phase 11](../BACKUP.md#for-phase-11). Not decided: a sentence about backups in the privacy wording, and what was already open after Part E. The Owner's virus scanner exception for `tests/load.php` was meant to last until now, so it can be removed.
+
+## 1 Jan 2027: Phase 11 plan approved
+
+"Yes to all", by the Owner in chat. **[Confirmed / Approved]** The [plan](../phases/PHASE-11.md) for deployment and handover is approved with its six parts and all thirteen suggested answers:
+
+- **Test address (D2):** a new website of its own, `tto-dineflow.constntdev.com`, on the existing plan. The Owner creates its two databases. If Hostinger asks for money, the work stops.
+- **SSH (D5):** it is already on. This computer gets a key, used only for the test address and removed at the end of the phase.
+- **GitHub:** the `dineflow` branch is copied to the private project after a search for secrets. `main` stays as it is.
+- **For a short test in Part E, then off again:** points, stickers and invitations, with made-up customers. At most 20 emails, only to the Owner's addresses, from the mailbox that the live site uses.
+- **Backups:** a copy goes to the Owner's computer once a week, and is deleted after 14 days. Hostinger's own backups of about 7 weeks are accepted for this demonstration. The privacy wording must name both, and is still the Owner's.
+- **Who sees the test address:** anyone with the link. It isn't published, and ordering is paused outside the tests. It stays as a demonstration afterwards.
+- **"Demonstration business":** one small line on the POS, kitchen, order slip and team pages.
+- **Fixes:** the same rule as in Phase 10. **Free test tools** may be downloaded from their official sources and are removed at the end. **Devices:** what the Owner has; nothing is bought.
+
+Each part still needs the Owner's approval of its result. The mailbox, addresses and devices are to be named before Part E.

@@ -1,6 +1,6 @@
 # Phase 11: Deployment and handover
 
-Plan written 1 Jan 2027. **[Proposed]** It waits for the Owner's approval. Nothing is built, and nothing on the hosting was changed for this plan.
+Plan written 1 Jan 2027. **[Confirmed / Approved]** by the Owner on 1 Jan 2027, with all thirteen suggested answers. Nothing is built, and nothing on the hosting was changed for this plan. Still needed before Part E: the mailbox and addresses (question 5) and the devices (question 10).
 
 ## Objective
 
