@@ -19,9 +19,9 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | C2 | Browse the catalog | Menu: "SEED CHECK". VisitorSite: "ITEM PAGES". Pages: "CONTENT MATCHES" | `/menu`, item pages | Nothing. Phone sizes: done in B |
 | C3 | Submit an order with validated totals | Order: "CART TOTALS", "TAMPERED price", "SOLD-OUT". VisitorOrder: "PRICE CHANGES", "WHAT THE BROWSER SAYS", "LOST ANSWER", "SENT TWICE". `tests/browser`: `slow`, `stuck`, `lost`, `twice` | `/order` | Nothing. Complete run: done in B. Bad connection: done in C |
 | C4 | Order history and status | VisitorAccount: "ORDERS". TrackOrder (3 checks) | `/account`, order page | Nothing. Updates while the kitchen works: done in B |
-| C5 | Points and every points row | VisitorPoints: "POINTS ARE GIVEN", "POINTS WHEN AN ORDER CHANGES", "REWARDS PAGE" | `/account/rewards` | Balances after heavy use: D |
+| C5 | Points and every points row | VisitorPoints: "POINTS ARE GIVEN", "POINTS WHEN AN ORDER CHANGES", "REWARDS PAGE" | `/account/rewards` | Nothing. Balances after heavy use (`tests/load.php`): done in D |
 | C6 | Join and follow sticker campaigns | VisitorSticker: "JOINING AND COLLECTING", "HOW MANY STICKERS", "CAMPAIGN DAYS" | `/account/rewards` | Nothing. Phone sizes: done in B |
-| C7 | Use a reward once | VisitorReward: "A REWARD ONLINE", "A REWARD AT THE COUNTER", "REWARDS AT THE SAME MOMENT". VisitorSticker: "A FULL CARD" (3 checks) | `/order`, `/account/rewards` | Heavy use: D. Complete run: done in B |
+| C7 | Use a reward once | VisitorReward: "A REWARD ONLINE", "A REWARD AT THE COUNTER", "REWARDS AT THE SAME MOMENT". VisitorSticker: "A FULL CARD" (3 checks) | `/order`, `/account/rewards` | Nothing. Complete run: done in B. Heavy use (`tests/load.php`): done in D |
 | C8 | Invite a friend, not twice and not yourself | VisitorReferral: "MISUSE", "STARTING AGAIN", "INVITATIONS AT THE SAME MOMENT" | `/account/invite` | Limits for each address: E |
 
 ## POS
@@ -32,9 +32,9 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | P2 | Create an in-store order | VisitorPos: "COUNTER SALE" | `/pos` | Nothing. Complete run and keyboard only: done in B |
 | P3 | Add a customer's account, if wanted | VisitorPos: "CUSTOMER ACCOUNT" | `/pos/pay` | Nothing. Complete run: done in B |
 | P4 | Price, availability, discount and rewards checked on the server | VisitorPos: "PRICE OR MENU CHANGES". VisitorReward: "A REWARD AT THE COUNTER", "CODES", "A FREE ITEM". `tests/browser`: `old` | `/pos/pay` | Nothing. Old tabs: done in C |
-| P5 | Payment state is right | VisitorPos: "PAYMENT PROBLEMS", "SENDING THE PAYMENT TWICE". VisitorSales: "PAYING ONCE". `tests/browser`: `stuck`, `lost`, `twice`, `many` | `/pos/pay`, `/pos/orders` | Lost answers: done in C. Heavy use: D |
+| P5 | Payment state is right | VisitorPos: "PAYMENT PROBLEMS", "SENDING THE PAYMENT TWICE". VisitorSales: "PAYING ONCE". `tests/browser`: `stuck`, `lost`, `twice`, `many` | `/pos/pay`, `/pos/orders` | Nothing. Lost answers: done in C. Heavy use (`tests/load.php`): done in D |
 | P6 | Receipt shown and printed | VisitorSales: "ORDER SLIP" | Order slip | A real printer: before real use. Print preview: done in B |
-| P7 | Refunds and voids recorded | VisitorVoid: "REFUND", "VOID", "ASK A MANAGER". VisitorActivity: "ACTIVITY" | `/pos/payments`, `/admin/payments` | Records can't be changed: E |
+| P7 | Refunds and voids recorded | VisitorVoid: "REFUND", "REFUNDS OF TWO SALES", "VOID", "ASK A MANAGER". VisitorActivity: "ACTIVITY" | `/pos/payments`, `/admin/payments` | Records can't be changed: E |
 
 ## Kitchen screen
 
@@ -53,7 +53,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | A1 | Manage the menu and what is sold out | TeamCatalog (7 checks). Menu: "ONLY THE OWNER", "ONLY IMAGE FILES" | `/admin/menu`, `/admin/groups`, `/admin/extras` | Files that pretend to be a photo: E |
 | A2 | Set points and campaigns | VisitorPoints: "POINTS RULES PAGE". VisitorReward: "THE OWNER'S REWARDS". VisitorSticker: "THE OWNER'S CAMPAIGNS" | `/admin/loyalty` and its pages | Nothing. Page sizes: done in B |
 | A3 | Manage roles and tablets | TeamAccess: "ROLES", "DEVICES". Auth: "owner can add" | `/admin/team`, `/admin/devices` | Nothing. Role changed in an old tab: done in C |
-| A4 | Sales match the payments | VisitorReport: "THE WORKED EXAMPLE", "A WHOLE MONTH", "MATCHING CHECK". VisitorSales: "RECONCILIATION" | `/admin/reports`, `/admin/summary` | After heavy use: D. After complete runs: done in B |
+| A4 | Sales match the payments | VisitorReport: "THE WORKED EXAMPLE", "A WHOLE MONTH", "MATCHING CHECK". VisitorSales: "RECONCILIATION" | `/admin/reports`, `/admin/summary` | Nothing. After complete runs: done in B. After heavy use (`tests/load.php`): done in D |
 | A5 | Refunds and discounts shown apart | VisitorReport: "THE WORKED EXAMPLE". VisitorReportLoyalty: "POINTS AND DISCOUNTS" | `/admin/reports`, `/admin/reports/loyalty` | Nothing |
 | A6 | Search the activity records | VisitorActivity: "ACTIVITY, SEARCH", "ACTIVITY, ACCESS" | `/admin/activity` | Nothing |
 
@@ -64,7 +64,7 @@ This page says how each line of the acceptance checklist is checked (section 15 
 | S1 | Works well on a phone | `tests/browser`, `pages` and `hard`: 360 to 768 px ([evidence](LAYOUT_EVIDENCE.md)) | All customer pages | A real phone: Phase 11 |
 | S2 | POS and kitchen fit a tablet | `tests/browser`, `pages` and `hard`: four tablet sizes ([evidence](LAYOUT_EVIDENCE.md)) | `/pos`, `/kds` | A real tablet: Phase 11 |
 | S3 | Safe sign-in, and permissions checked on the server | Security (5 checks). TeamAccess: "ROLES". VisitorAccount: "SEPARATION" | Every team page | Security checklist: E |
-| S4 | Orders, payments and rewards count once | Order: "DOUBLE SUBMIT". Every check with "AT THE SAME MOMENT" or "TWICE" in its name. `tests/browser`: `lost`, `twice` | None | Lost answers: done in C. Heavy use: D |
+| S4 | Orders, payments and rewards count once | Order: "DOUBLE SUBMIT". Every check with "AT THE SAME MOMENT" or "TWICE" in its name. `tests/browser`: `lost`, `twice` | None | Nothing. Lost answers: done in C. Heavy use (`tests/load.php`): done in D |
 | S5 | Backup and restore written down and tested | TeamAccess: "DATABASE" tests only upgrades and undoing them | None | **Everything:** F |
 | S6 | Works on the real hosting | None | None | Phase 11. Nothing is deployed in Phase 10 |
 | S7 | No secrets committed | Security: "NO SECRETS IN THE REPOSITORY" looks at the names of today's files | None | The whole Git history: E |
@@ -91,6 +91,7 @@ Run these in the project folder. PHP 8.3, Node, Git and the local MariaDB must b
 | Code check, about 6 seconds | `php tests/lint.php` | "0 with a mistake" |
 | Full suite, about 20 minutes | `php tests/run.php` | "0 failed, 0 skipped" |
 | Real browsers, about 25 minutes each | `node tests/browser/run.mjs`, see [below](#in-real-browsers) | "Nothing wrong" |
+| Heavy use, about 2 minutes, and the busy hour | `php tests/load.php heavy`, see [below](#heavy-use) | "0 failed" and "0 wrong" |
 
 - **The suite empties and rebuilds its database** for almost every check. It uses `tto_test`, and refuses to start on `tto_local`. Don't run it twice at the same time on one database.
 - **"Skipped" isn't good.** It usually means that the database wasn't reachable.
@@ -140,6 +141,31 @@ $env:DB_TEST_NAME = 'tto_test'; $env:BROWSER_WORK = 'C:\Temp\tto-browser'; node 
 - **Up to four parts at the same time.** With more, the computer gets too busy and steps come too late.
 - **Pictures and results** go to `BROWSER_WORK`. Emails are only written there as files.
 - **Known small points** for the Owner are counted and shown, and don't make a page wrong. They are in `LISTED` in `pages.mjs`.
+
+## Heavy use
+
+`tests/load.php` imitates a busy café. Each person is a process of their own, so everything really happens at the same moment. Afterwards it adds everything up, in 36 checks: one payment for each sale, no refund above its payment, points and stickers equal to their rows, no reward, card, message or email twice, everything that people were told is saved really there, the site's own matching check, and the reports.
+
+| Command | What it does |
+|---|---|
+| `heavy` | For a minute, 16 people order, pay, refund, prepare, collect, use rewards, invite and delete accounts, as fast as they can |
+| `hour` | A normal busy hour through the site's pages, in real time: 60 orders, two POS, two kitchen screens, the orders screen, a manager, and 30 customers with their order page open. `--minutes=5` makes it shorter |
+| `rise` | Like `heavy`, with more and more people, to find the breaking point |
+| `first` | New customers who send their first order at the same moment |
+| `again` | Only adds up what the last run left |
+
+It needs a throwaway database, like the browser checks. In PowerShell:
+
+```powershell
+$env:DB_TEST_NAME = 'tto_test'; php tests/load.php heavy
+```
+
+- **It refuses** `tto_local`, and every database that isn't on this computer. **It empties the database it gets.**
+- **It sends no emails** and doesn't use the internet.
+- **A refusal with a reason is fine** in `heavy`, `rise` and `first`, like "sold out" or "already paid". An error isn't, nor something that nobody managed to do even once.
+- **In `hour` every refusal is a failure,** with one exception that is counted apart: the earliest pickup time passed while the customer filled in the form. The customer then chooses a new time and sends it again, once. A second refusal is a failure.
+- **Not from 11:29 PM to midnight,** when the test café takes no online orders. Start `hour` before 10:20 PM.
+- **Virus scanners** can take the script for something suspicious, because it starts many copies of itself. AVG did. The Owner made an exception for this one file.
 
 ## Writing a check
 

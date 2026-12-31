@@ -195,9 +195,71 @@ Before Part C, the orders screen needed 20.3 seconds after a cut of 5 minutes. T
 | One page was measured 980 px wide, once, in Chrome | Probably measured before the phone size was set. It didn't happen in the complete repeat | Part run again: 12 of 12 |
 | A sign-in page came too late, once, in Edge | The computer was too busy | Part run again |
 
-## Part D: heavy use, payments and points (31 Dec 2026, not finished)
+## Part D: heavy use, payments and points (31 Dec 2026)
 
-Error 1467 is found and fixed, and the speed with a year of orders is measured. **Still to do:** the heavy use, adding everything up afterwards, the busy hour and the breaking point (see [What stopped](#what-stopped)). Measured on a separate throwaway database server.
+**All totals were right in every heavy run, and the second normal busy hour finished without a failure.** The first one had 3 refused orders. Two medium problems were found under heavy use and fixed, besides error 1467. No critical or high problem was found.
+
+Everything ran on one computer with 8 processor cores, with a separate throwaway database server and normal database settings. How to run it again: [TEST_PLAN.md](TEST_PLAN.md#heavy-use).
+
+### Heavy use
+
+16 people at once, each in a process of their own, without pauses: ordering, paying, refunding, preparing, collecting, using rewards and full cards, inviting friends, deleting accounts, and sending the same form twice. In one minute that is about as many orders as the café has in a month of 60 a day.
+
+| Run | Done | Orders | Failed | Totals that were wrong |
+|---|---|---|---|---|
+| 1, before the fixes, 45 seconds | 6,147 | 1,518 | 3 | 0 of 34 |
+| 2, after the fixes, 60 seconds | 5,984 | 1,864 | 1, a mistake in the script | 0 of 34 |
+| 3, with the corrected script, 60 seconds | 6,741 | 1,838 | **0** | **0 of 35** |
+
+Run 3 also had 1,211 payments, 403 refunds, 145 invited friends and 488 emails, written to files only. Half of everything was done within 0.04 seconds, and 95 of 100 within 0.3.
+
+**First orders at the same moment** (error 1467): three runs with 10 new customers at once, 120 times each. **3,600 of 3,600 saved,** three runs in a row without a failed save. 1467 came in none of the runs of this part.
+
+**Do the checks notice a mistake?** After run 3, one mistake for each check was put into the throwaway database, like a second payment, a refund that is too high, or a card used twice. All 36 checks noticed theirs. (There are 36 since the reports and the loyalty report count apart.)
+
+### What went wrong, and the fixes
+
+| Level | What | Why | Fix |
+|---|---|---|---|
+| Medium | 2 of 287 refunds ended in an error page. Nothing was saved, and sending it again would have worked | Before a payment's first refund, the site also locked the place where refunds of other payments come. Two refunds could then block each other, and twice in a row was too much | That extra lock is gone. The order and the payment are already locked, so two refunds of one payment still wait for each other |
+| Medium | Two cashiers asked a manager about the same payment at the same moment. The second got an error page instead of "A manager was already asked about this payment." | One small thing was read before the lock, so what was read afterwards could be out of date | It is now read earlier, as when taking a payment |
+
+No rule, look or database change. The new check is "REFUNDS OF TWO SALES" in `tests/VisitorVoidTest.php`. It failed without either fix, and passed 3 of 3 with both. "TWO REFUNDS at the same moment never give back more than was paid" still passes.
+
+### A normal busy hour
+
+60 minutes in real time, through the site's real pages: 60 orders, two POS, two kitchen screens, the orders screen, a manager, and 30 customers with their order page open. It ran twice.
+
+| Run | Orders | Pages and answers | Failed | Had to choose a later time | Middle | 95 of 100 within | Slowest | Totals that were wrong |
+|---|---|---|---|---|---|---|---|---|
+| 1, 9:00 to 10:03 PM | 57 of 60 | 15,535 | **3** | not counted | 0.01 s | 0.04 s | 0.2 s | None, but the 3 refused orders were missing |
+| 2, 10:08 to 11:11 PM | **60 of 60** | 15,545 | **0** | 3 | 0.01 s | 0.04 s | 0.9 s | **0 of 36** |
+
+**The 3 refused orders of run 1** weren't caused by the busy hour. A pickup time must be at least 15 minutes ahead. Someone opens the form at 9:14:39, when 9:30 is the earliest time, and sends it at 9:15:09. By then 9:30 is too close, so the site refuses it. This was repeated with a fixed clock: the basket and the name stay, the page shows new times, and sending it again works.
+
+**What changed for run 2:** only the script. After this one refusal its customers now choose a new time and send the order again, once, as a person would. Run 1 gave up there. These cases are counted apart, and every other refusal is still a failure: with a sold-out item it was counted as one. No page or rule of the site changed. So 6 of 80 online orders in the two hours needed a second try. Whether that should be better is a question [for the Owner](#for-the-owner).
+
+Every order was made and handed over, and there were no deadlocks and nothing in the error log.
+
+### The breaking point
+
+The same as heavy use, 25 seconds for each step.
+
+| People at once | Orders an hour | Failed | Middle | 95 of 100 within | Totals that were wrong |
+|---|---|---|---|---|---|
+| 8 | 125,000 | 0 of 3,352 | 0.02 s | 0.2 s | 0 of 36 |
+| 16 (run 3 above) | 110,000 | 0 of 6,741 | 0.04 s | 0.3 s | 0 of 35 |
+| 32 | 154,000 | 1 of 3,571 | 0.1 s | 0.7 s | 0 of 36 |
+| 64 | 160,000 | 5 of 3,899 | 0.2 s | 1.6 s | 0 of 36 |
+| 100 | 164,000 | 3 of 3,953 | 0.3 s | 2.5 s | 0 of 36 |
+
+- **The first failed save comes between 16 and 32 people who do things without a pause.** That is more than 1,800 times the busy hour of 60 orders.
+- **What fails:** two or more people are in each other's way twice in a row, and the site tries again only once. The person sees an error page, nothing is saved, and sending it again works.
+- **It never broke down.** Above 32 people it only gets slower: this computer does about 150 things a second.
+- **Not fixed,** because no café comes near it.
+- **The orders screen** takes a second when more than 600 orders are open. In the busy hour it opened in 0.1 to 0.15.
+
+These numbers are for this computer. Hostinger has its own limits, so they are measured again in Phase 11.
 
 ### Error 1467
 
@@ -224,7 +286,7 @@ The first suspicion was right. It has nothing to do with how busy the café is i
 
 No rule, screen or database change. The new check is "FIRST ORDERS AT THE SAME MOMENT" in `tests/VisitorPointsTest.php`.
 
-**Code check and full suite:** 246 PHP files and 20 scripts, 0 with a mistake. 298 passed, 0 failed, 0 skipped, in 15 shares in 5 minutes.
+After this fix the full suite had 298 passed, 0 failed.
 
 ### Speed with a year of orders
 
@@ -243,9 +305,15 @@ No rule, screen or database change. The new check is "FIRST ORDERS AT THE SAME M
 
 **Added up over the whole year:** the matching check reports nothing, all reports give the same totals, and no points balance or sticker card differs from its rows. Saving an order stayed equally fast from the first to the last. These orders were made one at a time, so this says nothing about heavy use.
 
-### What stopped
+### Code check and full suite
 
-The virus scanner on this computer (AVG) removed `tests/load.php` during its first run and put it in quarantine, as "IDP.Generic". That name means that the behaviour looked suspicious, not that a known virus was found. The script starts many copies of itself to imitate a busy café, which is the probable reason. Nothing in the scanner was changed, and nothing was taken out of quarantine. The script waits for the Owner's choice.
+247 PHP files and 20 scripts, 0 with a mistake. **299 passed, 0 failed, 0 skipped,** in 15 shares in about 6 minutes, after the last change to the script. No page or script of the site changed, so the browser checks weren't run again.
+
+"BROWSER CHECKS and heavy use refuse…" now also checks that `tests/load.php` refuses `tto_local` and databases on other computers.
+
+### The virus scanner
+
+AVG removed `tests/load.php` during its first run and put it in quarantine, as "IDP.Generic". That name means that the behavior looked suspicious, not that a known virus was found. The script starts many copies of itself, which is the probable reason. The Owner made an exception for this one file, and it ran only from that place.
 
 ### Failures along the way
 
@@ -254,11 +322,15 @@ The virus scanner on this computer (AVG) removed `tests/load.php` during its fir
 | First fix: the points account was made when a customer registers. Full suite: 297 passed, 1 failed ("REMINDERS") | It changed what the site keeps for customers who never collected points | Taken out. The account is now made just before the first order. The check was not changed |
 | The new check failed on correct code | It deleted accounts to imitate customers from before. The database still counts a deleted row for a while | It now adds customers who never had an account |
 | After the second fix, the new check no longer noticed the old statement | Orders don't use that path any more | It now tests it with two corrections of points |
+| First heavy run: all 194 invitations were refused | The script passed on the wrong customer number, so invitations weren't tested | Corrected. The script now says so when something never works |
+| Second heavy run: error 1062 on a points correction | The script sent the same form for two different customers, which no page can do | The script now uses one customer for each form |
+| Third heavy run: one line in the site's error log | Tidying up at sign-in was broken off by a collision. The site skips it then, and does it at the next sign-in | Counted apart. In the list [for the Owner](#for-the-owner) |
+| After planting mistakes, the script stopped at the site's matching check | Two rewards on one order, which the real database doesn't allow | One check that stops no longer hides the others |
 | The Payments page was first timed on a day without payments | It shows one day or a search, not a period | Timed again on a day with 100 orders, and with searches |
 
 ## Known problems
 
-No critical problem was found in Parts A, B and C, nor in what is done of Part D, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts D to F are still open.
+No critical problem was found in Parts A to D, and no high one is open. The problems listed in the [plan](../phases/PHASE-10.md#gaps-found) for Parts E and F are still open.
 
 ## For the Owner
 
@@ -267,7 +339,8 @@ No critical problem was found in Parts A, B and C, nor in what is done of Part D
 | Low | Only customer pages say "Concept project / demonstration business". The POS, the kitchen screen, the order slip and the team pages don't. The acceptance checklist asks for a clear label (S9) | One small line on these pages. It changes the look, so it needs your yes. Not built in Part B |
 | Low | A browser remembers what is typed in fields. On a shared tablet, a customer's email or number can appear as a suggestion | On the café's own tablets, turn off "Save and fill addresses" and saving passwords in the browser. For the setup list of Phase 11 |
 | Low | The customer's order page asks every 10 seconds, so it can be half a second later than the 10 seconds in the plan. The team's screens agree within 6 | Leave it. Asking more often is a change of an approved rule |
-| Low | When the earliest pickup time passes while the order page is open, the page says "Choose a pickup time from the list", not why | Words like "That pickup time has passed. Choose another one." Not built, because it isn't about the connection |
+| Low | When the earliest pickup time passes while someone fills in the order form, the site refuses the order and says "Choose a pickup time from the list", not why. In Part D this happened to 6 of 80 online orders in two busy hours. Their basket and name stay, and sending it again works | Words like "That pickup time has passed. Choose another one." Or let a time count for a few minutes longer, but that changes the approved 15-minute rule. Not built: found in Part C and still undecided |
+| Low | When a team member signs in, the site tidies up old details. In very heavy use that can be broken off. It is then done at the next sign-in, without a message | Leave it. In a normal busy hour it didn't happen |
 | Low | Five small points about screens, like the 36 px reasons on the orders screen | [LAYOUT_EVIDENCE.md](LAYOUT_EVIDENCE.md#for-the-owner) |
 
 ## What can't be checked here

@@ -272,14 +272,44 @@ Built, tested locally and committed on `dineflow` (`09f7540`). **[Confirmed / Ap
 - **Firefox and WebKit.** Still waiting for the Owner, as in Part B.
 - **Heavy use.** That is Part D.
 
-## Result of Part D so far
+## Result of Part D
 
-**Not finished.** Error 1467 and the speed with a year of orders are done (31 Dec 2026). The heavy use, adding everything up afterwards, the busy hour and the breaking point aren't. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-d-heavy-use-payments-and-points-31-dec-2026-not-finished).
+Built, tested locally and committed on `dineflow`. Waiting for the Owner's approval. All numbers: [testing/TEST_RESULTS.md](../testing/TEST_RESULTS.md#part-d-heavy-use-payments-and-points-31-dec-2026).
 
-- **Error 1467 is found and fixed.** It came when two new customers placed their first order at the same moment. Nothing was ever half saved. A new check fails on the old code and passed three times on the new.
-- **Speed:** every page that customers and the team use daily opens within 0.1 seconds with a year of orders. Three full-year reports take 2.5 to 2.9 seconds, as the Owner accepted in Phase 9.
-- **Code check and full suite:** 246 PHP files and 20 scripts without a mistake, and 298 passed, 0 failed, 0 skipped (297 checks before). No page, script or database change, so the browser checks weren't run again.
-- **What stopped:** the virus scanner on this computer removed `tests/load.php`, probably because it starts many copies of itself. The Owner chooses how to go on.
+### What was built
+
+- **The script for heavy use,** `tests/load.php`. It imitates many people at once, or a normal busy hour through the site's real pages, and then adds everything up. It refuses the site's own database and other computers. How to run it: [TEST_PLAN.md](../testing/TEST_PLAN.md#heavy-use).
+- **Two new checks in the suite,** and one that covers the new script too.
+- **No rule, look or database change.**
+
+### Checks
+
+- **A normal busy hour,** in real time: 60 of 60 orders, 15,545 pages and answers, no failure, and every total right. This was the second run. In the first, 3 of 40 online orders were refused because the earliest pickup time had just passed. That is the approved 15-minute rule, but the script's customers gave up there. Now they choose a new time, as a person would, and it is counted apart (3 times in the second run).
+- **Heavy use:** 6,741 things in one minute, with 1,838 orders, 1,211 payments and 403 refunds. No failed save, and every total was right. A mistake put in on purpose was noticed by each of the 36 checks.
+- **Breaking point:** above 16 people who never pause (more than 1,800 times a busy hour), about 1 save in 1,000 to 4,000 must be sent again. Also with 100 people nothing was half saved or counted twice; the site only got slower.
+- **Error 1467:** the cause is found. 3,600 of 3,600 first orders were saved in three runs, and the error came in none of the runs.
+- **Speed with a year of orders:** every page that customers and the team use daily opens within 0.1 seconds. Three full-year reports take 2.5 to 2.9 seconds, as the Owner accepted in Phase 9.
+- **Code check and full suite:** 247 PHP files and 20 scripts without a mistake, and 299 passed, 0 failed, 0 skipped (297 before this part). No page or script of the site changed, so the browser checks weren't run again.
+
+### What was fixed
+
+| Level | What |
+|---|---|
+| Medium | Two new customers who placed their first order at the same moment: one could get an error page (1467) |
+| Medium | Refunds of different sales at the same moment could block each other, and one ended in an error page |
+| Medium | Two cashiers who asked a manager about the same payment at once: the second got an error page instead of the answer |
+
+### Good to know
+
+- **No critical or high problem was found.** Also before the fixes, nothing was half saved and no total was wrong.
+- **The virus scanner** first removed the script, because it starts many copies of itself. The Owner made an exception for this one file. The suite now also starts it for a moment, so without the exception AVG may remove it again.
+- **For the Owner (low):** in the two busy hours, 6 of 80 online orders had to be sent again because the earliest pickup time had just passed. The message doesn't say why. A clearer text was already on the list from Part C ([results](../testing/TEST_RESULTS.md#for-the-owner)).
+- **For the Owner (low):** tidying up at sign-in can be put off to the next sign-in in very heavy use ([results](../testing/TEST_RESULTS.md#for-the-owner)).
+
+### Not checked
+
+- **Hostinger's speed and limits.** These numbers are for one computer. Phase 11.
+- **The network and the browser** in the busy hour. The pages were asked for in the site's code, without Wi-Fi between them. Bad connections were Part C.
 
 ## How each task of the master plan is checked
 

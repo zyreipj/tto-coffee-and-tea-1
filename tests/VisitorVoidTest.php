@@ -110,6 +110,36 @@ check('TWO REFUNDS at the same moment never give back more than was paid', funct
     Clock::fix(null);
 });
 
+check('REFUNDS OF TWO SALES at the same moment don\'t wait for each other, and two cashiers who ask at once both get an answer', function () {
+    if (!useTestDatabase()) {
+        return 'skip';
+    }
+    $me = posSession();
+    [, $one] = soldAtCounter();
+    [, $two] = soldAtCounter();
+    // The first sale's refund is being saved. The second's goes through meanwhile, on a connection that waits one second at most.
+    $a = Db::pdo();
+    $a->beginTransaction();
+    same(true, PaymentService::refund($one, 5000, 'quality', '', true, aKey(), $me)['ok']);
+    Db::reset();
+    Db::pdo()->exec('SET innodb_lock_wait_timeout = 1');
+    try {
+        same(true, PaymentService::refund($two, 5000, 'quality', '', true, aKey(), $me)['ok'], "the second refund doesn't wait for the first");
+    } finally {
+        $a->commit();
+        Db::reset();
+    }
+    same([5000, 5000], array_map('intval', Db::pdo()->query('SELECT amount_centavos FROM refunds ORDER BY payment_id')->fetchAll(PDO::FETCH_COLUMN)));
+    // Two cashiers ask a manager about the same payment. It ended in database error 1062 for the second one.
+    Db::pdo()->beginTransaction();
+    same(true, Requests::ask($one, 'refund', 'quality', null, '', $me, null)['ok']);
+    $other = workElsewhere(['ask' => $one, 'user' => $me]);
+    Db::pdo()->commit();
+    same(['ok' => false, 'message' => 'A manager was already asked about this payment.'], $other());
+    same(1, countOf('payment_requests'));
+    Clock::fix(null);
+});
+
 check('VOID: same day only, kept in the list, not counted; then paid again or cancelled', function () {
     if (!useTestDatabase()) {
         return 'skip';

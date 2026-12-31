@@ -27,9 +27,10 @@ final class Requests
         if (($problem = PaymentService::reasonProblem($kind, $reason, $note)) !== null) {
             return $no($problem);
         }
-        return \Tto\Order\OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($paymentId, $kind, $reason, $amount, $note, $userId, $deviceId, $no): array {
+        $branch = Branch::currentId(); // read before the lock, or what is read after it could be out of date
+        return \Tto\Order\OrderService::retryOnce(static fn (): array => Db::tx(static function (\PDO $pdo) use ($paymentId, $kind, $reason, $amount, $note, $userId, $deviceId, $no, $branch): array {
             $s = $pdo->prepare('SELECT * FROM payments WHERE id = ? AND branch_id = ? FOR UPDATE');
-            $s->execute([$paymentId, Branch::currentId()]);
+            $s->execute([$paymentId, $branch]);
             $p = $s->fetch();
             $left = $p ? (int) $p['amount_centavos'] - PaymentService::refunded($pdo, $paymentId) : 0;
             if (!$p || $p['status'] !== 'paid' || $left <= 0 && (int) $p['amount_centavos'] > 0) {

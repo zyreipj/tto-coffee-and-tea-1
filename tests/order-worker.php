@@ -3,7 +3,7 @@
  * Sends one order from a second process, for the checks in VisitorOrderTest where two things happen
  * at the same moment. Input (JSON): lines, shown, key, and counter for a paid counter order;
  * or pay (an order id), payment, key and user; or refund (a payment id), amount, key and user;
- * or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user; or link (a customer id) for an invitation link; or register (an email) and inviter (a points account); or news (publish, email, end or send), id or key, and user; or choose (a customer id), set and place; or sign_in, what a team sign-in emails. mail is the port of an imitated mail server; without it emails are only collected. at is another moment. Output (JSON): order, created, error, changes.
+ * or ask (a payment id) and user, for a refund that a manager must do; or item (an item id), version and to; or all (an order id), version and to; or status (an order id), from and to; or remove (an order id), item_id and version; or delete (a customer id); or remind (a customer id); or correct (a customer id), points, key and user. An order can have a customer (an id) and a reward (its id, code for a claimed one, and card for a full sticker card); or open (a customer id), use and card for a reward code; or join (a customer id) and campaign; or claim (a code) and user; or link (a customer id) for an invitation link; or register (an email) and inviter (a points account); or news (publish, email, end or send), id or key, and user; or choose (a customer id), set and place; or sign_in, what a team sign-in emails. mail is the port of an imitated mail server; without it emails are only collected. at is another moment. Output (JSON): order, created, error, changes.
  */
 declare(strict_types=1);
 
@@ -57,6 +57,10 @@ if (isset($in['pay'])) { // the payment of an order that already exists
 }
 if (isset($in['refund'])) {
     echo json_encode(\Tto\Payment\PaymentService::refund($in['refund'], $in['amount'], 'quality', '', true, $in['key'], $in['user']), JSON_THROW_ON_ERROR);
+    exit;
+}
+if (isset($in['ask'])) {
+    echo json_encode(\Tto\Payment\Requests::ask($in['ask'], 'refund', 'quality', null, '', $in['user'], null), JSON_THROW_ON_ERROR);
     exit;
 }
 if (isset($in['remove'])) {

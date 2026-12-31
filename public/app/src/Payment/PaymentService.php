@@ -401,10 +401,13 @@ final class PaymentService
         return Money::format($amount) . ' is refunded' . ($p['method'] === 'cash' ? '. Give the customer the cash, or tell the cashier to.' : ' by GCash.');
     }
 
-    /** What was given back so far, read with a lock so it is never out of date. */
+    /**
+     * What was given back so far. Lock the payment first, and read nothing before that lock: then it is never out of date.
+     * Without a lock of its own, because that also stops the refunds of other payments.
+     */
     public static function refunded(\PDO $pdo, int $paymentId): int
     {
-        $s = $pdo->prepare('SELECT amount_centavos FROM refunds WHERE payment_id = ? FOR UPDATE');
+        $s = $pdo->prepare('SELECT amount_centavos FROM refunds WHERE payment_id = ?');
         $s->execute([$paymentId]);
         return (int) array_sum($s->fetchAll(\PDO::FETCH_COLUMN));
     }
